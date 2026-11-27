@@ -3317,6 +3317,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunarstorm-hostapi-client"
+version = "0.1.0"
+dependencies = [
+ "lunarstorm-engine-contract",
+ "lunarstorm-host-desktop-backend",
+ "lunarstorm-typescript-declarations",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "lunarstorm-http1"
 version = "0.1.0"
 dependencies = [

@@ -205,6 +205,26 @@ fn internal(out: &mut String, module: &ModuleDecl, augments: bool) {
     }
 }
 
+/// Renders every export of one module, each with its JSDoc, as `export …;` lines.
+///
+/// Decision: public so other generators (the frontend's `@lunarstorm/api`
+/// package) declare a host module's functions with exactly the spelling
+/// `lunarstorm types` gives them.
+///
+/// # Arguments
+/// * `module` - the module.
+/// * `indent` - the indent of each declaration.
+///
+/// # Returns
+/// The lines.
+pub fn exports(module: &ModuleDecl, indent: &str) -> String {
+    let mut out = String::new();
+    for item in &module.items {
+        export(&mut out, indent, "export ", item);
+    }
+    out
+}
+
 /// Renders one declaration with its JSDoc.
 ///
 /// # Arguments

@@ -40,6 +40,12 @@ fn a_program_builds_into_a_package_its_trust_file_opens() {
 }
 
 #[test]
+fn the_cli_host_offers_its_ui_area() {
+    use lunarstorm_compiler::Target;
+    assert_eq!(Cli.areas(), ["ui"]);
+}
+
+#[test]
 fn an_app_or_an_area_the_cli_host_lacks_is_refused() {
     let dir = project(r#"{ "schema": 1, "name": "hello", "type": "program", "backend": { "entry": "src/main.ts" }, "permissions": { "hostapi": ["fs"] } }"#);
     match build(dir.path(), &Cli, &Key::Development, 0) {
