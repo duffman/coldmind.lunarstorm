@@ -21,8 +21,8 @@ path = "src/main.rs"
 default = ["runtime", "build", "frontend", "project"]
 # `run`: scripts on the Lunarstorm runtime (platform/cli/host).
 runtime = ["dep:lunarstorm-host-command-line"]
-# `build`: the desktop build pipeline (toolchain/crates/pipeline).
-build = ["dep:lunarstorm-pipeline"]
+# `build`, `dev`: lunar.project.json projects built for their host (platform/development).
+build = ["dep:lunarstorm-development"]
 # `serve`, `bundle`, `preview`, `transpile`: the frontend tools (toolchain/crates/cli).
 frontend = ["dep:devtools-cli"]
 # `project types`, `project <type> <action>`, `insight`, `compile`, `sign`
@@ -32,7 +32,7 @@ project = ["dep:lunarstorm-project", "dep:lunarstorm-cli-types", "dep:lunarstorm
 [dependencies]
 lunarstorm-cli-host = { path = "../../../crates/cli-host" }
 lunarstorm-host-command-line = { path = "../host", optional = true }
-lunarstorm-pipeline = { path = "../../../toolchain/crates/pipeline", optional = true }
+lunarstorm-development = { path = "../../development", optional = true }
 devtools-cli = { path = "../../../toolchain/crates/cli", optional = true }
 lunarstorm-project = { path = "../../project", optional = true }
 lunarstorm-cli-types = { path = "../types", optional = true }

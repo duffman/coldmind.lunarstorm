@@ -3154,8 +3154,8 @@ dependencies = [
  "lunarstorm-cli-host",
  "lunarstorm-cli-types",
  "lunarstorm-desktop-types",
+ "lunarstorm-development",
  "lunarstorm-host-command-line",
- "lunarstorm-pipeline",
  "lunarstorm-project",
 ]
 
@@ -3168,8 +3168,8 @@ dependencies = [
  "lunarstorm-cli-host",
  "lunarstorm-cli-types",
  "lunarstorm-desktop-types",
+ "lunarstorm-development",
  "lunarstorm-host-command-line",
- "lunarstorm-pipeline",
  "lunarstorm-project",
  "serde_json",
 ]
@@ -3248,6 +3248,7 @@ version = "0.1.0"
 dependencies = [
  "devtools_bundler",
  "lunarstorm-compiler",
+ "lunarstorm-host-command-line",
  "lunarstorm-host-desktop-backend",
  "lunarstorm-hostapi-client",
  "lunarstorm-project-file",

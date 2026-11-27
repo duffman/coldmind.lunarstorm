@@ -72,6 +72,17 @@ impl Target for Desktop {
         let package = lunarstorm_hostapi_client::generate(&modules, &project.permissions.hostapi, env!("CARGO_PKG_VERSION"))?;
         let dir = root.join("node_modules").join(lunarstorm_hostapi_client::NAME);
         lunarstorm_hostapi_client::write_if_changed(&dir, &package).map_err(|e| format!("{}: {e}", dir.display()))?;
+        // Decision: the backend's declarations (`@desktop/bridge`, `node:*`) go to
+        // `.lunar/types/`, rendered by the same `type_files` as `lunar types`, so
+        // `tsc` checks the backend against exactly what this host provides.
+        let types = root.join(".lunar").join("types");
+        for (path, text) in lunarstorm_host_command_line::type_files()? {
+            let path = types.join(path);
+            if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+                std::fs::create_dir_all(path.parent().expect("parent")).map_err(|e| format!("{}: {e}", types.display()))?;
+                std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+        }
         Ok(())
     }
 

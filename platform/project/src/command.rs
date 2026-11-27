@@ -343,6 +343,19 @@ fn write(invocation: &mut Invocation, kind: &str, main: &str, files: &[(&str, &[
         };
         out.push((path, bytes));
     }
+    // Decision: a program or module gets a generated `lunar.project.json` (its
+    // entry is the backend); an app's comes from its template, since only the
+    // template knows its frontend and windows. `package.json` keeps `lunar.type`
+    // and `lunar.mode` for the tools that read them.
+    let kind_of = match kind {
+        "program" => Some(lunarstorm_project_file::Kind::Program),
+        "module" => Some(lunarstorm_project_file::Kind::Module),
+        _ => None,
+    };
+    if let (Some(kind), false) = (kind_of, out.iter().any(|(path, _)| path == lunarstorm_project_file::FILE)) {
+        let project = json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "backend": { "entry": main } });
+        out.push((String::from(lunarstorm_project_file::FILE), (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes()));
+    }
     if !out.iter().any(|(path, _)| path == ".gitignore") {
         out.push((String::from(".gitignore"), b"build/\n.lunar/\nnode_modules/\n".to_vec()));
     }
@@ -396,9 +409,25 @@ fn insight(invocation: &mut Invocation) -> Result<i32, Failure> {
     let names = |key: &str| -> Vec<String> { project.json.get(key).and_then(Value::as_object).map(|o| o.keys().cloned().collect()).unwrap_or_default() };
     let list = |names: &[String]| if names.is_empty() { String::from("0") } else { format!("{} ({})", names.len(), names.join(", ")) };
     println!("{:<14}{} {}", "name", project.text("name").unwrap_or("-"), project.text("version").unwrap_or("-"));
-    println!("{:<14}{}", "type", lunar("type"));
-    println!("{:<14}{}", "mode", lunar("mode"));
-    println!("{:<14}{}", "entry", project.text("main").unwrap_or("-"));
+    // Decision: `lunar.project.json`, when it loads, is what builds, so its type
+    // and backend entry are shown; a project file that does not load is shown as
+    // its first problem, so `insight` never reports a description `build` ignores.
+    match root.join(lunarstorm_project_file::FILE).is_file().then(|| lunarstorm_project_file::load(&root)) {
+        Some(Ok(file)) => {
+            println!("{:<14}{} ({})", "type", file.kind.name(), lunarstorm_project_file::FILE);
+            println!("{:<14}{}", "mode", lunar("mode"));
+            println!("{:<14}{}", "entry", file.backend.as_ref().map_or("-", |backend| backend.entry.as_str()));
+            if !file.windows.is_empty() {
+                println!("{:<14}{}", "windows", list(&file.windows.iter().map(|w| w.name.clone()).collect::<Vec<_>>()));
+            }
+        }
+        Some(Err(problems)) => println!("{:<14}{}", "project file", problems.0.first().map_or_else(String::new, ToString::to_string)),
+        None => {
+            println!("{:<14}{}", "type", lunar("type"));
+            println!("{:<14}{}", "mode", lunar("mode"));
+            println!("{:<14}{}", "entry", project.text("main").unwrap_or("-"));
+        }
+    }
     println!("{:<14}{}", "dependencies", list(&names("dependencies")));
     println!("{:<14}{}", "dev deps", list(&names("devDependencies")));
     let mut counts = BTreeMap::new();

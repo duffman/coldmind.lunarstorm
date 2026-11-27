@@ -4,7 +4,7 @@
 //! | feature   | package                    | commands                      |
 //! |-----------|----------------------------|-------------------------------|
 //! | `runtime` | `lunarstorm-host-command-line`      | `run` (default command)       |
-//! | `build`   | `lunarstorm-pipeline`      | `build`, `build types`, `build check` |
+//! | `build`   | `lunarstorm-development`   | `build`, `dev`                |
 //! | `frontend`| `devtools-cli`             | `serve`, `bundle`, `preview`, `transpile` |
 //! | `project` | `lunarstorm-project`       | `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
 //!
@@ -23,7 +23,7 @@ fn main() {
     #[cfg(feature = "runtime")]
     let cli = cli.detail(lunarstorm_host_command_line::lunar_runtime_commands::engine()).package(lunarstorm_host_command_line::lunar_runtime_commands::package());
     #[cfg(feature = "build")]
-    let cli = cli.package(lunarstorm_pipeline::command::package());
+    let cli = cli.package(lunarstorm_development::command::package());
     #[cfg(feature = "frontend")]
     let cli = cli.package(devtools_cli::command::package());
     #[cfg(feature = "project")]

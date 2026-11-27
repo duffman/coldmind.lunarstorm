@@ -1,4 +1,3 @@
 build/
 .lunar/
 node_modules/
-dist/

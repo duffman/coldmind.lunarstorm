@@ -29,10 +29,10 @@ fn version_names_lunarstation() {
 fn help_lists_every_mounted_package() {
     let (status, out) = run(&["--help"]);
     assert_eq!(status, 0);
-    for part in ["lunarstation", "run a script", "build a desktop project", "serve", "project", "describe", "completions"] {
+    for part in ["lunarstation", "run a script", "build the project for its host", "serve", "project", "describe", "completions"] {
         assert!(out.contains(part), "missing {part:?} in {out}");
     }
     let (status, out) = run(&["build", "--help"]);
     assert_eq!(status, 0);
-    assert!(out.contains("lunarstation build [options] [<command>]"), "usage not under lunarstation in {out}");
+    assert!(out.contains("lunarstation build [options] [<dir>]"), "usage not under lunarstation in {out}");
 }

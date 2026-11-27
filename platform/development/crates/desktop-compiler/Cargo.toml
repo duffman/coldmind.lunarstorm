@@ -18,6 +18,8 @@ lunarstorm-project-file = { path = "../project-file" }
 lunarstorm-hostapi-client = { path = "../hostapi-client" }
 lunarstorm-host-desktop-backend = { path = "../../../desktop/host", default-features = false }
 devtools_bundler = { path = "../../../../toolchain/crates/bundler" }
+# `.lunar/types/`: the hosts' declarations, as `lunar types` renders them.
+lunarstorm-host-command-line = { path = "../../../cli/host" }
 serde_json.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
