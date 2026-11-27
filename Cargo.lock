@@ -1091,10 +1091,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "development"
-version = "0.1.0"
-
-[[package]]
 name = "devtools-cli"
 version = "0.1.0"
 dependencies = [
@@ -3247,10 +3243,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunarstorm-desktop-compiler"
+version = "0.1.0"
+dependencies = [
+ "devtools_bundler",
+ "lunarstorm-compiler",
+ "lunarstorm-host-desktop-backend",
+ "lunarstorm-hostapi-client",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "lunarstorm-desktop-types"
 version = "0.1.0"
 dependencies = [
  "lunarstorm-project",
+]
+
+[[package]]
+name = "lunarstorm-development"
+version = "0.1.0"
+dependencies = [
+ "lunarstorm-cli-compiler",
+ "lunarstorm-cli-contract",
+ "lunarstorm-cli-host",
+ "lunarstorm-compiler",
+ "lunarstorm-desktop-compiler",
+ "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -3410,6 +3435,8 @@ dependencies = [
  "crossbeam-channel",
  "dirs 6.0.0",
  "image",
+ "lunarstorm-compiler",
+ "lunarstorm-desktop-compiler",
  "lunarstorm-host-desktop-backend",
  "lunarstorm-hostapi-client",
  "muda",

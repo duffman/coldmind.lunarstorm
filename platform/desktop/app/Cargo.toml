@@ -36,6 +36,9 @@ devtools = ["wry/devtools"]
 
 [dependencies]
 lunarstorm-host-desktop-backend = { path = "../host" }
+# `lunar.project.json` projects: the desktop compiler builds them (ProjectPipeline).
+lunarstorm-desktop-compiler = { path = "../../development/crates/desktop-compiler" }
+lunarstorm-compiler = { path = "../../development/crates/compiler" }
 tao = "0.37"
 wry = "0.57"
 muda = "0.20"

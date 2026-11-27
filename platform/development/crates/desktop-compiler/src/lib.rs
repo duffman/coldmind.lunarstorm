@@ -1,0 +1,232 @@
+//! The desktop host's compiler: [`Desktop`], the [`Target`] for `app` projects,
+//! and [`dev`], the in-memory build `lunar dev` reloads from.
+//!
+//! One `.jbn` holds the whole app:
+//!
+//! | package part        | from                                                        |
+//! |---------------------|-------------------------------------------------------------|
+//! | modules (bytecode)  | `backend.entry`, compiled by a desktop host Runtime         |
+//! | `frontend/**`       | `frontend.root`, bundled by `devtools_bundler`              |
+//! | `host.json`         | the project file, in the desktop host configuration format  |
+//!
+//! Decisions:
+//! - `@lunarstorm/api` is generated into `<project>/node_modules/@lunarstorm/api`
+//!   before anything is checked or bundled, so `tsc`, the editor and the bundler
+//!   resolve it like any installed package, without `npm install`. It is rewritten
+//!   only when it changes. (Generating to `.lunar/api` behind a `file:` dependency
+//!   was dropped: it needed an install step after every host change.)
+//! - The bundler builds `index.html` of `frontend.root`, so `frontend.entry` must
+//!   be `index.html`; any other window page must be in the bundle's output (its
+//!   `public/` folder), which is checked.
+//! - A dev build is the same package, signed with a key made for this process:
+//!   one artifact for dev and release, so what `lunar dev` runs is what ships.
+//! - Each window is a form with no controls in the host configuration, and its
+//!   `page`; `application.id` is the project's name.
+
+use lunarstorm_compiler::{Error, Mode, Target};
+use lunarstorm_host_desktop_backend::jbn::{Builder, Signer, TrustStore, Trusted};
+use lunarstorm_project_file::{Kind, Project};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+/// The resource holding the host configuration; `lunarstorm-platform` reads it.
+pub const HOST_CONFIG: &str = "host.json";
+
+/// The prefix of the frontend resources.
+pub const FRONTEND: &str = "frontend/";
+
+/// The desktop host as a build target.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Desktop;
+
+impl Target for Desktop {
+    /// # Returns
+    /// `desktop`.
+    fn name(&self) -> &'static str {
+        "desktop"
+    }
+
+    /// # Returns
+    /// `app`.
+    fn kinds(&self) -> &'static [Kind] {
+        &[Kind::App]
+    }
+
+    /// # Returns
+    /// The areas of the desktop host's HostApi spec.
+    fn areas(&self) -> Vec<String> {
+        lunarstorm_compiler::spec_areas(&lunarstorm_host_desktop_backend::spec())
+    }
+
+    /// Writes `@lunarstorm/api` for the permitted areas.
+    ///
+    /// # Arguments
+    /// * `root` - the project directory.
+    /// * `project` - the project.
+    ///
+    /// # Errors
+    /// The host's declarations cannot be collected, or the package cannot be written.
+    fn prepare(&self, root: &Path, project: &Project) -> Result<(), String> {
+        let modules = lunarstorm_host_desktop_backend::declarations()?;
+        let package = lunarstorm_hostapi_client::generate(&modules, &project.permissions.hostapi, env!("CARGO_PKG_VERSION"))?;
+        let dir = root.join("node_modules").join(lunarstorm_hostapi_client::NAME);
+        lunarstorm_hostapi_client::write_if_changed(&dir, &package).map_err(|e| format!("{}: {e}", dir.display()))?;
+        Ok(())
+    }
+
+    /// Compiles with a desktop host Runtime.
+    ///
+    /// # Arguments
+    /// * `root` - the project directory; every module must be under it.
+    /// * `entry` - the entry module.
+    /// * `name` - the package name.
+    /// * `version` - its version.
+    /// * `release` - the release number.
+    ///
+    /// # Returns
+    /// The builder with the compiled modules.
+    ///
+    /// # Errors
+    /// A module that does not resolve or compile.
+    fn compile_backend(&self, root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String> {
+        lunarstorm_host_desktop_backend::compile(root, entry, name, version, release)
+    }
+
+    /// The bundled frontend and `host.json`.
+    ///
+    /// # Arguments
+    /// * `root` - the project directory.
+    /// * `project` - the project.
+    /// * `mode` - release (minified, into `build/frontend`) or dev (into `.lunar/frontend`).
+    ///
+    /// # Returns
+    /// `frontend/<path>` per bundled file, then `host.json`.
+    ///
+    /// # Errors
+    /// No frontend, an entry other than `index.html`, a bundler error, or a window
+    /// page the bundle does not contain.
+    fn resources(&self, root: &Path, project: &Project, mode: Mode) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let frontend = project.frontend.as_ref().ok_or("an app needs a frontend")?;
+        if frontend.entry != "index.html" {
+            return Err(format!("frontend.entry: the bundler builds index.html, not '{}'", frontend.entry));
+        }
+        let out = match mode {
+            Mode::Release => root.join("build").join("frontend"),
+            Mode::Dev => root.join(".lunar").join("frontend"),
+        };
+        bundle(&root.join(&frontend.root), &out, mode)?;
+        let mut resources = Vec::new();
+        for path in files(&out)? {
+            let name = path.strip_prefix(&out).expect("under out").to_string_lossy().replace('\\', "/");
+            resources.push((format!("{FRONTEND}{name}"), std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?));
+        }
+        for (index, window) in project.windows.iter().enumerate() {
+            if !resources.iter().any(|(name, _)| name.strip_prefix(FRONTEND) == Some(window.page.as_str())) {
+                return Err(format!("windows[{index}].page: '{}' is not in the bundled frontend (put extra pages in {}/public)", window.page, frontend.root));
+            }
+        }
+        resources.push((String::from(HOST_CONFIG), serde_json::to_vec_pretty(&host_config(project)).map_err(|e| e.to_string())?));
+        Ok(resources)
+    }
+}
+
+/// Runs the bundler over one frontend.
+///
+/// # Arguments
+/// * `frontend` - the frontend root (holds `index.html`).
+/// * `out` - the output directory; replaced.
+/// * `mode` - release minifies and selects production constants.
+///
+/// # Errors
+/// The bundler's error, with its causes.
+fn bundle(frontend: &Path, out: &Path, mode: Mode) -> Result<(), String> {
+    let release = mode == Mode::Release;
+    let options = devtools_bundler::BuildOptions { root: frontend.to_path_buf(), out: Some(out.to_path_buf()), minify: Some(release), production: release };
+    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(|e| e.to_string())?;
+    // Decision: no config discovery (`build_with_config(.., None)`), so a stray
+    // JS config in the project cannot change what the desktop ships.
+    runtime.block_on(devtools_bundler::build_with_config(&options, None)).map(drop).map_err(|e| format!("frontend: {e:#}"))
+}
+
+/// # Arguments
+/// * `dir` - a directory.
+///
+/// # Returns
+/// Every file under it, sorted.
+///
+/// # Errors
+/// A directory that cannot be read.
+fn files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut found = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                found.push(path);
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
+/// The host configuration of a project, in the format `lunarstorm-platform`
+/// reads (`HostConfig::parse`).
+///
+/// # Arguments
+/// * `project` - the project.
+///
+/// # Returns
+/// The configuration.
+pub fn host_config(project: &Project) -> Value {
+    let forms: Vec<Value> = project
+        .windows
+        .iter()
+        .map(|window| {
+            let mut props = serde_json::Map::new();
+            props.insert(String::from("caption"), json!(window.caption.clone().unwrap_or_else(|| project.name.clone())));
+            if let Some(width) = window.width {
+                props.insert(String::from("width"), json!(width));
+            }
+            if let Some(height) = window.height {
+                props.insert(String::from("height"), json!(height));
+            }
+            json!({ "name": window.name, "page": window.page, "props": props, "events": [], "controls": {} })
+        })
+        .collect();
+    let main = project.windows.first().map(|window| window.name.clone()).unwrap_or_default();
+    json!({
+        "schema": 1,
+        "application": { "id": project.name, "name": project.name, "version": project.version, "mainForm": main },
+        "forms": forms,
+        "menus": project.menus,
+        "trays": project.trays,
+        "timers": project.timers,
+        "permissions": project.permissions,
+        "limits": project.limits,
+    })
+}
+
+/// Builds an `app` project in dev mode: the package and the trust file that
+/// opens it, nothing written to `build/`.
+///
+/// # Arguments
+/// * `root` - the project directory.
+///
+/// # Returns
+/// `(package bytes, trust file JSON)`.
+///
+/// # Errors
+/// See [`Error`].
+pub fn dev(root: &Path) -> Result<(Vec<u8>, String), Error> {
+    static KEY: OnceLock<Result<Signer, String>> = OnceLock::new();
+    let signer = KEY.get_or_init(|| Signer::generate().map_err(|e| e.to_string())).as_ref().map_err(|e| Error::Io(e.clone()))?;
+    let (project, builder, _) = lunarstorm_compiler::assemble(root, &Desktop, Mode::Dev, 0)?;
+    let bytes = builder.build(signer).map_err(|e| Error::Compile(e.to_string()))?;
+    let trust = TrustStore { signers: vec![Trusted { public_key: signer.public_key(), packages: vec![project.name], minimum_release: 0 }] };
+    Ok((bytes, trust.to_json()))
+}

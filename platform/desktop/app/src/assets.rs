@@ -213,11 +213,10 @@ pub fn write_archive(build: &BuildOutput) -> Result<Vec<u8>, String> {
 /// opens it.
 pub const APP_MAGIC: &[u8; 8] = b"LUNARAPP";
 
-/// The package resource holding the host configuration (the `zebra.json` format).
-pub const HOST_CONFIG: &str = "host.json";
-
-/// The prefix of the package resources that are frontend files.
-pub const FRONTEND: &str = "frontend/";
+/// The package resource holding the host configuration (the `zebra.json` format),
+/// and the prefix of the frontend resources: the names the desktop compiler
+/// writes, taken from it so the two cannot drift.
+pub use lunarstorm_desktop_compiler::{FRONTEND, HOST_CONFIG};
 
 /// Writes an app attachment.
 ///
@@ -256,7 +255,7 @@ pub fn write_app(trust: &[u8], package: &[u8]) -> Vec<u8> {
 /// trust file does not open (signature, signer, engine, limits), or a missing or
 /// invalid `host.json`.
 pub fn read_app(bytes: &[u8]) -> Result<BuildOutput, String> {
-    use lunarstorm_host_desktop_backend::jbn::{to_hex, Limits, Package, TrustStore};
+    use lunarstorm_host_desktop_backend::jbn::{Limits, Package, TrustStore};
     if bytes.len() < 16 || &bytes[..8] != APP_MAGIC {
         return Err("not a lunarstorm app attachment".into());
     }
@@ -271,7 +270,13 @@ pub fn read_app(bytes: &[u8]) -> Result<BuildOutput, String> {
             files.insert(path.to_owned(), Arc::from(package.resource(&resource.name).expect("listed resource")));
         }
     }
-    Ok(BuildOutput { config, files, package_hash: to_hex(&package.digest()), backend: Code::Package(Arc::new(package)) })
+    // Defect fixed: `package_hash` was the package digest, which changes with every
+    // build, and a changed `package_hash` means "dependencies changed, restart", so
+    // every dev rebuild restarted the process instead of reloading the page (test
+    // `a_project_runs_from_its_package_and_a_page_edit_reloads_the_window`).
+    // Decision: an attachment has no `package.json`, so it is empty here and the
+    // dev pipeline sets it from the project's `package.json`, as OutputDirPipeline does.
+    Ok(BuildOutput { config, files, package_hash: String::new(), backend: Code::Package(Arc::new(package)) })
 }
 
 /// Reads whichever attachment a release runtime carries.

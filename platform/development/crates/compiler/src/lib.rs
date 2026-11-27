@@ -41,9 +41,24 @@ pub trait Target {
     /// The HostApi areas this host offers; `permissions.hostapi` must name only these.
     fn areas(&self) -> Vec<String>;
 
+    /// Writes what the project's sources need before they are checked or
+    /// compiled (the desktop's generated `@lunarstorm/api`); nothing by default.
+    ///
+    /// # Arguments
+    /// * `root` - the project directory.
+    /// * `project` - the project.
+    ///
+    /// # Errors
+    /// A file that cannot be generated or written.
+    fn prepare(&self, root: &Path, project: &Project) -> Result<(), String> {
+        let _ = (root, project);
+        Ok(())
+    }
+
     /// Compiles the backend with a Runtime of this host.
     ///
     /// # Arguments
+    /// * `root` - the project directory; every module must be under it.
     /// * `entry` - the entry module.
     /// * `name` - the package name.
     /// * `version` - its version.
@@ -54,23 +69,34 @@ pub trait Target {
     ///
     /// # Errors
     /// A module that does not resolve or compile.
-    fn compile_backend(&self, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String>;
+    fn compile_backend(&self, root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String>;
 
     /// What else goes into the package, as resources.
     ///
     /// # Arguments
     /// * `root` - the project directory.
     /// * `project` - the project.
+    /// * `mode` - a release or a dev build.
     ///
     /// # Returns
     /// `(name, bytes)` pairs; none by default.
     ///
     /// # Errors
     /// A resource that cannot be built.
-    fn resources(&self, root: &Path, project: &Project) -> Result<Vec<(String, Vec<u8>)>, String> {
-        let _ = (root, project);
+    fn resources(&self, root: &Path, project: &Project, mode: Mode) -> Result<Vec<(String, Vec<u8>)>, String> {
+        let _ = (root, project, mode);
         Ok(Vec::new())
     }
+}
+
+/// What a build is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// `lunar build`: type-checked, minified, signed and written to `build/`.
+    Release,
+    /// `lunar dev`: rebuilt on every change, in memory; no type check (the
+    /// editor runs one) and no minification, so errors and traces stay readable.
+    Dev,
 }
 
 /// Which key signs the package.
@@ -140,14 +166,7 @@ impl std::error::Error for Error {}
 /// See [`Error`]. Nothing is written before the backend compiled, so a failed
 /// build leaves the previous package in place.
 pub fn build(root: &Path, target: &dyn Target, key: &Key, release: u64) -> Result<Built, Error> {
-    let project = lunarstorm_project_file::load(root).map_err(Error::Project)?;
-    check_target(&project, target)?;
-    let skipped_check = check_types(root)?;
-    let entry = project.backend.as_ref().map(|backend| root.join(&backend.entry)).ok_or_else(|| Error::Target(format!("{} has no backend to compile", project.name)))?;
-    let mut builder = target.compile_backend(&entry, &project.name, &project.version, release).map_err(Error::Compile)?;
-    for (name, bytes) in target.resources(root, &project).map_err(Error::Compile)? {
-        builder.resource(&name, bytes);
-    }
+    let (project, builder, skipped_check) = assemble(root, target, Mode::Release, release)?;
     let (signer, metadata, who) = match key {
         Key::Development => (development_key(root).map_err(Error::Io)?, Vec::new(), String::from("development key")),
         Key::Developer(file) => {
@@ -160,6 +179,36 @@ pub fn build(root: &Path, target: &dyn Target, key: &Key, release: u64) -> Resul
     };
     let (package, trust, bytes) = write(root, &project.name, builder, &signer, &metadata).map_err(Error::Io)?;
     Ok(Built { package, trust, bytes, signer: who, skipped_check })
+}
+
+/// Every step of a build before signing: load, check, prepare, type-check
+/// (release only), compile, resources.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `target` - the host.
+/// * `mode` - release or dev.
+/// * `release` - the release number.
+///
+/// # Returns
+/// The project, the unsigned package, and why the type check was skipped, if it was.
+///
+/// # Errors
+/// See [`Error`]; nothing is written to `build/`.
+pub fn assemble(root: &Path, target: &dyn Target, mode: Mode, release: u64) -> Result<(Project, Builder, Option<String>), Error> {
+    let project = lunarstorm_project_file::load(root).map_err(Error::Project)?;
+    check_target(&project, target)?;
+    target.prepare(root, &project).map_err(Error::Io)?;
+    let skipped_check = match mode {
+        Mode::Release => check_types(root)?,
+        Mode::Dev => Some(String::from("dev build")),
+    };
+    let entry = project.backend.as_ref().map(|backend| root.join(&backend.entry)).ok_or_else(|| Error::Target(format!("{} has no backend to compile", project.name)))?;
+    let mut builder = target.compile_backend(root, &entry, &project.name, &project.version, release).map_err(Error::Compile)?;
+    for (name, bytes) in target.resources(root, &project, mode).map_err(Error::Compile)? {
+        builder.resource(&name, bytes);
+    }
+    Ok((project, builder, skipped_check))
 }
 
 /// Refuses a project the host cannot run.

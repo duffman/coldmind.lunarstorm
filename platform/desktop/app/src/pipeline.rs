@@ -105,6 +105,55 @@ impl OutputDirPipeline {
     }
 }
 
+/// Builds a `lunar.project.json` project with the desktop compiler.
+///
+/// Decision: the dev build is the release artifact (a signed `.jbn`) read back by
+/// [`crate::assets::read_app`], the path `lunarstorm-release` takes, so dev runs
+/// exactly what ships; only the signing key (made per process) and the
+/// minification differ.
+pub struct ProjectPipeline {
+    /// The project directory.
+    root: PathBuf,
+}
+
+impl ProjectPipeline {
+    /// # Arguments
+    /// * `root` - the project directory (holds `lunar.project.json`).
+    ///
+    /// # Returns
+    /// The pipeline.
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        ProjectPipeline { root: root.into() }
+    }
+}
+
+impl Pipeline for ProjectPipeline {
+    /// Compiles the backend, bundles the frontend and reads the package back.
+    ///
+    /// # Returns
+    /// The build output, its backend a verified package.
+    ///
+    /// # Errors
+    /// One diagnostic per project-file problem, or the compiler's error.
+    fn build(&mut self) -> Result<BuildOutput, Vec<Diagnostic>> {
+        let (package, trust) = lunarstorm_desktop_compiler::dev(&self.root).map_err(|error| match error {
+            lunarstorm_compiler::Error::Project(problems) => {
+                problems.0.into_iter().map(|p| Diagnostic { message: format!("{}: {}", p.field, p.message), file: Some(p.file.display().to_string()) }).collect()
+            }
+            other => vec![Diagnostic { message: other.to_string(), file: None }],
+        })?;
+        let mut build = crate::assets::read_app(&crate::assets::write_app(trust.as_bytes(), &package)).map_err(|message| vec![Diagnostic { message, file: None }])?;
+        build.package_hash = std::fs::read(self.root.join("package.json")).map(|b| crate::assets::sha256(&b)).unwrap_or_default();
+        Ok(build)
+    }
+
+    /// # Returns
+    /// The project directory.
+    fn watch_root(&self) -> &Path {
+        &self.root
+    }
+}
+
 impl Pipeline for OutputDirPipeline {
     /// Reads `zebra.json`, `backend.js` (optional), `frontend/**` and `package.json`.
     ///

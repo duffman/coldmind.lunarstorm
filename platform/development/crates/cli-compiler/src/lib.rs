@@ -36,6 +36,7 @@ impl Target for Cli {
     /// Compiles with a CLI host Runtime.
     ///
     /// # Arguments
+    /// * `_root` - the project directory; the CLI host reads the entry directly.
     /// * `entry` - the entry module.
     /// * `name` - the package name.
     /// * `version` - its version.
@@ -46,7 +47,7 @@ impl Target for Cli {
     ///
     /// # Errors
     /// A module that does not resolve or compile.
-    fn compile_backend(&self, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String> {
+    fn compile_backend(&self, _root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String> {
         lunarstorm_host_command_line::compile(entry, name, version, release)
     }
 }
