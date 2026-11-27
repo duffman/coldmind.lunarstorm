@@ -44,7 +44,7 @@ cargo run -p lunarstorm-project --example issue -- developer <root.der> <id> <da
 
 ## Decisions
 
-- `compile` and `sign` take only a `program` or `module` project; another type has its own build (an `app` is built by `lunar build -p`, lunarstorm-pipeline).
+- `compile` and `sign` take only a `program` or `module` project; an `app` is built by `lunar build` (lunarstorm-development), which also builds every `lunar.project.json` project.
 - Types are registered by the products, not listed here: the binary decides which products' types it mounts.
 
 - `compile` signs with a per-project development key (`.lunar/dev.der`, owner-only, made on first use): a `.jbn` cannot be unsigned.

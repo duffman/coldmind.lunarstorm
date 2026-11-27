@@ -9,14 +9,14 @@ The product is the command line, documented in `doc/cli.md`.
 | feature (default: both) | package mounted | commands |
 |---|---|---|
 | `runtime` | `lunarstorm-host-command-line` (`platform/cli/host`) | `run` (the default command: `lunarstorm app.js`, `-e <code>`) |
-| `build` | `lunarstorm-pipeline` (`toolchain/crates/pipeline`) | `build`, `build types`, `build check` |
+| `build` | `lunarstorm-development` (`platform/development`) | `build`, `dev` |
 
 The host (`crates/cli-host`) adds `describe`, `completions <bash|zsh>`, `--color`, `-h/--help`, `-v/--version`, and runs unknown commands as `lunarstorm-<name>` from `PATH`. Exit statuses: 0 success, 2 usage error, 70 broken mount (two packages claim one name), otherwise the handler's status (for `run`, the script's).
 
 ## How it fits
 
-- Depends on: `crates/cli-host` (always), `platform/cli/host` (feature `runtime`), `toolchain/crates/pipeline` (feature `build`).
-- Spec: doc/plans/main.md §5 (CLI app host sits on this binary), §4 (build pipeline behind `build`). Command-line design: `doc/cli.md`.
+- Depends on: `crates/cli-host` (always), `platform/cli/host` (feature `runtime`), `platform/development` (feature `build`).
+- Spec: doc/plans/main.md §5 (CLI app host sits on this binary), §4 (per-host compilers behind `build`). Command-line design: `doc/cli.md`.
 - Mounting a new package = an optional dependency, a feature, and one `.package(...)` line in `src/main.rs`.
 
 ## Build, test, run

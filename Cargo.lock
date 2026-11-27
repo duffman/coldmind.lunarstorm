@@ -3376,19 +3376,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "lunarstorm-model"
-version = "0.1.0"
-dependencies = [
- "oxc_allocator",
- "oxc_ast",
- "oxc_ast_visit",
- "oxc_parser",
- "oxc_span",
- "oxc_syntax",
- "tempfile",
-]
-
-[[package]]
 name = "lunarstorm-module-sources"
 version = "0.1.0"
 dependencies = [
@@ -3413,19 +3400,6 @@ dependencies = [
  "image",
  "lunarstorm-platform",
  "serde_json",
-]
-
-[[package]]
-name = "lunarstorm-pipeline"
-version = "0.1.0"
-dependencies = [
- "lunarstorm-cli-contract",
- "lunarstorm-model",
- "rolldown",
- "rolldown_common",
- "serde_json",
- "tempfile",
- "tokio",
 ]
 
 [[package]]
