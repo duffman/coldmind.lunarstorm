@@ -7,6 +7,8 @@
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! ```text
+//! lunar init [dir]                          package.json, tsconfig.json, index.ts, README.md, .gitignore
+//! lunar new <dir>                           the same in a new folder, with one lunar.project.json
 //! lunar project types                       every registered type and its actions
 //! lunar project <type> <action> [args]      e.g. lunar project program create hello
 //! lunar project insight [dir]
@@ -17,6 +19,12 @@
 //! Decisions:
 //! - The project description is `package.json`: `name`, `version`, `main` (the
 //!   entry) and a `lunar` object with `type` and `mode`. No other file is needed.
+//!   A project made by `lunar new` has `lunar.project.json` instead: the same fields
+//!   plus `compilerOptions` (what `tsconfig.json` holds), so one file covers both;
+//!   `insight`, `compile` and `sign` read it when there is no `package.json`.
+//! - `init` writes what `bun init` writes and keeps every file that exists, so it can
+//!   run in a folder that already has some of them; `new` refuses a folder that
+//!   already holds a project file.
 //! - Project types come from the products, not from this crate: each product crate
 //!   exports a [`Registration`] returning its [`Type`]s, and the binary passes them to
 //!   [`package`], so this crate names no product. A type is a name, a line about it
@@ -127,8 +135,8 @@ impl Package for ProjectPackage {
     }
 
     /// # Returns
-    /// `project` with `types`, one command per registered type holding its actions,
-    /// `insight`, `compile` and `sign`.
+    /// `init`, `new`, and `project` with `types`, one command per registered type
+    /// holding its actions, `insight`, `compile` and `sign`.
     fn commands(&self) -> Vec<Command> {
         let directory = || Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory");
         let release = || Arg::option("release").value(ValueType::Int).default("1").about("release number trust stores compare");
@@ -138,7 +146,16 @@ impl Package for ProjectPackage {
         for kind in types(&self.registrations) {
             project = project.child(kind.actions.into_iter().fold(Command::new(kind.name, kind.about), Command::child));
         }
-        vec![project
+        vec![
+            Command::new("init", "create a package here: package.json, tsconfig.json, index.ts, README.md, .gitignore")
+                .arg(directory())
+                .run(|invocation| scaffold(invocation, Layout::Package))
+                .example("lunar init"),
+            Command::new("new", "create a project in a new folder, described by one lunar.project.json")
+                .arg(Arg::positional("dir").value(ValueType::Path).required().about("the folder to create"))
+                .run(|invocation| scaffold(invocation, Layout::Project))
+                .example("lunar new hello"),
+            project
             .child(Command::new("insight", "summarize a project: description, dependencies, files and build").arg(directory()).run(insight))
             .child(
                 Command::new("compile", "compile to runtime bytecode: build/<name>.jbn, signed with a development key")
@@ -154,7 +171,8 @@ impl Package for ProjectPackage {
                     .arg(Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNARSTORM_DEVELOPER_KEY").required().about("your issued developer key"))
                     .run(sign)
                     .example("lunar project sign --key ~/.lunarstorm/developer.json"),
-            )]
+            ),
+        ]
     }
 }
 
@@ -196,8 +214,8 @@ impl Project {
     /// # Errors
     /// No `package.json`, or not JSON.
     fn open(root: &Path) -> Result<Project, Failure> {
-        let file = root.join("package.json");
-        let text = fs::read(&file).map_err(|_| Failure::failed(format!("no package.json in {}; create one with `lunar project <type> create`", root.display())))?;
+        let file = ["package.json", PROJECT_FILE].iter().map(|name| root.join(name)).find(|file| file.is_file()).unwrap_or_else(|| root.join("package.json"));
+        let text = fs::read(&file).map_err(|_| Failure::failed(format!("no package.json or {PROJECT_FILE} in {}; create one with `lunar init` or `lunar new`", root.display())))?;
         let json = serde_json::from_slice(&text).map_err(|e| Failure::failed(format!("{}: {e}", file.display())))?;
         Ok(Project { root: root.to_path_buf(), json })
     }
@@ -265,6 +283,96 @@ fn package_name(root: &Path) -> String {
     let name: String = base.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') { c } else { '-' }).collect();
     let name = name.trim_matches(|c| matches!(c, '.' | '_' | '-')).to_owned();
     if name.is_empty() { String::from("app") } else { name }
+}
+
+/// The file `lunar new` describes a project with: package fields plus
+/// `compilerOptions`.
+const PROJECT_FILE: &str = "lunar.project.json";
+
+/// What `init` and `new` describe the project with.
+#[derive(Clone, Copy)]
+enum Layout {
+    /// `init`: `package.json` and `tsconfig.json`, as `bun init` writes them.
+    Package,
+    /// `new`: one `lunar.project.json` holding both.
+    Project,
+}
+
+/// The compiler options `init` writes to `tsconfig.json` and `new` writes into
+/// `lunar.project.json`; the set `bun init` writes.
+///
+/// # Returns
+/// The `compilerOptions` object.
+fn compiler_options() -> Value {
+    json!({
+        "lib": ["ESNext"],
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleDetection": "force",
+        "allowJs": true,
+        "moduleResolution": "bundler",
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+        "strict": true,
+        "skipLibCheck": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedIndexedAccess": true,
+        "noImplicitOverride": true
+    })
+}
+
+/// The `init` and `new` handler.
+///
+/// # Arguments
+/// * `invocation` - `dir`.
+/// * `layout` - `Package` for `init`, `Project` for `new`.
+///
+/// # Returns
+/// `0`.
+///
+/// # Errors
+/// `new` into a folder that already has `package.json` or `lunar.project.json`, or
+/// an unwritable folder.
+fn scaffold(invocation: &mut Invocation, layout: Layout) -> Result<i32, Failure> {
+    let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
+    if matches!(layout, Layout::Project) {
+        if let Some(existing) = ["package.json", PROJECT_FILE].iter().find(|name| root.join(name).exists()) {
+            return Err(Failure::failed(format!("{} already has a {existing}", root.display())));
+        }
+    }
+    fs::create_dir_all(&root).map_err(io(&root))?;
+    let name = package_name(&root);
+    let mut package = json!({
+        "name": name,
+        "version": "0.1.0",
+        "type": "module",
+        "private": true,
+        "main": "index.ts",
+        "scripts": { "start": "lunar index.ts" },
+    });
+    let pretty = |value: &Value| (serde_json::to_string_pretty(value).expect("JSON") + "\n").into_bytes();
+    let mut files: Vec<(&str, Vec<u8>)> = match layout {
+        Layout::Package => vec![("package.json", pretty(&package)), ("tsconfig.json", pretty(&json!({ "compilerOptions": compiler_options() })))],
+        Layout::Project => {
+            package["compilerOptions"] = compiler_options();
+            vec![(PROJECT_FILE, pretty(&package))]
+        }
+    };
+    files.push(("index.ts", b"console.log('Hello via Lunarstorm!');\n".to_vec()));
+    files.push(("README.md", format!("# {name}\n\nRun it:\n\n```text\nlunar index.ts\n```\n").into_bytes()));
+    files.push((".gitignore", b"node_modules/\nbuild/\n.lunar/\ndist/\n".to_vec()));
+    for (file, bytes) in files {
+        let path = root.join(file);
+        if path.exists() {
+            eprintln!("  kept     {file}");
+        } else {
+            fs::write(&path, bytes).map_err(io(&path))?;
+            eprintln!("  created  {file}");
+        }
+    }
+    eprintln!("{}: '{name}' ready; run it with `lunar index.ts`", root.display());
+    Ok(0)
 }
 
 /// The `create` action a product registers on a type: makes a project of that type.

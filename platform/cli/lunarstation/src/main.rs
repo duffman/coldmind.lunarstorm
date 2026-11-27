@@ -6,7 +6,7 @@
 //! | `runtime` | `lunarstorm-host-command-line`      | `run` (default command)       |
 //! | `build`   | `lunarstorm-pipeline`      | `build`, `build types`, `build check` |
 //! | `frontend`| `devtools-cli`             | `serve`, `bundle`, `preview`, `transpile` |
-//! | `project` | `lunarstorm-project`       | `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
+//! | `project` | `lunarstorm-project`       | `init`, `new`, `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
 //!
 //! The host adds `describe`, `completions`, `--color`, `--help`, `--version` and
 //! external `lunarstation-<name>` commands.
