@@ -3402,6 +3402,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunarstorm-project-file"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "lunarstorm-typescript-declarations"
 version = "0.1.0"
 dependencies = [
