@@ -47,6 +47,8 @@
 #     project         `lunar project`: init, insight, compile, sign (used by cli and desktop)
 #     development     the `development` application; crates/ holds the compilers:
 #       crates/project-file  `lunar.project.json`: schema, load, validate, migrate
+#       crates/compiler      shared: Target, build, tsc check, sign, .jbn + trust.json, developer keys
+#       crates/cli-compiler  the CLI host Target (program, module)
 #
 # Decision: each product (cli, desktop) owns its host beside its binaries, so the
 # runtime/ tree holds only what every host shares.
@@ -103,6 +105,8 @@ members = [
     "platform/cli/lunarstation",
     "platform/development",
     "platform/development/crates/project-file",
+    "platform/development/crates/compiler",
+    "platform/development/crates/cli-compiler",
     "crates/cliui",
     "crates/cli-contract",
     "crates/cli-host",

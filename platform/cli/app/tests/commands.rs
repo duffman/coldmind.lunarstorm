@@ -536,3 +536,23 @@ fn debug_all_filter_stops_at_a_caught_throw_and_continues() {
     assert!(stops[0].contains(r#""reason":"exception""#), "{stops:?}");
     assert!(stderr.contains("caught handled") && stderr.contains("done"), "script output goes to stderr: {stderr}");
 }
+
+/// A `lunar.project.json` program goes through the shared compiler on the real
+/// binary: `lunar project compile` writes the package and its trust file, and
+/// `lunar run --trust` runs it.
+#[cfg(all(feature = "runtime", feature = "project"))]
+#[test]
+fn a_project_file_program_compiles_and_runs() {
+    let dir = scratch("project-file-program");
+    std::fs::create_dir_all(dir.join("src")).expect("src");
+    std::fs::write(dir.join("lunar.project.json"), r#"{ "schema": 1, "name": "twice", "type": "program", "backend": { "entry": "src/main.ts" } }"#).expect("project file");
+    std::fs::write(dir.join("src/main.ts"), "import { twice } from './twice.ts';\nconsole.log(`twice: ${twice(21)}`);\n").expect("main.ts");
+    std::fs::write(dir.join("src/twice.ts"), "export const twice = (n: number): number => n * 2;\n").expect("twice.ts");
+
+    let (status, _, stderr) = run(&["project", "compile", dir.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(stderr.contains("type check skipped: no tsconfig.json"), "{stderr}");
+    let (trust, package) = (dir.join("build/trust.json"), dir.join("build/twice.jbn"));
+    let (status, stdout, stderr) = run(&["run", "--trust", trust.to_str().unwrap(), package.to_str().unwrap()], None);
+    assert_eq!((status, stdout.trim()), (0, "twice: 42"), "{stderr}");
+}

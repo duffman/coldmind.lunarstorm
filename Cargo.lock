@@ -3179,6 +3179,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunarstorm-cli-compiler"
+version = "0.1.0"
+dependencies = [
+ "lunarstorm-compiler",
+ "lunarstorm-host-command-line",
+ "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "tempfile",
+]
+
+[[package]]
 name = "lunarstorm-cli-contract"
 version = "0.1.0"
 
@@ -3203,6 +3214,17 @@ name = "lunarstorm-cliui"
 version = "0.1.0"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "lunarstorm-compiler"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -3279,6 +3301,7 @@ dependencies = [
  "lunarstorm-host-desktop-backend",
  "lunarstorm-jbn-package-format",
  "lunarstorm-typescript-declarations",
+ "serde_json",
 ]
 
 [[package]]
@@ -3392,11 +3415,13 @@ dependencies = [
 name = "lunarstorm-project"
 version = "0.1.0"
 dependencies = [
- "ed25519-dalek",
+ "lunarstorm-cli-compiler",
  "lunarstorm-cli-contract",
  "lunarstorm-cli-host",
+ "lunarstorm-compiler",
  "lunarstorm-host-command-line",
  "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
  "serde_json",
  "tempfile",
 ]

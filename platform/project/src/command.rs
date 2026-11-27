@@ -37,7 +37,7 @@
 
 use crate::developer;
 use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
-use lunarstorm_jbn_package_format::{Signer, TrustStore, Trusted};
+use lunarstorm_jbn_package_format::Signer;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fs;
@@ -432,19 +432,9 @@ fn insight(invocation: &mut Invocation) -> Result<i32, Failure> {
 fn pack(project: &Project, release: u64, signer: &Signer, metadata: &[(&str, String)]) -> Result<(PathBuf, usize), Failure> {
     let name = project.name()?;
     let version = project.text("version").unwrap_or("0.0.0");
-    let mut builder = lunarstorm_host_command_line::compile(&project.entry()?, name, version, release).map_err(Failure::failed)?;
-    for (key, value) in metadata {
-        builder.metadata(key, value);
-    }
-    let bytes = builder.build(signer).map_err(|e| Failure::failed(e.to_string()))?;
-    let output = project.output()?;
-    let build = output.parent().expect("build/");
-    fs::create_dir_all(build).map_err(io(build))?;
-    fs::write(&output, &bytes).map_err(io(&output))?;
-    let trust = TrustStore { signers: vec![Trusted { public_key: signer.public_key(), packages: vec![name.to_owned()], minimum_release: 0 }] };
-    let trust_file = build.join("trust.json");
-    fs::write(&trust_file, trust.to_json()).map_err(io(&trust_file))?;
-    Ok((output, bytes.len()))
+    let builder = lunarstorm_host_command_line::compile(&project.entry()?, name, version, release).map_err(Failure::failed)?;
+    let (output, _, bytes) = lunarstorm_compiler::write(&project.root, name, builder, signer, metadata).map_err(Failure::failed)?;
+    Ok((output, bytes))
 }
 
 /// # Arguments
@@ -459,30 +449,29 @@ fn release(invocation: &Invocation) -> Result<u64, Failure> {
     invocation.values.int("release").and_then(|n| u64::try_from(n).ok()).ok_or_else(|| Failure::usage("--release must be a non-negative number"))
 }
 
-/// Reads the project's development key, creating it owner-only on first use.
+/// Builds a `lunar.project.json` project with `lunarstorm-compiler` for the CLI host.
+///
+/// Decision: `project compile` and `project sign` take this path whenever the
+/// project file exists, and keep the `package.json` path for projects without
+/// one, so both kinds build until every template writes the project file.
 ///
 /// # Arguments
 /// * `root` - the project directory.
+/// * `key` - which key signs.
+/// * `release` - the release number.
 ///
 /// # Returns
-/// The key.
+/// 0 after printing what was written.
 ///
 /// # Errors
-/// An unreadable or unwritable `.lunar/dev.der`.
-fn development_key(root: &Path) -> Result<Signer, Failure> {
-    let path = root.join(".lunar").join("dev.der");
-    if let Ok(der) = fs::read(&path) {
-        return Signer::from_pkcs8_der(&der).map_err(|e| Failure::failed(format!("{}: {e}", path.display())));
+/// The build's error, every line of it.
+fn compiled(root: &Path, key: &lunarstorm_compiler::Key, release: u64) -> Result<i32, Failure> {
+    let built = lunarstorm_compiler::build(root, &lunarstorm_cli_compiler::Cli, key, release).map_err(|e| Failure::failed(e.to_string()))?;
+    if let Some(reason) = &built.skipped_check {
+        eprintln!("warning: type check skipped: {reason}");
     }
-    let signer = Signer::generate().map_err(|e| Failure::failed(e.to_string()))?;
-    let der = signer.to_pkcs8_der().map_err(|e| Failure::failed(e.to_string()))?;
-    fs::create_dir_all(path.parent().expect(".lunar")).map_err(io(&path))?;
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    std::io::Write::write_all(&mut options.open(&path).map_err(io(&path))?, &der).map_err(io(&path))?;
-    Ok(signer)
+    eprintln!("{}: {} bytes, {}; run with `lunar run --trust {} {}`", built.package.display(), built.bytes, built.signer, built.trust.display(), built.package.display());
+    Ok(0)
 }
 
 /// The `compile` handler: `build/<name>.jbn` signed with the development key.
@@ -491,9 +480,12 @@ fn development_key(root: &Path) -> Result<Signer, Failure> {
 /// See [`pack`] and [`development_key`].
 fn compile(invocation: &mut Invocation) -> Result<i32, Failure> {
     let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
+    if root.join(lunarstorm_project_file::FILE).is_file() {
+        return compiled(&root, &lunarstorm_compiler::Key::Development, release(invocation)?);
+    }
     let project = Project::open(&root)?;
     project.packable()?;
-    let signer = development_key(&root)?;
+    let signer = lunarstorm_compiler::development_key(&root).map_err(Failure::failed)?;
     let (output, bytes) = pack(&project, release(invocation)?, &signer, &[])?;
     eprintln!("{}: {bytes} bytes, development key; run with `lunar run --trust {} {}`", output.display(), output.with_file_name("trust.json").display(), output.display());
     Ok(0)
@@ -507,6 +499,9 @@ fn compile(invocation: &mut Invocation) -> Result<i32, Failure> {
 fn sign(invocation: &mut Invocation) -> Result<i32, Failure> {
     let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
     let key_file = invocation.values.path("key").ok_or_else(|| Failure::usage("sign needs --key <developer.json>"))?;
+    if root.join(lunarstorm_project_file::FILE).is_file() {
+        return compiled(&root, &lunarstorm_compiler::Key::Developer(key_file), release(invocation)?);
+    }
     let bytes = fs::read(&key_file).map_err(io(&key_file))?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let key = developer::DeveloperKey::open(&bytes, &developer::ROOT, now).map_err(|e| Failure::failed(format!("{}: {e}", key_file.display())))?;
