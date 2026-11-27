@@ -23,10 +23,22 @@ pub(super) enum Output {
 }
 
 impl Output {
-    pub(super) fn filename(self) -> &'static str {
+    /// The output's file name in `project` and in its staging directory.
+    ///
+    /// Fix: the manifest was always `package.json`, so saving a Lunarstorm project
+    /// wrote a `package.json` beside its `lunar.project.json` and left that file
+    /// stale. Decision: the manifest takes the name the project already uses
+    /// ([`crate::manifest::file_name`]).
+    ///
+    /// # Arguments
+    /// * `project` - The project directory.
+    ///
+    /// # Returns
+    /// The file or directory name.
+    pub(super) fn filename(self, project: &Path) -> &'static str {
         match self {
             Self::Modules => "node_modules",
-            Self::Manifest => "package.json",
+            Self::Manifest => crate::manifest::file_name(project),
             Self::Lockfile => LOCK_NAME,
         }
     }
@@ -159,21 +171,21 @@ pub(super) fn publish(project: &Path, staged: &Path, outputs: &[Output]) -> Resu
         if entries.iter().any(|entry: &Entry| entry.output == output) {
             bail!("duplicate jetpack publication output");
         }
-        let original = optional_identity(&project.join(output.filename()))?;
+        let original = optional_identity(&project.join(output.filename(project)))?;
         if output != Output::Modules {
             if original.is_some() {
-                let target = project.join(output.filename());
+                let target = project.join(output.filename(project));
                 if fs::symlink_metadata(&target)?.is_dir() {
                     bail!("cannot replace directory {} with a file", target.display());
                 }
                 ensure_regular(&target)?;
             }
-            ensure_regular(&staged.join(output.filename()))?;
+            ensure_regular(&staged.join(output.filename(project)))?;
         }
         entries.push(Entry {
             output,
             original,
-            replacement: identity(&staged.join(output.filename()))?,
+            replacement: identity(&staged.join(output.filename(project)))?,
         });
     }
     sync_tree(staged)?;
@@ -184,7 +196,7 @@ pub(super) fn publish(project: &Path, staged: &Path, outputs: &[Output]) -> Resu
     record(project, &transaction)?;
     sync_directory(project)?;
     for &output in outputs {
-        let filename = output.filename();
+        let filename = output.filename(project);
         let target = project.join(filename);
         if optional_identity(&target)?.is_some() {
             rename(&target, &backup.join(filename))?;
@@ -285,7 +297,7 @@ fn validate_entries(project: &Path, entries: &[Entry], rollback: bool) -> Result
             bail!("duplicate output in jetpack recovery state");
         }
         seen.push(entry.output);
-        let filename = entry.output.filename();
+        let filename = entry.output.filename(project);
         let target = optional_identity(&project.join(filename))?;
         let backup = optional_identity(&project.join(BACKUP).join(filename))?;
         let staged = optional_identity(&project.join(STAGING).join(filename))?;
@@ -348,7 +360,7 @@ pub(super) fn recover(project: &Path) -> Result<()> {
                 let child = child?;
                 if !entries
                     .iter()
-                    .any(|entry| child.file_name() == entry.output.filename())
+                    .any(|entry| child.file_name() == entry.output.filename(project))
                 {
                     bail!("unexpected file in jetpack backup; preserve files for inspection");
                 }
@@ -357,7 +369,7 @@ pub(super) fn recover(project: &Path) -> Result<()> {
     }
     if let Phase::Committed { entries } = &transaction.phase {
         for entry in entries {
-            if optional_identity(&project.join(entry.output.filename()))?.as_ref()
+            if optional_identity(&project.join(entry.output.filename(project)))?.as_ref()
                 != Some(&entry.replacement)
             {
                 bail!("committed jetpack output changed; preserve files for inspection");
@@ -366,7 +378,7 @@ pub(super) fn recover(project: &Path) -> Result<()> {
     }
     if let Phase::Publishing { entries } = &transaction.phase {
         for entry in entries.iter().rev() {
-            let filename = entry.output.filename();
+            let filename = entry.output.filename(project);
             let target = project.join(filename);
             let original = project.join(BACKUP).join(filename);
             if optional_identity(&original)?.is_some() {
@@ -523,8 +535,8 @@ mod tests {
             .into_iter()
             .map(|output| Entry {
                 output,
-                original: optional_identity(&project.join(output.filename())).unwrap(),
-                replacement: identity(&staged.join(output.filename())).unwrap(),
+                original: optional_identity(&project.join(output.filename(project))).unwrap(),
+                replacement: identity(&staged.join(output.filename(project))).unwrap(),
             })
             .collect();
         (staged, entries)
@@ -548,7 +560,7 @@ mod tests {
             start_publishing(project, entries);
             let mut completed = 0;
             for output in outputs {
-                let filename = output.filename();
+                let filename = output.filename(project);
                 if completed == moves {
                     break;
                 }
@@ -588,7 +600,7 @@ mod tests {
         let (staged, entries) = prepare_outputs(project);
         start_publishing(project, entries);
         for output in [Output::Modules, Output::Manifest, Output::Lockfile] {
-            let filename = output.filename();
+            let filename = output.filename(project);
             if project.join(filename).exists() {
                 rename(
                     &project.join(filename),
