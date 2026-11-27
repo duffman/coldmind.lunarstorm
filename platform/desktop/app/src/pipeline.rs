@@ -16,6 +16,8 @@
 //! sits behind the trait.
 
 use crate::manifest::HostConfig;
+/// The backend artifact: source (dev builds, `.zebra`) or a verified `.jbn`.
+pub use lunarstorm_host_desktop_backend::Code;
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -29,7 +31,7 @@ pub struct BuildOutput {
     /// Frontend files by path, no leading slash (4b).
     pub files: BTreeMap<String, Arc<[u8]>>,
     /// Backend artifact (4c).
-    pub backend: Arc<str>,
+    pub backend: Code,
     /// Hash of `package.json`; empty when absent.
     pub package_hash: String,
 }
@@ -130,7 +132,7 @@ impl Pipeline for OutputDirPipeline {
             return Err(diag(&frontend, "frontend/index.html is missing".into()));
         }
         let package_hash = std::fs::read(self.root.join("package.json")).map(|b| crate::assets::sha256(&b)).unwrap_or_default();
-        Ok(BuildOutput { config, files, backend: Arc::from(backend), package_hash })
+        Ok(BuildOutput { config, files, backend: Code::Text(Arc::from(backend)), package_hash })
     }
 
     /// The output directory.

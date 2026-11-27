@@ -77,7 +77,7 @@ pub fn exe_name(name: &str) -> String {
 /// I/O failure, or the signing tool failed.
 pub fn package(build: &BuildOutput, runtime: &Path, out: &Path, target: Target, sign: Option<&str>) -> Result<PathBuf, String> {
     let io = |what: &Path, e: std::io::Error| format!("{}: {e}", what.display());
-    let archive = write_archive(build);
+    let archive = write_archive(build)?;
     let app = &build.config.application;
     let exe = exe_name(&app.name);
     std::fs::create_dir_all(out).map_err(|e| io(out, e))?;

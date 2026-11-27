@@ -4,10 +4,11 @@ The desktop app host of doc/plans/main.md §5 ("DESKTOP HOST") and §6.2 (backen
 
 ## Public surface
 
+- `compile(root, entry, name, version, release) -> Builder`: a backend compiled to bytecode by a Runtime of this host (reading only under `root`); the desktop modules stay natives. `declarations()`: what a backend can reach, for `lunar types` and `@lunarstorm/api`.
 - `Backend<S: Shell>`: `spawn(shell)`, `load(Program)` (replaces the running backend, retires the previous epoch), `dispatch(epoch, envelope)` (event, request, cancel; envelopes for any other epoch are dropped), `settler()`. Dropping it stops the thread.
 - `Settler<S>`: `settle(epoch, call, Result<String, String>)` finishes a native call from any thread; results for a retired epoch are dropped.
 - `trait Shell: Send + Sync + 'static` (implemented by the desktop process): `loaded`, `send`, `native(epoch, call, namespace, method, arguments)`, `error`, `log`, `retired`.
-- `Program { epoch, code, restore, memory, budget, roots, environment, name }`: one backend to run. `code` is one ES module importing only `@desktop/bridge` (`setProperty`, `serve`, `restored`) and `@desktop/api` (`native.<namespace>.<method>(...args) -> Promise`); both are native modules (`src/desktop_bridge_natives.rs`); no script runs for them.
+- `Program { epoch, code, restore, memory, budget, roots, area_roots, environment, name, areas }`: one backend to run. `code` is a `Code`: `Code::Text` (dev builds, `.zebra`) or `Code::Package` (a `.jbn` already opened by `Package::open`, so signature, engine and limits are checked before the backend thread sees it). Its modules import `@desktop/bridge` (`setProperty`, `serve`, `restored`) and `@desktop/api` (`native.<namespace>.<method>(...args) -> Promise`); both are native modules (`src/desktop_bridge_natives.rs`); no script runs for them.
 - `Engine = QuickJs`: the one alias where the VM is bound.
 - Binary `lunarstorm-desktop <script.js>`: scripts get `native.window.create(name, {title, width, height})`, `setTitle`, `close`, `native.app.quit(code)`, and events `Window.onResize`, `Window.onCloseQuery`, `Window.onClose`. Exit: `app.quit`'s code, 0 when the last window closed, 1 when the script did not load, 2 for usage.
 

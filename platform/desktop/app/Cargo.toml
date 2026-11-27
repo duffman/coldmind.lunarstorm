@@ -51,3 +51,7 @@ serde_json = "1"
 sha2 = "0.10"
 crossbeam-channel = "0.5"
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+# tests/e2e_release_package.rs: the page imports the generated `@lunarstorm/api`.
+lunarstorm-hostapi-client = { path = "../../development/crates/hostapi-client" }

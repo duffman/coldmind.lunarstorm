@@ -35,7 +35,7 @@
 //! Exit status: the code given to `app.quit`, 0 when the last window closed,
 //! 1 when the script did not load, 2 for a usage error.
 
-use lunarstorm_host_desktop_backend::{Backend, Program, Settler, Shell};
+use lunarstorm_host_desktop_backend::{Backend, Code, Program, Settler, Shell};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::Path;
@@ -373,7 +373,7 @@ fn main() {
     let backend = Backend::spawn(shell);
     backend.load(Program {
         epoch: EPOCH,
-        code: Arc::from(code),
+        code: Code::from(code.as_str()),
         restore: String::from("{}"),
         memory: Some(HEAP),
         budget: BUDGET,

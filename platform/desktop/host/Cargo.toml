@@ -16,12 +16,23 @@ description = "Lunarstorm desktop app host: a desktop application's backend on t
 [dependencies]
 lunarstorm-event-loop-runtime = { path = "../../../runtime/event-loop-runtime" }
 lunarstorm-engine-quickjs-adapter = { path = "../../../runtime/engine-quickjs-adapter" }
+# `.jbn` packages: `compile` builds them, `Code::Package` runs them.
+lunarstorm-jbn-package-format = { path = "../../../runtime/jbn-package-format" }
 libc = "0.2"
 # HostApi: the API areas (`fs`) the WebView reaches through the Runtime.
 lunar-extension-hostapi = { path = "../../../extensions/hostapi" }
 # JSON: `spec()` and the `fs` area's jobs in the library; envelopes and native-call
 # arguments in the binary.
-serde_json = "1"
+#
+# Defect fixed: envelopes are built with `json!` in the order the protocol
+# documents (`kind`, `id`, `windowId`, `method`, `payload`), but without
+# `preserve_order` serde_json sorts keys, so the order depended on whether another
+# crate in the same build (toolchain/crates/pipeline) enabled the feature, and
+# `cargo test -p lunarstorm-host-desktop-backend` alone failed (test
+# `webview_calls_reach_the_fs_area_through_the_runtime_without_backend_code`).
+# Decision: this crate asks for the feature itself; comparing parsed JSON in the
+# tests instead was dropped because the shell and logs show the text.
+serde_json = { version = "1", features = ["preserve_order"] }
 # Used by the binary only: the windowing event loop.
 #
 # Decision: optional behind the default feature `shell`, which the binary requires,
@@ -42,3 +53,7 @@ required-features = ["shell"]
 [[test]]
 name = "desktop_binary_selfcheck"
 required-features = ["shell"]
+
+[dev-dependencies]
+# tests/desktop_backend_lifecycle.rs writes a backend to disk to package it.
+tempfile.workspace = true

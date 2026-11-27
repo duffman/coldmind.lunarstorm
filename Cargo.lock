@@ -3312,8 +3312,10 @@ dependencies = [
  "lunar-extension-hostapi",
  "lunarstorm-engine-quickjs-adapter",
  "lunarstorm-event-loop-runtime",
+ "lunarstorm-jbn-package-format",
  "serde_json",
  "tao",
+ "tempfile",
 ]
 
 [[package]]
@@ -3409,6 +3411,7 @@ dependencies = [
  "dirs 6.0.0",
  "image",
  "lunarstorm-host-desktop-backend",
+ "lunarstorm-hostapi-client",
  "muda",
  "notify",
  "notify-rust",
