@@ -11,7 +11,7 @@ platform/cli/app                 the binary: picks packages (one Cargo feature e
   ├─ crates/cli-host            lunarstorm-cli-host: parse, help, describe, completions, dispatch
   │    └─ crates/cliui          lunarstorm-cliui: colors, help layout, error frames
   ├─ platform/cli/host          lunarstorm-host-command-line: package "runtime" → `run`, `debug`, `jbn key`, `jbn build`, `types`
-  ├─ platform/development       lunarstorm-development: package "development" → `build`, `dev`
+  ├─ toolchain/crates/pipeline  lunarstorm-pipeline: package "build"  → `build`, `build types`, `build check`
   └─ toolchain/crates/cli       devtools-cli: package "frontend" → `serve`, `bundle`, `preview`, `transpile`
            all packages depend on
        crates/cli-contract      lunarstorm-cli-contract: Package, Command, Arg, Invocation, Context, Failure
@@ -34,15 +34,15 @@ lunar run --trust trust.json app.jbn       # run a signed package (or LUNARSTORM
 lunar debug app.ts --port 8080             # Debug Adapter Protocol on stdin/stdout; script stdout → stderr
 lunar types                                # regenerate runtime/typescript-declarations/dist (the lunartypes .d.ts), run at the repo root
 lunar types --out <dir>                    # write index.d.ts, cli.d.ts, desktop.d.ts, extensions/*.d.ts to <dir>; a file there is a usage error (2)
-lunar project app create notes             # a lunar.project.json project (also: program, module)
-lunar build notes                          # type-check, compile, sign: notes/build/notes.jbn + trust.json
-lunar build notes --key ~/.lunarstorm/developer.json --release 3
-lunar dev notes                            # app: lunarstorm-debug, rebuild and reload on change; program: lunar run
+lunar build -p platform/desktop/types/app  # build into <project>/dist
+lunar build -p app -o out                  # build into out/
+lunar build types -p app                   # write app/src/desktop.d.ts
+lunar build check -p app                   # report compile errors, write nothing
 lunar serve ./app --port 5173              # frontend dev server with hot updates
 lunar bundle ./app -o dist                 # production frontend bundle
 lunar preview ./app --port 4173            # serve an existing bundle
 lunar transpile src/main.ts                # one TS/TSX/JS/JSX module to JavaScript
-lunar help project app create              # = lunar project app create --help
+lunar help build types                     # = lunar build types --help
 lunar describe                             # the whole command tree as JSON
 source <(lunar completions zsh)            # completion (also: bash)
 lunar pack ...                             # runs `lunarstorm-pack ...` from PATH
@@ -78,7 +78,7 @@ always that file, and `platform/cli/app` mounts it as `<crate>::command::package
 | package    | file                                         |
 |------------|----------------------------------------------|
 | `runtime`  | `platform/cli/host/src/lunar_runtime_commands.rs`           |
-| `build`    | `platform/development/src/command.rs`        |
+| `build`    | `toolchain/crates/pipeline/src/command.rs`   |
 | `frontend` | `toolchain/crates/cli/src/command.rs`        |
 | `project`  | `platform/project/src/command.rs` |
 
@@ -119,7 +119,7 @@ A command without `run` that is the last word prints its own help to stderr and 
 | `.about(text)` | help line |
 | `.default(v)` / `.env("VAR")` | used when absent, env first |
 | `.required()` | usage error when absent after env and default |
-| `.global()` | also accepted by every command below (`project app create --mode x`) |
+| `.global()` | also accepted by every command below (`build types --project x`) |
 | `.ends_options()` | after this option every word is a positional (`-e <code> args...`) |
 
 ### Multi-level commands and context
@@ -256,6 +256,6 @@ step-by-step procedure and checklist. In short:
 | Suite | Covers |
 |---|---|
 | `crates/cli-host/tests/host.rs` | parsing rules, context chain, value checks, env/defaults, statuses, mount validation (probe package) |
-| `platform/cli/app/tests/commands.rs` | real binary: help, `project … create` then `build` (app and program), usage errors, `describe`, completion, externals |
+| `platform/cli/app/tests/commands.rs` | real binary: help, `build`/`types`/`check` on the starter, usage errors, `describe`, completion, externals |
 | `platform/cli/app/tests/frontend_commands.rs`, `frontend_transpile.rs` | real binary: `serve`, `bundle`, `preview`, `transpile` (moved from `toolchain/crates/cli`, interface rewritten from `--serve`-style flags) |
 | `platform/cli/app/tests/cli.rs`, `ui.rs` | the runtime's `run`: event loop, net, fs, modules, exit codes, color, help, usage errors (moved unchanged from `platform/cli/host`) |

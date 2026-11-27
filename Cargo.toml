@@ -32,7 +32,7 @@
 #   platform/    the Lunarstorm platform, spec section 6 (the products):
 #     cli/host        CLI app host: process, argv, stdio, exit code; the `run` command
 #                     package mounted by cli/app
-#     cli/app         the `lunar` command line: `run` (runtime), `build`/`dev` (development),
+#     cli/app         the `lunar` command line: `run` (runtime), `build` (pipeline),
 #                     `project`; one Cargo feature per package; see doc/cli.md
 #     cli/types       project types `program`, `module`, each with `create`
 #     cli/lunarstation  the `lunarstation` command line: lunar's packages on the CLI
@@ -116,6 +116,8 @@ members = [
     "crates/cli-host",
     "crates/http1",
     "toolchain/crates/build-server",
+    "toolchain/crates/model",
+    "toolchain/crates/pipeline",
     "toolchain/crates/core",
     "toolchain/crates/server",
     "toolchain/crates/transform",
@@ -186,7 +188,7 @@ tempfile = "3.24.0"
 #
 # Fix: no integer values in any [profile] table here. trybuild (rquickjs's
 # `tests/compile.rs`) copies these tables through `serde_json::Value`, and
-# `rolldown_common` (via devtools_bundler) turns on serde_json's
+# `rolldown_common` (via lunarstorm-pipeline) turns on serde_json's
 # `arbitrary_precision`, so under `cargo test --workspace` every integer was written
 # into trybuild's manifest as a `$serde_json::private::Number` table and cargo failed
 # with "invalid type: map, expected u32". Decision: `opt-level = 3` is the release
@@ -213,7 +215,7 @@ panic = "unwind"
 # Release build of the platform binaries (`cargo build --profile platform -p
 # lunarstorm-platform -p lunarstorm-pack -p lunarstorm-web`). Decision: `release`
 # aborts on panic, but the platform catches panics on purpose (a compiler panic
-# becomes a diagnostic in `lunarstorm_platform::pipeline::run_guarded`; a failed native job must not take
+# becomes a diagnostic in `pipeline::run_guarded`; a failed native job must not take
 # the worker pool down), so it keeps unwinding. Otherwise the same as `release`, which
 # matches the former standalone `_output` profile.
 [profile.platform]

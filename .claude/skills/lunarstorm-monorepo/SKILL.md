@@ -1,6 +1,6 @@
 ---
 name: lunarstorm-monorepo
-description: Navigate and maintain the Lunarstorm monorepo (folder `hippo`): where a change belongs, how to add or move a crate or pnpm package, which files are embedded across the Rust/JS boundary, the build and test commands per area, and the hazards that look safe but are not. Use whenever someone adds, renames, moves or removes a package, touches the root Cargo.toml, pnpm-workspace.yaml, .gitignore or .cargo/config.toml, edits platform/desktop/app/src/shell/shell.js or toolchain/react/packages/shell, asks "where does X live" or "how do I build/test X", or writes a package README.
+description: Navigate and maintain the Lunarstorm monorepo (folder `hippo`): where a change belongs, how to add or move a crate or pnpm package, which files are embedded across the Rust/JS boundary, the build and test commands per area, and the hazards that look safe but are not. Use whenever someone adds, renames, moves or removes a package, touches the root Cargo.toml, pnpm-workspace.yaml, .gitignore or .cargo/config.toml, edits framework/desktop/forms.js, templates/zebra.framework or framework/vcl/react, asks "where does X live" or "how do I build/test X", or writes a package README.
 ---
 
 # Lunarstorm monorepo
@@ -14,20 +14,22 @@ Spec: `doc/plans/main.md`. Understanding notes, if present: `.omx/understanding/
 | change | package |
 |---|---|
 | new CLI command | the crate that owns the function; see skill `lunarstorm-cli` |
-| `lunar.project.json` schema, validation | `platform/development/crates/project-file` |
-| per-host build (`lunar build`/`dev`), frontend api | `platform/development` and its `crates/` (`compiler`, `cli-compiler`, `desktop-compiler`, `hostapi-client`) |
+| parse rules, model errors | `toolchain/crates/model` (spec 4a, 2.2) |
+| generated frontend/backend/host config | `toolchain/crates/pipeline` (4b-4e) |
 | event loop, timers, modules, fs/net, Node builtins | `runtime/event-loop-runtime` (see Runtime layout); engine contract `runtime/engine-contract`; QuickJS `runtime/engine-quickjs-adapter` |
 | desktop backend host | `platform/desktop/host`; CLI host `platform/cli/host` |
 | windows, IPC, assets, dev change table | `platform/desktop/app` (`changes.rs`, `envelope.rs`, `manifest.rs`) |
 | packaging/signing; browser host | `platform/desktop/pack`; `platform/desktop/web` |
-| WebView shell (IPC client, `window.lunarstorm.call`) | `platform/desktop/app/src/shell/shell.js` |
+| backend form/control runtime | `framework/desktop/forms.js` |
+| React controls and shell | `framework/vcl/react` then rebuild `templates/zebra.framework/dist/vcl.js` |
 
 ## Commands
 - All Rust: `cargo build --workspace`, `cargo test --workspace`, `cargo clippy --workspace --all-targets`.
   One crate: `-p <name>` (names differ from folders: `cargo metadata --no-deps --offline`).
   `platform/cli/app` has one Cargo feature per package; test every feature set (`runtime`, `build`, `frontend`, all, none).
 - JS: `pnpm install`, `pnpm typecheck`, `pnpm --filter <name> test`. `pnpm test:js` skips packages without a `test` script.
-- Run a project: `cargo run --bin lunar -- project app create <dir>`, then `cargo run --bin lunar -- dev <dir>` (or `lunarstorm-debug <dir>`).
+- Rebuild the WebView runtime: `cd templates/zebra.framework && bun run build`.
+- Run a project: `cargo run --bin lunarstorm -- build -p <project>`, then `cargo run --bin lunarstorm-debug -- <project>/dist`.
 - Builds sharing `~/.cargo-target` run one at a time; `touch` differing sources after building elsewhere.
 - Long runs (full workspace test) go in the background.
 
@@ -63,10 +65,11 @@ Rules for files here:
 6. Never delete a package: move it to `.archive/<YYYY-MM-DD>/<path>`.
 
 ## Hazards
-- Embedded across the Rust/JS line: `platform/desktop/app/src/shell/shell.js` (`ui::SHELL`), `toolchain/react/packages/shell/src/*` (`devtools_bundler` `desktop.rs`). After editing, rebuild the embedder.
+- Embedded across the Rust/JS line: `framework/desktop/forms.js`, `framework/vcl/react/src/vcl.css`, `templates/zebra.framework/dist/vcl.js` (committed on purpose; test `toolchain/crates/pipeline/tests/embedded_inputs.rs` guards the git-ignore), `toolchain/react/packages/shell/src/*`. After editing, rebuild the embedder.
 - No integer values in root `[profile.*]`: they live in `.cargo/config.toml` (trybuild + serde_json `arbitrary_precision`).
 - `platform/desktop/examples/app` is hand-written; Rust tests name its controls. Do not regenerate.
 - `cli-contract` has zero dependencies; Runtime/VM/Host calls are static (no `dyn`).
+- A failed `pipeline::build` must leave the previous output untouched.
 - Scratch files go in `<repo>/.scratch/` (gitignored), never `/tmp`.
 - The toolchain "devtools" crates (`core`, `server`, `bundler`, `cli`, `tauri`, `build-server`) are an older product; `devtools-cli` is mounted on `lunarstorm` (feature `frontend`: `serve`, `bundle`, `preview`, `transpile`) and its end-to-end tests are `platform/cli/app/tests/frontend_*.rs`. See their READMEs before relying on the rest.
 
