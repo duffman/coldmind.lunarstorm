@@ -66,7 +66,7 @@ impl Package for FrontendPackage {
             Command::new("serve", "dev server with hot updates")
                 .arg(root())
                 .arg(Arg::option("host").placeholder("<host>").about("bind address"))
-                .arg(port("port; 0 selects a free one [default: 5173]"))
+                .arg(port("port (0: any free)"))
                 .arg(Arg::option("define").placeholder("<key=value>").about("compile-time constant"))
                 .arg(Arg::flag("no-watch").about("no file watching"))
                 .example("lunar serve ./app --port 5173")

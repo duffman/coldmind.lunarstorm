@@ -232,7 +232,10 @@ fn listed(command: &Command) -> Vec<(String, String, String)> {
         };
         rows.push((String::new(), item, arg.about.clone()));
     }
-    rows.extend(command.children.iter().map(|child| (String::new(), child.name.clone(), child.about.clone())));
+    // Decision: a subcommand that only groups others (it does not run itself,
+    // e.g. `project cli`) is not listed; it repeated the types `create` lists, and
+    // its own help shows it.
+    rows.extend(command.children.iter().filter(|child| child.run.is_some()).map(|child| (String::new(), child.name.clone(), child.about.clone())));
     rows
 }
 
