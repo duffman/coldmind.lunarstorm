@@ -406,7 +406,7 @@ pub fn split_overlay(bytes: &[u8]) -> Option<&[u8]> {
     let len = u64::from_le_bytes(bytes.get(at.checked_sub(8)?..at)?.try_into().ok()?) as usize;
     let start = at.checked_sub(8)?.checked_sub(len)?;
     let archive = &bytes[start..at - 8];
-    archive.starts_with(MAGIC).then_some(archive)
+    (archive.starts_with(MAGIC) || archive.starts_with(APP_MAGIC)).then_some(archive)
 }
 
 #[cfg(test)]
@@ -445,6 +445,10 @@ mod tests {
         exe.extend_from_slice(&[0u8; 512]); // certificate table appended by signing
         assert_eq!(split_overlay(&exe), Some(&archive[..]));
         assert_eq!(split_overlay(b"MZ no overlay"), None);
+        let attachment = write_app(b"trust", b"package");
+        let mut exe = append_overlay(b"MZ fake executable", &attachment);
+        exe.extend_from_slice(&[0u8; 512]);
+        assert_eq!(split_overlay(&exe), Some(&attachment[..]));
     }
 
     #[test]

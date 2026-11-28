@@ -1,8 +1,9 @@
 # lunarstorm-pack
 
-The release step of spec 6.3: runs the pipeline over a project, writes the `.zebra` archive,
-attaches it to the prebuilt `lunarstorm-release` executable and packages and signs the
-result for the target OS. A developer tool; the shipped desktop process never links it.
+Packages the signed app produced by `lunar build` with a prebuilt
+`lunarstorm-release` executable and signs the result for the target OS. The
+package signature and its trust file travel together in the app attachment.
+A developer tool; the shipped desktop process never links it.
 
 ## Public surface
 
@@ -17,6 +18,15 @@ Prints the path of the produced artifact. `--target` defaults to the host OS
 (`Target::host()`). Module `package` (private to the binary): `Target`, `exe_name`
 (lowercase, hyphen-separated ASCII, `app` if nothing is left) and `package`.
 
+For a directory containing `lunar.project.json`, run `lunar build <project>`
+first. The packer reads `build/<name>.jbn` and `build/trust.json`, verifies the
+package, and preserves those bytes in the attachment. A project name containing
+`/` uses `-` in the package filename, matching the compiler. The project must
+have type `app`.
+
+Generated directories containing `zebra.json`, `backend.js`, and `frontend/`
+are also accepted and packaged as a legacy archive.
+
 | target  | output                                                        | signing                          |
 |---------|---------------------------------------------------------------|----------------------------------|
 | macOS   | `<Name>.app`, archive at `Contents/Resources/app.zebra`, Info.plist, icns from PNG | `codesign --force --deep --options runtime --sign <id or ->` |
@@ -26,26 +36,29 @@ Prints the path of the produced artifact. `--target` defaults to the host OS
 ## How it fits
 
 Depends on `lunarstorm-platform` (`platform/desktop/app`, `default-features = false`) for
-`OutputDirPipeline`, `write_archive`, `append_overlay` and `HostConfig`, so the archive
-writer and the release runtime's reader are the same code. Spec: section 6.3 (Release).
+the shared attachment readers and writers, `OutputDirPipeline`, `append_overlay`
+and `HostConfig`. The packer verifies signed input with the release runtime's
+reader before publishing the OS package. Spec: section 6.3 (Release).
 The area overview is `platform/README.md`.
 
 ## Build, test, run
 
 ```bash
 cargo build --profile platform --no-default-features --bin lunarstorm-release --bin lunarstorm-pack
-cargo run --bin lunarstorm-pack -- platform/desktop/examples/app --runtime ~/.cargo-target/platform/lunarstorm-release --out _build/pack
+lunar project app create notes
+lunar build notes
+lunarstorm-pack notes --runtime <path-to-lunarstorm-release> --out _build/pack
 cargo test -p lunarstorm-pack
 ```
 
-Four unit tests in `src/package.rs` (names, Windows and Linux layouts carry a readable
-archive, plist contents, icns wrapping). The `codesign` and `signtool` paths are not
-exercised by tests.
+Unit tests cover legacy and signed Windows/Linux attachments, signature refusal,
+missing builds, project kinds, executable names, plist contents and icons. The
+desktop smoke test exercises the public command sequence and macOS launch.
 
 ## Decisions and hazards
 
-- The pipeline here is `OutputDirPipeline` only: `<project>` must already be a generated
-  output directory, not model sources. Compile errors print as `error: <file>: <message>`, exit 1.
+- A missing package or trust file reports the path and asks for `lunar build`.
+  Packaging uses the existing build, so rebuild after changing the source.
 - On macOS the signature is never skipped: without `--sign` the bundle is ad-hoc signed
   (`-`), because Apple silicon will not run an unsigned binary.
 - On Windows the overlay is appended before `signtool` runs, because signtool puts the

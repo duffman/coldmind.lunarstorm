@@ -14,7 +14,10 @@ path = "src/main.rs"
 
 [dependencies]
 lunarstorm-platform = { path = "../app", default-features = false }
+lunarstorm-project-file = { path = "../../development/crates/project-file" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 [dev-dependencies]
 serde_json = "1"
+lunarstorm-host-desktop-backend = { path = "../host" }
+tempfile.workspace = true
