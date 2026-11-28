@@ -1,4 +1,5 @@
-//! Read and update package.json without losing unrelated fields.
+//! Read and update package.json, or a Lunarstorm project's lunar.project.json, without
+//! losing unrelated fields.
 use crate::registry::PeerMeta;
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{Map, Value};
@@ -143,6 +144,44 @@ impl Manifest {
     pub fn write(&self, path: &Path) -> Result<()> {
         crate::lockfile::atomic_json_write(path, &self.value)
     }
+}
+
+/// The manifest file of a Lunarstorm project made by `lunar new`: the package fields
+/// plus `compilerOptions`, in place of `package.json` and `tsconfig.json`.
+pub const PROJECT_FILE: &str = "lunar.project.json";
+
+/// The manifest file of an npm project.
+pub const PACKAGE_FILE: &str = "package.json";
+
+/// The name of a project's manifest file.
+///
+/// Decision: `lunar.project.json` when the project has one, else `package.json`; a
+/// project has one or the other, so a Lunarstorm project never gets a `package.json`
+/// written beside it. The other fields of the file (`compilerOptions`, `scripts`) are
+/// kept as for `package.json`.
+///
+/// # Arguments
+/// * `project` - The project directory.
+///
+/// # Returns
+/// [`PROJECT_FILE`] or [`PACKAGE_FILE`].
+pub fn file_name(project: &Path) -> &'static str {
+    if project.join(PROJECT_FILE).is_file() {
+        PROJECT_FILE
+    } else {
+        PACKAGE_FILE
+    }
+}
+
+/// The manifest file of a project.
+///
+/// # Arguments
+/// * `project` - The project directory.
+///
+/// # Returns
+/// `<project>/lunar.project.json` when it exists, else `<project>/package.json`.
+pub fn path(project: &Path) -> std::path::PathBuf {
+    project.join(file_name(project))
 }
 
 /// Reject path traversal and names that cannot safely map to node_modules paths.

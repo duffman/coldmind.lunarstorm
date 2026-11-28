@@ -6,7 +6,8 @@
 //! | `runtime` | `lunarstorm-host-command-line`      | `run` (default command)       |
 //! | `build`   | `lunarstorm-development`   | `build`, `publish`, `dev`; projects for `run`/`debug` |
 //! | `frontend`| `devtools-cli`             | `serve`, `bundle`, `preview`, `transpile` |
-//! | `project` | `lunarstorm-project`       | `create <type>`, `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
+//! | `project` | `lunarstorm-project`       | `create <type>`, `init`, `new`, `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
+//! | `packages`| `jetpack`                  | `install`, `ci`, `add`, `remove`, `list` |
 //!
 //! The host adds `describe`, `completions`, `--color`, `--help`, `--version` and
 //! external `lunarstorm-<name>` commands. See `doc/cli.md`.
@@ -35,5 +36,7 @@ fn main() {
     let cli = cli.package(devtools_cli::command::package());
     #[cfg(feature = "project")]
     let cli = cli.package(lunarstorm_project::package(vec![lunarstorm_cli_types::types, lunarstorm_desktop_types::types]));
+    #[cfg(feature = "packages")]
+    let cli = cli.package(jetpack::command::package());
     std::process::exit(cli.run(std::env::args().skip(1).collect()));
 }

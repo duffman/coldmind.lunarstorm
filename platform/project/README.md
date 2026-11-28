@@ -3,6 +3,8 @@
 The `project` package of the `lunar` command line, mounted by `platform/cli/app` behind the `project` feature (on by default).
 
 ```text
+lunar init [dir]                                package.json, tsconfig.json, index.ts, README.md, .gitignore (as bun init); keeps existing files
+lunar new <dir>                                 the same in a new folder, with one lunar.project.json instead of package.json + tsconfig.json
 lunar project types                             the registered types and their actions
 lunar project <type> <action> [args]            e.g. lunar project program create hello
 lunar project insight [dir]                     description, dependencies, files and lines per extension, build

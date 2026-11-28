@@ -85,6 +85,7 @@ always that file, and `platform/cli/app` mounts it as `<crate>::command::package
 | `build`    | `toolchain/crates/pipeline/src/command.rs`   |
 | `frontend` | `toolchain/crates/cli/src/command.rs`        |
 | `project`  | `platform/project/src/command.rs` |
+| `packages` | `toolchain/jetpack/src/command.rs` (feature `command`) |
 
 The package names its
 own top-level commands. For a namespace (`runtime eval`), use a command with children.

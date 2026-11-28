@@ -218,3 +218,53 @@ fn an_app_is_created_for_lunar_only_and_compile_refuses_it() {
     assert_eq!(lunar(&["project", "compile", path]), 1);
     assert!(!app.join("build").exists());
 }
+
+/// `lunar init` writes a package the way `bun init` does: `package.json`,
+/// `tsconfig.json`, `index.ts`, `README.md` and `.gitignore`; run again, it keeps
+/// every file that exists.
+#[test]
+fn init_writes_a_package_and_keeps_existing_files() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let app = dir.path().join("My App");
+    fs::create_dir_all(&app).unwrap();
+    let path = app.to_str().unwrap();
+    assert_eq!(lunar(&["init", path]), 0);
+
+    let package = json(&app.join("package.json"));
+    assert_eq!(package["name"], "my-app");
+    assert_eq!(package["main"], "index.ts");
+    assert_eq!(package["type"], "module");
+    assert_eq!(package["scripts"]["start"], "lunar index.ts");
+    assert_eq!(json(&app.join("tsconfig.json"))["compilerOptions"]["strict"], true);
+    assert!(fs::read_to_string(app.join("index.ts")).unwrap().contains("console.log"));
+    assert_eq!(fs::read_to_string(app.join("README.md")).unwrap().lines().next(), Some("# my-app"));
+    assert!(fs::read_to_string(app.join(".gitignore")).unwrap().contains("node_modules/"));
+
+    fs::write(app.join("index.ts"), "mine\n").unwrap();
+    assert_eq!(lunar(&["init", path]), 0);
+    assert_eq!(fs::read_to_string(app.join("index.ts")).unwrap(), "mine\n");
+}
+
+/// `lunar new` makes the folder and writes one `lunar.project.json` holding both the
+/// package fields and `compilerOptions`, no `package.json` or `tsconfig.json`; the
+/// project compiles, and a second `new` into it is refused.
+#[test]
+fn new_writes_one_lunar_project_json_that_compiles() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let app = dir.path().join("hello");
+    let path = app.to_str().unwrap();
+    assert_eq!(lunar(&["new", path]), 0);
+
+    let project = json(&app.join("lunar.project.json"));
+    assert_eq!(project["name"], "hello");
+    assert_eq!(project["main"], "index.ts");
+    assert_eq!(project["scripts"]["start"], "lunar index.ts");
+    assert_eq!(project["compilerOptions"]["strict"], true);
+    assert!(!app.join("package.json").exists());
+    assert!(!app.join("tsconfig.json").exists());
+    assert!(app.join("index.ts").is_file());
+
+    assert_eq!(lunar(&["new", path]), 1);
+    assert_eq!(lunar(&["project", "compile", path]), 0);
+    assert!(app.join("build/hello.jbn").is_file());
+}

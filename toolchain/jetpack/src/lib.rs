@@ -30,7 +30,11 @@
 
 #![warn(rustdoc::broken_intra_doc_links)]
 
+#[cfg(feature = "command")]
+pub mod command;
 pub mod config;
+#[cfg(feature = "command")]
+pub mod http;
 pub mod install;
 pub mod integrity;
 pub mod lockfile;
