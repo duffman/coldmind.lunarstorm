@@ -20,6 +20,10 @@ ops.httpRespond(key, 200, "content-type: text/plain\r\n", undefined, queued);
 const read: unknown = ops.fs(0, "data.txt", undefined, 0);
 ops.settled(1, true, read);
 
+// Globals every host installs: globals.d.ts.
+console.log("argv", argv.length);
+setTimeout(() => console.error("late"), 10);
+
 // HostApi and its `ui` area: extensions/hostapi.d.ts.
 const bar = progress({ total: areas.length, label: style.bold("areas"), bytes: false });
 bar.tick();

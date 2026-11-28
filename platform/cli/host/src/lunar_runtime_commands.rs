@@ -454,8 +454,22 @@ pub fn type_files() -> Result<Vec<(PathBuf, String)>, String> {
     let cli = runtime.declarations()?;
     let desktop = lunarstorm_host_desktop_backend::declarations()?;
     let core = lunarstorm_typescript_declarations::common(&cli, &desktop);
+    // Fix: the globals the runtime installs on every host (`console`, timers,
+    // codecs, `process`) were declared by the builtins but never emitted, so
+    // `tsc` on any program failed on `console` (TS2584) unless DOM or @types/node
+    // happened to be in reach. Decision: they come from the builtins' `globalThis`
+    // declaration, the one the runtime installs from, so declarations and
+    // installed names cannot drift.
+    // The builtin `node:*` modules go into the core with them: every host
+    // installs them, and the globals refer to them (`process` is
+    // `typeof import('node:process')`).
+    let (globals, builtins): (Vec<_>, Vec<_>) =
+        lunarstorm_event_loop_runtime::builtin_declarations().into_iter().partition(|module| module.specifier == lunarstorm_event_loop_runtime::GLOBAL);
+    let globals = globals.into_iter().flat_map(|module| module.items).collect();
+    let mut core = core;
+    core.extend(builtins);
     let surface = lunarstorm_typescript_declarations::Surface {
-        globals: Vec::new(),
+        globals,
         extensions: vec![("hostapi", lunarstorm_typescript_declarations::only(&installed, &core))],
         hosts: vec![
             lunarstorm_typescript_declarations::Host { name: "cli", modules: lunarstorm_typescript_declarations::only(&cli, &installed), extensions: vec!["hostapi"] },

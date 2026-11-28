@@ -38,3 +38,21 @@ fn dist_matches_the_declarations() {
         assert!(files.iter().any(|(made, _)| *made == path), "runtime/typescript-declarations/dist/{} is no longer generated: remove it, then {FIX}", path.display());
     }
 }
+
+/// `check/*.ts` type-checks against `dist/` with the ES library only (no DOM, no
+/// `@types`), so the runtime's own declarations, globals included, are what
+/// `console.log`, `setTimeout` and the `node:*` imports resolve to.
+///
+/// Decision: runs the repository's `tsc` (`node_modules/.bin/tsc`); without it
+/// (no `pnpm install`) the test says so on stderr and passes.
+#[test]
+fn check_files_type_check_against_dist() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tsc = crate_dir.join("../../node_modules/.bin/tsc");
+    if !tsc.is_file() {
+        eprintln!("skipped: {} is not installed; run `pnpm install`", tsc.display());
+        return;
+    }
+    let output = std::process::Command::new(&tsc).args(["--noEmit", "-p"]).arg(crate_dir).output().expect("run tsc");
+    assert!(output.status.success(), "tsc on runtime/typescript-declarations:\n{}", String::from_utf8_lossy(&output.stdout));
+}
