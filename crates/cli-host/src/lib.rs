@@ -81,14 +81,14 @@ pub struct Tree {
 
 /// One package's block on the top-level help screen.
 ///
-/// Decision: the top-level screen lists commands per package (title, headline, then a
+/// Decision: the top-level screen lists commands per package (the title alone, then a
 /// command / arguments / description table) so a reader sees which crate contributes
 /// what; the host's own commands and external programs get blocks of their own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Group {
     /// The block title, e.g. `RUNTIME`.
     pub title: String,
-    /// One line next to the title; may be empty.
+    /// The package's one-line description; not shown on the help screen.
     pub headline: String,
     /// The names of the block's top-level commands, in help order.
     pub commands: Vec<String>,

@@ -52,9 +52,14 @@ fn scratch(name: &str) -> PathBuf {
 fn top_help_lists_every_package_and_the_host_commands() {
     let (status, out, _) = run(&["--help"], None);
     assert_eq!(status, 0);
+    // A block heading is the package title alone, without its headline.
+    for heading in ["RUNTIME", "DEVELOPMENT", "FRONTEND", "PROJECT"] {
+        assert!(out.lines().any(|line| line.trim() == heading), "no bare {heading:?} heading in {out}");
+    }
+    for headline in ["run and debug JavaScript on the Lunarstorm runtime", "build, publish and develop lunar.project.json projects", " — "] {
+        assert!(!out.contains(headline), "{headline:?} is not shown: {out}");
+    }
     for part in [
-        "RUNTIME — run and debug JavaScript on the Lunarstorm runtime",
-        "DEVELOPMENT — build, publish and develop lunar.project.json projects for their host",
         "run a script",
         "(default)",
         "build the project for its host",

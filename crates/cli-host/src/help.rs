@@ -95,7 +95,9 @@ pub(crate) fn top(
     let mut blocks: Vec<Block> = groups
         .iter()
         .map(|group| {
-            let title = if group.headline.is_empty() { group.title.clone() } else { format!("{} — {}", group.title, group.headline) };
+            // Decision: the block heading is the title alone (`RUNTIME`); the
+            // package's headline is not printed next to it.
+            let title = group.title.clone();
             let rows = group
                 .commands
                 .iter()
