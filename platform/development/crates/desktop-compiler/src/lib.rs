@@ -25,6 +25,7 @@
 
 use lunarstorm_compiler::{Error, Mode, Target};
 use lunarstorm_host_desktop_backend::jbn::{Builder, Signer, TrustStore, Trusted};
+use lunarstorm_pipeline as forms;
 use lunarstorm_project_file::{Kind, Project};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -76,7 +77,11 @@ impl Target for Desktop {
         // `.lunar/types/`, rendered by the same `type_files` as `lunar types`, so
         // `tsc` checks the backend against exactly what this host provides.
         let types = root.join(".lunar").join("types");
-        for (path, text) in lunarstorm_host_command_line::type_files()? {
+        let mut declarations = lunarstorm_host_command_line::type_files()?;
+        if project.forms {
+            declarations.push((PathBuf::from("forms.d.ts"), forms::types::form_declarations()));
+        }
+        for (path, text) in declarations {
             let path = types.join(path);
             if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
                 std::fs::create_dir_all(path.parent().expect("parent")).map_err(|e| format!("{}: {e}", types.display()))?;
@@ -102,6 +107,25 @@ impl Target for Desktop {
     /// A module that does not resolve or compile.
     fn compile_backend(&self, root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String> {
         lunarstorm_host_desktop_backend::compile(root, entry, name, version, release)
+    }
+
+    fn compile_forms(&self, root: &Path, project: &Project, release: u64) -> Result<Builder, String> {
+        let forms::CompiledProject { backend, frontend, host_config: mut config, .. } = forms::compile(root).map_err(|error| error.to_string())?;
+        config["permissions"] = serde_json::to_value(&project.permissions).map_err(|error| error.to_string())?;
+        config["limits"] = serde_json::to_value(&project.limits).map_err(|error| error.to_string())?;
+        config["application"]["version"] = json!(project.version);
+        for (field, entries) in [("menus", &project.menus), ("trays", &project.trays), ("timers", &project.timers)] {
+            if let Some(generated) = config[field].as_array_mut() {
+                generated.extend(entries.iter().cloned());
+            }
+        }
+
+        let mut builder = lunarstorm_host_desktop_backend::compile_source(root, &root.join(forms::APPLICATION), backend.into_bytes(), &project.name, &project.version, release)?;
+        builder.resource(HOST_CONFIG, serde_json::to_vec_pretty(&config).map_err(|error| error.to_string())?);
+        for (path, source) in frontend {
+            builder.resource(&format!("{FRONTEND}{path}"), source.into_bytes());
+        }
+        Ok(builder)
     }
 
     /// The bundled frontend and `host.json`.

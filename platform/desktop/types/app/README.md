@@ -1,15 +1,11 @@
 # {{name}}
 
-A Lunarstorm desktop app.
-
-| path | what |
-|---|---|
-| `lunar.project.json` | the app: windows, permissions, limits |
-| `src/backend/main.ts` | the backend, compiled to bytecode for the desktop host |
-| `frontend/` | the page each window shows (`index.html`), bundled into the app |
-| `node_modules/@lunarstorm/api`, `.lunar/types/` | generated on every build: the host's API and types |
+A Lunarstorm desktop app: `src/app.tsx` declares the application, and each form is one
+module (`src/forms/*.tsx`). In a form class, `content()` is the layout (the frontend),
+`@outlet` members are the controls the backend reads and writes, and `@action` methods
+are what the UI may call; they run on the backend. Everything else stays on the backend.
 
 ```text
-lunar dev        run it, rebuilding and reloading on change
-lunar build      type-check and build build/{{name}}.jbn
+lunar build -p . -o dist                 build into dist/
+lunarstorm-debug dist                    run it, rebuilding on change
 ```

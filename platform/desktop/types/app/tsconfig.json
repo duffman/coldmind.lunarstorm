@@ -3,11 +3,11 @@
     "target": "es2022",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["es2022", "dom"],
+    "lib": ["es2022"],
+    "jsx": "preserve",
     "strict": true,
     "noEmit": true,
-    "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src", "frontend/src", ".lunar/types"]
+  "include": ["src", ".lunar/types"]
 }

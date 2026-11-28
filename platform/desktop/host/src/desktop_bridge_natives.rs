@@ -1158,10 +1158,19 @@ pub fn declarations() -> Result<Vec<lunarstorm_event_loop_runtime::vm::ModuleDec
 /// # Errors
 /// The event loop or bootstrap failed, or a module does not resolve or compile.
 pub fn compile(root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    compile_with(root, |runtime| runtime.package(entry, name, version, release))
+}
+
+/// Compiles generated source under the name of the project's source entry.
+pub fn compile_source(root: &Path, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    compile_with(root, |runtime| runtime.package_source(entry, source, name, version, release))
+}
+
+fn compile_with(root: &Path, package: impl FnOnce(&mut Runtime<Engine, DesktopHost<Silent>>) -> Result<lunarstorm_jbn_package_format::Builder, String>) -> Result<lunarstorm_jbn_package_format::Builder, String> {
     let (shell, mut runtime) = idle(canonical_roots(vec![root.to_path_buf()]))?;
     runtime.register(bindings(&shell, 0, String::from("{}"), None));
     runtime.start().map_err(|error| format!("bootstrap failed: {error}"))?;
-    let built = runtime.package(entry, name, version, release);
+    let built = package(&mut runtime);
     clear();
     runtime.stop();
     built

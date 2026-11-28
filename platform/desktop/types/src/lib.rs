@@ -2,7 +2,7 @@
 //!
 //! | type | actions | `create` writes |
 //! |------|---------|-----------------|
-//! | `app` | `create` | `lunar.project.json`, a backend (`src/backend/main.ts`), a frontend (`frontend/`) reading and writing a note through `@lunarstorm/api` |
+//! | `app` | `create` | a forms project `lunar build` builds: `src/app.tsx` and one unified form module (`src/forms/main.tsx`) |
 //!
 //! Each type's files live in the folder named after it; `build.rs` embeds them.
 //! `app/` is also the starter the model and `lunar build` tests build as it stands,
@@ -18,5 +18,5 @@ include!(concat!(env!("OUT_DIR"), "/files.rs"));
 /// # Returns
 /// `app`, targeting `lunar` only: a desktop app runs on lunar.
 pub fn types() -> Vec<Type> {
-    vec![Type::new("app", "a desktop app: a TypeScript backend and a web frontend, run by lunar dev").action(create("app", "src/backend/main.ts", &["lunar"], FILES))]
+    vec![Type::new("app", "a desktop app: one window with a form, built by lunar build").action(create("app", "src/app.tsx", &["lunar"], FILES))]
 }

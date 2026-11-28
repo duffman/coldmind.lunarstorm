@@ -17,6 +17,7 @@ lunarstorm-compiler = { path = "../compiler" }
 lunarstorm-project-file = { path = "../project-file" }
 lunarstorm-hostapi-client = { path = "../hostapi-client" }
 lunarstorm-host-desktop-backend = { path = "../../../desktop/host", default-features = false }
+lunarstorm-pipeline = { path = "../../../../toolchain/crates/pipeline" }
 devtools_bundler = { path = "../../../../toolchain/crates/bundler" }
 # `.lunar/types/`: the hosts' declarations, as `lunar types` renders them.
 lunarstorm-host-command-line = { path = "../../../cli/host" }

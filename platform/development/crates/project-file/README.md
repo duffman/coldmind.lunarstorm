@@ -29,16 +29,18 @@ this crate; it depends on no host.
 | rule | applies to |
 |---|---|
 | `backend.entry` exists, relative, inside the project | all; required for `program`, `module` |
-| `frontend` (an existing directory), at least one window | `app` |
-| window names unique and non-empty; `page` and `frontend.entry` exist under `frontend.root` | `app` |
-| no `frontend`, `windows`, `menus`, `trays`, `timers` | `program`, `module` |
+| `frontend` (an existing directory), at least one window | web frontend `app` |
+| window names unique and non-empty; `page` and `frontend.entry` exist under `frontend.root` | web frontend `app` |
+| `forms: true` and `src/app.tsx` supply the backend, pages and windows | forms `app` |
+| no `forms`, `frontend`, `windows`, `menus`, `trays`, `timers` | `program`, `module` |
 | unknown fields refused | all |
 
 ## Decisions
 
 - `package.json` keeps only npm dependencies; `lunar.type` there is read once, by `migrate`.
-- An old `app` (VCL-style TSX forms) is not migrated: the new frontend has no forms, so it is
-  recreated from the `app` template.
+- To build an existing TSX forms app, create a project file with `type: "app"` and
+  `forms: true`. Put permissions and limits in the project file. See the
+  [desktop compiler guide](../desktop-compiler/README.md) for a complete example.
 - `permissions`, `limits`, `menus`, `trays`, `timers` keep their desktop host configuration
   meaning; `menus`, `trays` and `timers` pass through as JSON and the desktop compiler checks
   them with the desktop host's parser.

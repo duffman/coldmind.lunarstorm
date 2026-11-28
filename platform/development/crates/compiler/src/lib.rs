@@ -87,6 +87,11 @@ pub trait Target {
         let _ = (root, project, mode);
         Ok(Vec::new())
     }
+
+    /// Compiles an application whose backend and resources come from forms.
+    fn compile_forms(&self, _root: &Path, _project: &Project, _release: u64) -> Result<Builder, String> {
+        Err(format!("the {} host cannot compile forms", self.name()))
+    }
 }
 
 /// What a build is for.
@@ -203,11 +208,16 @@ pub fn assemble(root: &Path, target: &dyn Target, mode: Mode, release: u64) -> R
         Mode::Release => check_types(root)?,
         Mode::Dev => Some(String::from("dev build")),
     };
-    let entry = project.backend.as_ref().map(|backend| root.join(&backend.entry)).ok_or_else(|| Error::Target(format!("{} has no backend to compile", project.name)))?;
-    let mut builder = target.compile_backend(root, &entry, &project.name, &project.version, release).map_err(Error::Compile)?;
-    for (name, bytes) in target.resources(root, &project, mode).map_err(Error::Compile)? {
-        builder.resource(&name, bytes);
-    }
+    let builder = if project.forms {
+        target.compile_forms(root, &project, release).map_err(Error::Compile)?
+    } else {
+        let entry = project.backend.as_ref().map(|backend| root.join(&backend.entry)).ok_or_else(|| Error::Target(format!("{} has no backend to compile", project.name)))?;
+        let mut builder = target.compile_backend(root, &entry, &project.name, &project.version, release).map_err(Error::Compile)?;
+        for (name, bytes) in target.resources(root, &project, mode).map_err(Error::Compile)? {
+            builder.resource(&name, bytes);
+        }
+        builder
+    };
     Ok((project, builder, skipped_check))
 }
 

@@ -3251,6 +3251,7 @@ dependencies = [
  "lunarstorm-host-command-line",
  "lunarstorm-host-desktop-backend",
  "lunarstorm-hostapi-client",
+ "lunarstorm-pipeline",
  "lunarstorm-project-file",
  "serde_json",
  "tempfile",
@@ -3411,8 +3412,11 @@ name = "lunarstorm-pack"
 version = "0.1.0"
 dependencies = [
  "image",
+ "lunarstorm-host-desktop-backend",
  "lunarstorm-platform",
+ "lunarstorm-project-file",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -3423,6 +3427,7 @@ dependencies = [
  "lunarstorm-model",
  "rolldown",
  "rolldown_common",
+ "rolldown_plugin",
  "serde_json",
  "tempfile",
  "tokio",
@@ -3483,6 +3488,16 @@ version = "0.1.0"
 dependencies = [
  "lunarstorm-engine-contract",
  "lunarstorm-host-command-line",
+]
+
+[[package]]
+name = "lunarstorm-ui-compiler"
+version = "0.1.0"
+dependencies = [
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_parser",
+ "oxc_span",
 ]
 
 [[package]]

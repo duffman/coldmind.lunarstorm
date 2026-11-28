@@ -165,13 +165,16 @@ pub struct Project {
     /// What it builds into.
     #[serde(rename = "type")]
     pub kind: Kind,
+    /// Compile desktop forms from `src/app.tsx` and the form modules in `src/`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub forms: bool,
     /// The backend; required for `program` and `module`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backend: Option<Backend>,
-    /// The frontend; `app` only, and required there.
+    /// The frontend of an app with an explicit web project.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontend: Option<Frontend>,
-    /// The windows; `app` only, at least one.
+    /// The windows of an app with an explicit web project, at least one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<Window>,
     /// What it may do.
@@ -189,6 +192,10 @@ pub struct Project {
     /// Timers (`app` only), in the desktop host configuration's format.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub timers: Vec<Value>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
 }
 
 /// # Returns
@@ -345,6 +352,7 @@ pub fn validate(root: &Path, file: &Path, project: &Project) -> Vec<Problem> {
     }
     if project.kind.is_cli() {
         for (field, used) in [
+            ("forms", project.forms),
             ("frontend", project.frontend.is_some()),
             ("windows", !project.windows.is_empty()),
             ("menus", !project.menus.is_empty()),
@@ -353,6 +361,19 @@ pub fn validate(root: &Path, file: &Path, project: &Project) -> Vec<Problem> {
         ] {
             if used {
                 check.fail(field, format!("only an app has {field}; this is a {}", project.kind.name()));
+            }
+        }
+        return check.found;
+    }
+    if project.forms {
+        check.file_under("forms", root, "src/app.tsx");
+        for (field, used) in [
+            ("backend", project.backend.is_some()),
+            ("frontend", project.frontend.is_some()),
+            ("windows", !project.windows.is_empty()),
+        ] {
+            if used {
+                check.fail(field, format!("forms supply {field} from src/"));
             }
         }
         return check.found;
@@ -458,6 +479,7 @@ pub fn migrate(dir: &Path) -> Result<Project, Problems> {
         name,
         version: text("version").unwrap_or_else(default_version),
         kind,
+        forms: false,
         backend: Some(Backend { entry }),
         frontend: None,
         windows: Vec::new(),

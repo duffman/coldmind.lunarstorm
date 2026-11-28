@@ -30,12 +30,18 @@ const API_EXPORT: &str = "native";
 ///
 /// # Arguments
 /// * `root` - the project directory.
+/// * `unified` - the backend halves of the project's unified forms.
 ///
 /// # Returns
 /// The methods as `namespace.method`, sorted and without duplicates.
-pub(crate) fn collect(root: &Path) -> Vec<String> {
+pub(crate) fn collect(root: &Path, unified: &[&str]) -> Vec<String> {
     let mut found = BTreeSet::new();
     scan(&root.join("src"), &mut found);
+    // A unified form is a `.tsx` module, which `scan` skips; its backend half is
+    // scanned here.
+    for backend in unified {
+        references(backend, &mut found);
+    }
     found.into_iter().collect()
 }
 

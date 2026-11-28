@@ -344,16 +344,25 @@ fn write(invocation: &mut Invocation, kind: &str, main: &str, files: &[(&str, &[
         out.push((path, bytes));
     }
     // Decision: a program or module gets a generated `lunar.project.json` (its
-    // entry is the backend); an app's comes from its template, since only the
-    // template knows its frontend and windows. `package.json` keeps `lunar.type`
-    // and `lunar.mode` for the tools that read them.
+    // entry is the backend); an app gets one with `"forms": true`, since its
+    // backend, frontend and windows all come from the form modules under `src/`.
+    // A template that ships its own project file keeps it. Generated, not
+    // templated, so the name is the project's and the template has no
+    // placeholder outside its README. `package.json` keeps `lunar.type` and
+    // `lunar.mode` for the tools that read them.
     let kind_of = match kind {
         "program" => Some(lunarstorm_project_file::Kind::Program),
         "module" => Some(lunarstorm_project_file::Kind::Module),
+        "app" => Some(lunarstorm_project_file::Kind::App),
         _ => None,
     };
     if let (Some(kind), false) = (kind_of, out.iter().any(|(path, _)| path == lunarstorm_project_file::FILE)) {
-        let project = json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "backend": { "entry": main } });
+        let mut project = json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name() });
+        if kind.is_cli() {
+            project["backend"] = json!({ "entry": main });
+        } else {
+            project["forms"] = json!(true);
+        }
         out.push((String::from(lunarstorm_project_file::FILE), (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes()));
     }
     if !out.iter().any(|(path, _)| path == ".gitignore") {

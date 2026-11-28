@@ -83,13 +83,15 @@ fn top_help_lists_every_package_and_the_host_commands() {
 }
 
 /// `lunar project <type> create` then `lunar build` on the real binary: the app
-/// template becomes one package holding its bytecode backend, bundled frontend and
-/// host configuration (type-checked by `tsc` against the generated api and the
-/// host's declarations), and a created program builds and runs.
+/// template (one unified form: `@outlet`, `@action`, `content()`) becomes one
+/// package holding its bytecode backend, generated frontend and host
+/// configuration (type-checked by `tsc` against the form and host declarations),
+/// and a created program builds and runs.
 #[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
 #[test]
 fn created_projects_build_for_their_host_and_a_program_runs() {
     let dir = scratch("create-build");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
     let (app, tool) = (dir.join("notes"), dir.join("tool"));
     assert_eq!(run(&["project", "app", "create", app.to_str().unwrap()], None).0, 0);
     let (status, _, stderr) = run(&["build", app.to_str().unwrap()], None);

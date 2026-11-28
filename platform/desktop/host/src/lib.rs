@@ -230,7 +230,7 @@ mod desktop_bridge_natives;
 mod desktop_host_services;
 
 pub use backend_instance_lifecycle::{Backend, Settler};
-pub use desktop_bridge_natives::{compile, declarations};
+pub use desktop_bridge_natives::{compile, compile_source, declarations};
 use desktop_bridge_natives::{bindings, clear, dispatch, hook, settle, Work};
 use desktop_host_services::*;
 
