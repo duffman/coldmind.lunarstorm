@@ -81,7 +81,7 @@ fn top_help_lists_every_package_and_the_host_commands() {
     assert_eq!(column(build, "build the project"), column(build + 1, "project directory"), "{out}");
     let (status, out, _) = run(&["build", "--help"], None);
     assert_eq!(status, 0);
-    for part in ["lunar build [options] [<dir>]", "--release <release>", "--key <developer.json>", "[default: .]", "--color <when>"] {
+    for part in ["lunar build [options] [<dir>]", "--release <release>", "--key <developer.json>", "(default: the enclosing project)", "--color <when>"] {
         assert!(out.contains(part), "missing {part:?} in {out}");
     }
 }
@@ -149,6 +149,58 @@ fn create_then_run_build_and_publish_a_project() {
 
     // The former type names still create.
     assert_eq!(run(&["project", "program", "create", dir.join("old").to_str().unwrap()], None).0, 0);
+}
+
+/// Runs `lunar` with `args` in the directory `cwd`.
+///
+/// # Arguments
+/// * `cwd` - the working directory.
+/// * `args` - command-line arguments.
+///
+/// # Returns
+/// `(exit status, stdout, stderr)`.
+fn run_in(cwd: &Path, args: &[&str]) -> (i32, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_lunar")).args(args).current_dir(cwd).env("NO_COLOR", "1").env_remove("LUNARSTORM_DEVELOPER_KEY").output().expect("spawn lunar");
+    (output.status.code().expect("exit status"), String::from_utf8_lossy(&output.stdout).into_owned(), String::from_utf8_lossy(&output.stderr).into_owned())
+}
+
+/// Like `tsc` finds `tsconfig.json`, `run`, `build` and `publish` without a
+/// directory find `lunar.project.json` in the current directory or the nearest
+/// parent; `publish` takes `developer.json` from the project root.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
+#[test]
+fn project_commands_find_the_project_from_any_folder_inside_it() {
+    let dir = scratch("find-up");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    for kind in ["cli", "desktop"] {
+        let (status, _, stderr) = run(&["create", kind, dir.join(kind).to_str().unwrap()], None);
+        assert_eq!(status, 0, "{stderr}");
+    }
+    let cli = dir.join("cli");
+    let (status, stdout, stderr) = run_in(&cli.join("src"), &["run"]);
+    assert_eq!((status, stdout.trim()), (0, "hello from cli"), "{stderr}");
+    let (status, _, stderr) = run_in(&cli.join("src"), &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(cli.join("build/cli.jbn").is_file(), "built at the project root, not in src: {stderr}");
+
+    let desktop = dir.join("desktop");
+    let forms = desktop.join("src/forms");
+    let (status, _, stderr) = run_in(&forms, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(desktop.join("build/desktop.jbn").is_file(), "{stderr}");
+
+    // `publish` uses the project's developer.json when no --key is given (this
+    // one is not a key, so signing refuses it by that path).
+    std::fs::write(desktop.join("developer.json"), "{}").unwrap();
+    let (status, _, stderr) = run_in(&forms, &["publish"]);
+    assert_ne!(status, 0);
+    assert!(!stderr.contains("missing --key") && stderr.contains("developer.json"), "{stderr}");
+
+    // Outside any project the error names the file it looked for.
+    let outside = scratch("find-up-outside");
+    let (status, _, stderr) = run_in(&outside, &["build"]);
+    assert_ne!(status, 0);
+    assert!(stderr.contains("lunar.project.json"), "{stderr}");
 }
 
 #[cfg(all(feature = "runtime", feature = "build"))]

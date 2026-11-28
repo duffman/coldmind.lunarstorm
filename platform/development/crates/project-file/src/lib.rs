@@ -412,6 +412,18 @@ pub fn validate(root: &Path, file: &Path, project: &Project) -> Vec<Problem> {
     check.found
 }
 
+/// Finds the project a directory belongs to, the way `tsc` finds `tsconfig.json`:
+/// `start` itself, then each parent up to the filesystem root.
+///
+/// # Arguments
+/// * `start` - where to begin, usually the current directory.
+///
+/// # Returns
+/// The nearest directory holding a [`FILE`], or `None`.
+pub fn find(start: &Path) -> Option<PathBuf> {
+    start.ancestors().find(|dir| dir.join(FILE).is_file()).map(Path::to_path_buf)
+}
+
 /// Reads and checks `<dir>/lunar.project.json`.
 ///
 /// # Arguments

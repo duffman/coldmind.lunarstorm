@@ -66,12 +66,21 @@ pub fn projects(runners: Projects) {
 ///
 /// # Returns
 /// The project directory and its arguments when the first word is a directory,
-/// or when there is no word and the current directory is a project; `None` when
-/// the target is a script.
+/// or when there is no word and the current directory or a parent is a project;
+/// `None` when the target is a script.
+///
+/// Fix: with no word, only the current directory was checked, so `lunar run` in
+/// `src/` of a project failed with "run needs <file.js>". Decision: search up
+/// like `tsc` finds `tsconfig.json` (the same rule as
+/// `lunarstorm_project_file::find`, written out here because the runtime host
+/// does not depend on the development crates).
 fn project(words: &[String]) -> Option<(PathBuf, Vec<String>)> {
     match words.split_first() {
         Some((first, rest)) if Path::new(first).is_dir() => Some((PathBuf::from(first), rest.to_vec())),
-        None if Path::new(PROJECT_FILE).is_file() => Some((PathBuf::from("."), Vec::new())),
+        None => {
+            let here = std::env::current_dir().ok()?;
+            here.ancestors().find(|dir| dir.join(PROJECT_FILE).is_file()).map(|dir| (dir.to_path_buf(), Vec::new()))
+        }
         _ => None,
     }
 }

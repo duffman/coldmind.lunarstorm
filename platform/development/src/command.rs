@@ -60,7 +60,8 @@ impl Package for DevelopmentPackage {
     /// # Returns
     /// `build`, `publish` and `dev`.
     fn commands(&self) -> Vec<Command> {
-        let directory = || Arg::positional("dir").value(ValueType::Path).default(".").about("project directory");
+        // No `.` default: without a directory, `root` searches up like `tsc`.
+        let directory = || Arg::positional("dir").value(ValueType::Path).about("project directory (default: the enclosing project)");
         let release = || Arg::option("release").value(ValueType::Int).default("1").about("release number");
         let key = || Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNARSTORM_DEVELOPER_KEY");
         vec![
@@ -74,12 +75,12 @@ impl Package for DevelopmentPackage {
             Command::new("publish", "build and pack a signed release")
                 .arg(directory())
                 .arg(release())
-                .arg(key().required().about("your developer key"))
+                .arg(key().about("your developer key (default: developer.json)"))
                 .run(publish)
                 .example("lunar publish --key ~/.lunarstorm/developer.json"),
             Command::new("dev", "run with live rebuild")
                 .arg(directory())
-                .run(|invocation| debug_project(&invocation.values.path("dir").unwrap_or_else(|| PathBuf::from(".")), &[]))
+                .run(|invocation| debug_project(&root(invocation)?, &[]))
                 .example("lunar dev apps/notes"),
         ]
     }
@@ -91,6 +92,30 @@ impl Package for DevelopmentPackage {
 /// The runners, for `lunarstorm_host_command_line::lunar_runtime_commands::projects`.
 pub fn projects() -> (fn(&Path, &[String]) -> Result<i32, Failure>, fn(&Path, &[String]) -> Result<i32, Failure>) {
     (run_project, debug_project)
+}
+
+/// The project a command acts on.
+///
+/// Decision: like `tsc` with `tsconfig.json`, a given directory is used as is;
+/// without one, the nearest `lunar.project.json` from the current directory up
+/// is the project, so every project command works from any folder inside it.
+///
+/// # Arguments
+/// * `invocation` - its `dir`, if given.
+///
+/// # Returns
+/// The project directory.
+///
+/// # Errors
+/// No directory was given and no `lunar.project.json` is in the current
+/// directory or a parent.
+fn root(invocation: &Invocation) -> Result<PathBuf, Failure> {
+    if let Some(dir) = invocation.values.path("dir") {
+        return Ok(dir);
+    }
+    let here = std::env::current_dir().map_err(|e| Failure::failed(format!("current directory: {e}")))?;
+    lunarstorm_project_file::find(&here)
+        .ok_or_else(|| Failure::failed(format!("no {} in {} or any parent directory", lunarstorm_project_file::FILE, here.display())))
 }
 
 /// Loads a project, every problem as one failure.
@@ -152,7 +177,7 @@ fn release(invocation: &Invocation) -> Result<u64, Failure> {
 /// # Errors
 /// A bad `--release`, or the build's error.
 fn build(invocation: &mut Invocation) -> Result<i32, Failure> {
-    let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
+    let root = root(invocation)?;
     let key = invocation.values.path("key").map_or(Key::Development, Key::Developer);
     compile(&root, &load(&root)?, &key, release(invocation)?)?;
     Ok(0)
@@ -161,17 +186,21 @@ fn build(invocation: &mut Invocation) -> Result<i32, Failure> {
 /// The `publish` handler.
 ///
 /// # Arguments
-/// * `invocation` - `dir`, `release`, `key` (required).
+/// * `invocation` - `dir`, `release`, `key` (default: the project's `developer.json`).
 ///
 /// # Returns
 /// 0 after printing what was written; `lunarstorm-pack`'s status for a desktop
 /// app when it fails.
 ///
 /// # Errors
-/// A bad `--release`, the build's error, or `lunarstorm-pack` cannot start.
+/// No key (none given and no `developer.json` in the project), a bad
+/// `--release`, the build's error, or `lunarstorm-pack` cannot start.
 fn publish(invocation: &mut Invocation) -> Result<i32, Failure> {
-    let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
-    let key = invocation.values.path("key").ok_or_else(|| Failure::usage("publish needs --key <developer.json>"))?;
+    let root = root(invocation)?;
+    // Decision: without --key (or LUNARSTORM_DEVELOPER_KEY) the project's own
+    // developer.json signs it, so `lunar publish` alone works in a project.
+    let key = invocation.values.path("key").or_else(|| Some(root.join("developer.json")).filter(|file| file.is_file()));
+    let key = key.ok_or_else(|| Failure::usage("missing --key <developer.json> (or developer.json in the project)"))?;
     let project = load(&root)?;
     compile(&root, &project, &Key::Developer(key), release(invocation)?)?;
     if project.kind != Kind::App {
