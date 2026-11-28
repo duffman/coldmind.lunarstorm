@@ -3541,9 +3541,13 @@ name = "lunarstorm-platform"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "crossbeam-channel",
  "dirs 6.0.0",
+ "flate2",
  "image",
+ "jetpack",
+ "lunarstorm-cli-host",
  "lunarstorm-compiler",
  "lunarstorm-desktop-compiler",
  "lunarstorm-host-desktop-backend",
@@ -3557,6 +3561,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tao",
+ "tar",
  "tray-icon",
  "wry",
 ]
