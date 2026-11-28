@@ -153,7 +153,7 @@ impl Package for ProjectPackage {
         let registrations = self.registrations.clone();
         let mut project = Command::new("project", "project tools")
             .child(Command::new("types", "list project types").run(move |_| list(&registrations)));
-        let mut create = Command::new("create", "create a project");
+        let mut create = Command::new("create", "create new project");
         for kind in types(&self.registrations) {
             let named = |command: Command| kind.aliases.iter().fold(command, |command, alias| command.alias(*alias));
             if let Some(mut action) = types(&self.registrations).into_iter().find(|other| other.name == kind.name).and_then(|other| other.actions.into_iter().find(|action| action.name == "create")) {
@@ -310,7 +310,7 @@ fn package_name(root: &Path) -> String {
 /// # Returns
 /// The action.
 pub fn create(kind: &'static str, main: &'static str, modes: &'static [&'static str], files: &'static [(&'static str, &'static [u8])]) -> Command {
-    Command::new("create", "create the project")
+    Command::new("create", "create new project")
         .arg(Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory"))
         .arg(Arg::option("mode").choices(modes).default(modes[0]).about("the runtime it targets"))
         .run(move |invocation| write(invocation, kind, main, files))
