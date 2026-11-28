@@ -136,7 +136,42 @@ fn root(invocation: &Invocation) -> Result<PathBuf, Failure> {
 /// # Errors
 /// The project file is missing or invalid.
 fn load(root: &Path) -> Result<Project, Failure> {
-    lunarstorm_project_file::load(root).map_err(|problems| Failure::failed(problems.to_string()))
+    let project = lunarstorm_project_file::load(root).map_err(|problems| Failure::failed(problems.to_string()))?;
+    installed(root, &project)?;
+    Ok(project)
+}
+
+/// Checks that every package the project declares is installed.
+///
+/// Fix: a project whose `dependencies` were never installed (a fresh clone, a
+/// deleted `node_modules`) failed deep in module resolution with "module not
+/// found" for the first import only. Now `run`, `debug`, `build` and `publish`
+/// stop before building, naming every missing package and `lunar install`.
+///
+/// Decision: a package counts as installed when `node_modules/<name>` exists in
+/// the project directory or any parent, the directories the runtime's resolver
+/// searches, so a workspace's hoisted packages count. Versions are not compared:
+/// `lunar ci` is what checks the lockfile.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `project` - its project file.
+///
+/// # Errors
+/// One or more declared `dependencies` are not installed.
+fn installed(root: &Path, project: &Project) -> Result<(), Failure> {
+    let Some(dependencies) = project.package.get("dependencies").and_then(|value| value.as_object()) else {
+        return Ok(());
+    };
+    let missing: Vec<&str> = dependencies
+        .keys()
+        .filter(|name| !root.ancestors().any(|dir| dir.join("node_modules").join(name.as_str()).exists()))
+        .map(String::as_str)
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(Failure::failed(format!("not installed: {}; run `lunar install`", missing.join(", "))))
 }
 
 /// Builds and reports a project.

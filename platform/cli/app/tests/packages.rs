@@ -112,15 +112,80 @@ fn registry() -> String {
     url
 }
 
-/// An empty directory for this test under Cargo's per-target temp directory.
+/// An empty directory for one test under Cargo's per-target temp directory.
+///
+/// # Arguments
+/// * `name` - the test's own directory name, so the tests run in parallel.
 ///
 /// # Returns
 /// The directory.
-fn scratch() -> PathBuf {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("lunarstorm-packages-cli-app");
+fn scratch(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("scratch dir");
     dir
+}
+
+/// `lunar new app` in `dir`, `lunar add greet shout` from `url`, and an
+/// `index.ts` that prints `shout(greet('lunar'))`.
+///
+/// # Arguments
+/// * `dir` - the directory the app is created in.
+/// * `url` - the registry.
+///
+/// # Returns
+/// The app's directory.
+fn app_with_packages(dir: &Path, url: &str) -> PathBuf {
+    let (status, _, stderr) = lunar(dir, &["new", "app"]);
+    assert_eq!(status, 0, "{stderr}");
+    let app = dir.join("app");
+
+    let (status, _, stderr) = lunar(&app, &["add", "greet", "shout", "--registry", url]);
+    assert_eq!(status, 0, "{stderr}");
+    let project: serde_json::Value = serde_json::from_slice(&std::fs::read(app.join("lunar.project.json")).unwrap()).unwrap();
+    assert_eq!((project["dependencies"]["greet"].as_str(), project["dependencies"]["shout"].as_str()), (Some("^1.0.0"), Some("^2.1.0")), "{project}");
+    assert!(!app.join("package.json").exists(), "add wrote a package.json beside lunar.project.json");
+
+    std::fs::write(app.join("index.ts"), "import { greet } from 'greet';\nimport shout from 'shout';\n\nconst line: string = shout(greet('lunar'));\nconsole.log(line);\n").unwrap();
+    app
+}
+
+/// A fresh clone (the project file and the lockfile, no `node_modules`) gets
+/// exactly its locked packages back from `lunar ci` and runs.
+#[test]
+fn lunar_ci_restores_a_fresh_clone_that_then_runs() {
+    let url = registry();
+    let dir = scratch("lunarstorm-packages-ci");
+    let app = app_with_packages(&dir, &url);
+    let lock = std::fs::read(app.join("rustnpm-lock.json")).expect("lunar add wrote the lockfile");
+    std::fs::remove_dir_all(app.join("node_modules")).expect("remove node_modules");
+
+    let (status, _, stderr) = lunar(&app, &["ci", "--registry", &url]);
+    assert_eq!(status, 0, "{stderr}");
+    for (name, version) in [("greet", "1.0.0"), ("shout", "2.1.0")] {
+        let manifest: serde_json::Value = serde_json::from_slice(&std::fs::read(app.join("node_modules").join(name).join("package.json")).unwrap()).unwrap();
+        assert_eq!(manifest["version"], version, "{name} is the locked version");
+    }
+    assert_eq!(std::fs::read(app.join("rustnpm-lock.json")).unwrap(), lock, "ci leaves the lockfile as it was");
+    let (status, stdout, stderr) = lunar(&app, &["run"]);
+    assert_eq!((status, stdout.trim()), (0, "HELLO LUNAR!"), "{stderr}");
+}
+
+/// A project whose dependencies are declared but not installed stops `lunar run`
+/// and `lunar build` with the missing packages' names and the command that
+/// installs them.
+#[test]
+fn run_and_build_name_the_packages_that_are_not_installed() {
+    let url = registry();
+    let dir = scratch("lunarstorm-packages-missing");
+    let app = app_with_packages(&dir, &url);
+    std::fs::remove_dir_all(app.join("node_modules")).expect("remove node_modules");
+
+    for command in ["run", "build"] {
+        let (status, _, stderr) = lunar(&app, &[command]);
+        assert_eq!(status, 1, "lunar {command}: {stderr}");
+        assert!(stderr.contains("greet") && stderr.contains("shout") && stderr.contains("run `lunar install`"), "lunar {command}: {stderr}");
+    }
 }
 
 /// A CLI app made by `lunar new`, given two packages by `lunar add`, runs with
@@ -128,18 +193,8 @@ fn scratch() -> PathBuf {
 #[test]
 fn lunar_run_runs_a_cli_app_with_packages() {
     let url = registry();
-    let dir = scratch();
-    let (status, _, stderr) = lunar(&dir, &["new", "app"]);
-    assert_eq!(status, 0, "{stderr}");
-    let app = dir.join("app");
-
-    let (status, _, stderr) = lunar(&app, &["add", "greet", "shout", "--registry", &url]);
-    assert_eq!(status, 0, "{stderr}");
-    let project: serde_json::Value = serde_json::from_slice(&std::fs::read(app.join("lunar.project.json")).unwrap()).unwrap();
-    assert_eq!((project["dependencies"]["greet"].as_str(), project["dependencies"]["shout"].as_str()), (Some("^1.0.0"), Some("^2.1.0")), "{project}");
-    assert!(!app.join("package.json").exists(), "add wrote a package.json beside lunar.project.json");
-
-    std::fs::write(app.join("index.ts"), "import { greet } from 'greet';\nimport shout from 'shout';\n\nconst line: string = shout(greet('lunar'));\nconsole.log(line);\n").unwrap();
+    let dir = scratch("lunarstorm-packages-cli-app");
+    let app = app_with_packages(&dir, &url);
     let (status, stdout, stderr) = lunar(&app, &["run"]);
     assert_eq!((status, stdout.trim()), (0, "HELLO LUNAR!"), "{stderr}");
 

@@ -737,6 +737,10 @@ fn a_project_from_lunar_new_runs_and_builds_with_dependencies() {
     let mut project: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
     project["dependencies"] = serde_json::json!({ "left-pad": "^1.3.0" });
     std::fs::write(&file, serde_json::to_vec_pretty(&project).unwrap()).unwrap();
+    // What `lunar install` then lays out: a declared package must be installed
+    // before `run` and `build` (packages.rs covers the not-installed error).
+    std::fs::create_dir_all(app.join("node_modules/left-pad")).unwrap();
+    std::fs::write(app.join("node_modules/left-pad/package.json"), r#"{"name":"left-pad","version":"1.3.0"}"#).unwrap();
 
     let (status, stdout, stderr) = run_in(&app, &["run"]);
     assert_eq!((status, stdout.trim()), (0, "Hello via Lunarstorm!"), "{stderr}");
