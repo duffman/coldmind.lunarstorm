@@ -51,6 +51,15 @@ impl Package for FrontendPackage {
         "serve, bundle, preview and transpile web frontends"
     }
 
+    /// Decision: the FRONTEND block is not on the `lunar` overview; `serve`,
+    /// `bundle`, `preview` and `transpile` still run and have their own `--help`.
+    ///
+    /// # Returns
+    /// `false`.
+    fn listed(&self) -> bool {
+        false
+    }
+
     /// # Returns
     /// The four commands.
     fn commands(&self) -> Vec<Command> {

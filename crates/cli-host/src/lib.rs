@@ -92,6 +92,9 @@ pub struct Group {
     pub headline: String,
     /// The names of the block's top-level commands, in help order.
     pub commands: Vec<String>,
+    /// Whether the block is shown on the top-level help screen
+    /// ([`Package::listed`](lunarstorm_cli_contract::Package::listed)).
+    pub listed: bool,
 }
 
 impl Cli {
@@ -175,7 +178,7 @@ impl Cli {
         let mut groups = Vec::new();
         for package in &self.packages {
             let mut group =
-                Group { title: package.title().to_uppercase(), headline: package.headline().to_owned(), commands: Vec::new() };
+                Group { title: package.title().to_uppercase(), headline: package.headline().to_owned(), commands: Vec::new(), listed: package.listed() };
             for command in package.commands() {
                 group.commands.push(command.name.clone());
                 for name in std::iter::once(&command.name).chain(&command.aliases) {
@@ -347,7 +350,11 @@ impl Cli {
         let tagline = if path.len() == 1 { self.tagline.as_str() } else { leaf.about.as_str() };
         let brand = Brand { mark: &self.mark, version: &self.version, tagline };
         let parts = if path.len() == 1 {
-            help::top(&self.program, &self.prefix, &tree.root, &tree.groups, &tree.sections, &self.externals(&tree.root))
+        {
+            // Asked here, not in `tree`, so only drawing this screen pays for it.
+            let context: Vec<_> = self.packages.iter().flat_map(|package| package.context()).collect();
+            help::top(&self.program, &self.prefix, &tree.root, &tree.groups, &context, &tree.sections, &self.externals(&tree.root))
+        }
         } else {
             help::command(&self.program, path).into_iter().map(help::Part::Rows).collect()
         };

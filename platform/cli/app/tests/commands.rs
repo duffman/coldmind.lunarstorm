@@ -53,7 +53,7 @@ fn top_help_lists_every_package_and_the_host_commands() {
     let (status, out, _) = run(&["--help"], None);
     assert_eq!(status, 0);
     // A block heading is the package title alone, without its headline.
-    for heading in ["RUNTIME", "DEVELOPMENT", "FRONTEND", "PROJECT"] {
+    for heading in ["RUNTIME", "DEVELOPMENT", "PROJECT"] {
         assert!(out.lines().any(|line| line.trim() == heading), "no bare {heading:?} heading in {out}");
     }
     for headline in ["run and debug JavaScript on the Lunarstorm runtime", "build, publish and develop lunar.project.json projects", " — "] {
@@ -201,6 +201,46 @@ fn project_commands_find_the_project_from_any_folder_inside_it() {
     let (status, _, stderr) = run_in(&outside, &["build"]);
     assert_ne!(status, 0);
     assert!(stderr.contains("lunar.project.json"), "{stderr}");
+}
+
+/// The top-level screen leaves the frontend tools out (they still run), and inside
+/// a project it opens with that project: what it is, its keys, its last build,
+/// its git state and the actions on it.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project", feature = "frontend"))]
+#[test]
+fn top_help_in_a_project_shows_the_project_and_hides_the_frontend_tools() {
+    let outside = scratch("project-screen-outside");
+    let (status, out, _) = run_in(&outside, &["--help"]);
+    assert_eq!(status, 0);
+    assert!(!out.lines().any(|line| line.trim() == "FRONTEND" || line.trim_start().starts_with("serve ")), "{out}");
+    assert!(!out.contains("frontend tools"), "{out}");
+    assert!(!out.contains("THIS PROJECT"), "no project here: {out}");
+    let (status, out, stderr) = run_in(&outside, &["serve", "--help"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(out.contains("lunar serve"), "serve still runs: {out}");
+
+    let dir = scratch("project-screen");
+    let (status, _, stderr) = run(&["create", "desktop", dir.join("notes").to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    let forms = dir.join("notes/src/forms");
+    let (status, out, _) = run_in(&forms, &["--help"]);
+    assert_eq!(status, 0);
+    for part in ["THIS PROJECT", "notes 0.1.0", "desktop app", "never built", "not a git repository", "lunar build", "lunar publish", "needs a developer key"] {
+        assert!(out.contains(part), "missing {part:?} in {out}");
+    }
+    assert!(out.find("THIS PROJECT") < out.find("RUNTIME"), "the project comes first: {out}");
+
+    let (status, _, stderr) = run_in(&forms, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    let (_, out, _) = run_in(&forms, &["--help"]);
+    assert!(out.contains("build/notes.jbn") && out.contains("up to date") && out.contains(".lunar/dev.der"), "{out}");
+
+    let main = forms.join("main.tsx");
+    std::fs::write(&main, std::fs::read_to_string(&main).unwrap() + "\n").unwrap();
+    std::fs::write(dir.join("notes/developer.json"), "{}").unwrap();
+    let (_, out, _) = run_in(&forms, &["--help"]);
+    assert!(out.contains("sources changed since"), "{out}");
+    assert!(out.contains("developer.json") && !out.contains("needs a developer key"), "{out}");
 }
 
 #[cfg(all(feature = "runtime", feature = "build"))]

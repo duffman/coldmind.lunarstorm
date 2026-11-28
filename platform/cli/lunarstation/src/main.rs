@@ -19,7 +19,7 @@ use lunarstorm_cli_host::Cli;
 /// `lunarstation foo` runs `lunarstation-foo` and the two binaries' externals never
 /// shadow each other.
 fn main() {
-    let cli = Cli::new("lunarstation", "☾ lunarstation", env!("CARGO_PKG_VERSION"), "Lunarstorm runtime, desktop build tools and frontend tools").external_prefix("lunarstation");
+    let cli = Cli::new("lunarstation", "☾ lunarstation", env!("CARGO_PKG_VERSION"), "Lunarstorm runtime, desktop and project tools").external_prefix("lunarstation");
     #[cfg(feature = "runtime")]
     let cli = cli.detail(lunarstorm_host_command_line::lunar_runtime_commands::engine()).package(lunarstorm_host_command_line::lunar_runtime_commands::package());
     #[cfg(feature = "build")]

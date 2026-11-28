@@ -14,6 +14,7 @@
 //! | `lunarstorm-hostapi-client`    | the frontend's generated `@lunarstorm/api`    |
 
 pub mod command;
+mod overview;
 
 use lunarstorm_compiler::Target;
 use lunarstorm_project_file::Kind;

@@ -73,7 +73,8 @@ pub(crate) fn render(pen: Pen, brand: &Brand, parts: &[Part]) -> String {
 /// # Arguments
 /// * `program` - the program name, e.g. `lunarstorm`.
 /// * `root` - the host's root command.
-/// * `groups` - one block per package.
+/// * `groups` - one block per package; unlisted ones are left out.
+/// * `context` - sections about where the user is, shown right after USAGE.
 /// * `extra` - the packages' own sections.
 /// * `prefix` - the prefix of external commands, e.g. `lunarstorm`.
 /// * `externals` - names of `<prefix>-<name>` programs found on `PATH`.
@@ -85,6 +86,7 @@ pub(crate) fn top(
     prefix: &str,
     root: &Command,
     groups: &[Group],
+    context: &[Section],
     extra: &[Section],
     externals: &[String],
 ) -> Vec<Part> {
@@ -92,8 +94,11 @@ pub(crate) fn top(
     if let Some(default) = root.children.iter().find(|child| child.default) {
         usage.push((format!("{program} {}", usage_tail(default)), String::new()));
     }
+    // An unlisted group's commands stay out of COMMANDS too (that block takes
+    // only commands no group owns).
     let mut blocks: Vec<Block> = groups
         .iter()
+        .filter(|group| group.listed)
         .map(|group| {
             // Decision: the block heading is the title alone (`RUNTIME`); the
             // package's headline is not printed next to it.
@@ -124,6 +129,7 @@ pub(crate) fn top(
     // command and arguments into one padded column here was dropped: it left no way
     // to color the arguments apart from the command.
     let mut parts = vec![Part::Rows(("USAGE".to_owned(), usage))];
+    parts.extend(context.iter().cloned().map(Part::Rows));
     parts.extend(blocks.into_iter().map(Part::Table));
     // Decision: the top-level screen is the package blocks only; the OPTIONS and
     // ENVIRONMENT sections are not shown here (`--color`, `NO_COLOR` and

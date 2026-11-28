@@ -84,6 +84,13 @@ impl Package for DevelopmentPackage {
                 .example("lunar dev apps/notes"),
         ]
     }
+
+    /// # Returns
+    /// Inside a project, its screen: what it is, its keys, last build and git
+    /// state, and what each project command does there ([`crate::overview`]).
+    fn context(&self) -> Vec<lunarstorm_cli_contract::Section> {
+        crate::overview::sections()
+    }
 }
 
 /// What `lunar run <dir>` and `lunar debug <dir>` do with a project.
