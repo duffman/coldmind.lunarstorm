@@ -69,15 +69,19 @@ fn create_writes_a_program_or_a_module_for_lunar_or_node() {
     assert_eq!(lunar(&["project", "program", "create", app.to_str().unwrap()]), 0);
     assert_eq!(lunar(&["project", "module", "create", lib.to_str().unwrap(), "--mode", "node"]), 0);
 
-    let program = json(&app.join("package.json"));
+    // A lunar project is described by `lunar.project.json` alone.
+    assert!(!app.join("package.json").exists());
+    let program = json(&app.join("lunar.project.json"));
     assert_eq!(program["name"], "hello-app");
     assert_eq!(program["main"], "src/main.ts");
-    assert_eq!(program["lunar"]["type"], "program");
-    assert_eq!(program["lunar"]["mode"], "lunar");
+    assert_eq!(program["type"], "program");
+    assert_eq!(program["backend"]["entry"], "src/main.ts");
     assert_eq!(program["scripts"]["start"], "lunar src/main.ts");
     assert_eq!(fs::read_to_string(app.join("src/main.ts")).unwrap(), "console.log('hello from hello-app');\n");
     assert!(fs::read_to_string(app.join(".gitignore")).unwrap().contains(".lunar/"));
 
+    // Node needs a `package.json` to run a module, so node mode writes one too.
+    assert_eq!(json(&lib.join("lunar.project.json"))["type"], "module");
     let module = json(&lib.join("package.json"));
     assert_eq!(module["main"], "src/index.ts");
     assert_eq!(module["lunar"]["type"], "module");
@@ -92,9 +96,9 @@ fn create_refuses_an_existing_project_and_bad_choices() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().to_str().unwrap();
     assert_eq!(lunar(&["project", "program", "create", path]), 0);
-    let before = fs::read(dir.path().join("package.json")).unwrap();
+    let before = fs::read(dir.path().join("lunar.project.json")).unwrap();
     assert_eq!(lunar(&["project", "module", "create", path]), 1);
-    assert_eq!(fs::read(dir.path().join("package.json")).unwrap(), before);
+    assert_eq!(fs::read(dir.path().join("lunar.project.json")).unwrap(), before);
     assert_eq!(lunar(&["project", "program", "create", path, "--mode", "deno"]), 2);
 }
 
@@ -191,7 +195,11 @@ fn a_developer_key_is_refused_from_another_root_expired_or_tampered() {
     assert!(DeveloperKey::open(file.as_bytes(), &test_root().1, 0).err().expect("refused").contains("not issued"));
     let renamed = file.replace("\"acme\"", "\"evil\"");
     assert!(DeveloperKey::open(renamed.as_bytes(), &root, 0).err().expect("refused").contains("not issued"));
-    let extended = file.replace("1000", "9999999999");
+    // Fix: this replaced every "1000" in the file, and the random hex of `key` and
+    // `certificate` holds one in about 0.3% of runs, so the key itself was broken
+    // and refused for another reason. Decision: tamper with `expires` only.
+    let extended = file.replace("\"expires\": 1000", "\"expires\": 9999999999");
+    assert_ne!(extended, file, "the expiry is in the file as written");
     assert!(DeveloperKey::open(extended.as_bytes(), &root, 0).err().expect("refused").contains("not issued"));
     assert!(developer::issue(&der, "Bad Id", 1).is_err());
 }
@@ -204,13 +212,14 @@ fn an_app_is_created_for_lunar_only_and_compile_refuses_it() {
     let app = dir.path().join("notes");
     let path = app.to_str().unwrap();
     assert_eq!(lunar(&["project", "app", "create", path, "--mode", "node"]), 2);
-    assert!(!app.join("package.json").exists());
+    assert!(!app.join("lunar.project.json").exists());
     assert_eq!(lunar(&["project", "app", "create", path]), 0);
 
-    let description = json(&app.join("package.json"));
+    assert!(!app.join("package.json").exists());
+    let description = json(&app.join("lunar.project.json"));
     assert_eq!(description["name"], "notes");
     assert_eq!(description["main"], "src/app.tsx");
-    assert_eq!(description["lunar"]["type"], "app");
+    assert_eq!(description["type"], "app");
     assert!(description.get("scripts").is_none());
     assert!(app.join("src/app.tsx").is_file());
     assert!(fs::read_to_string(app.join(".gitignore")).unwrap().contains("dist/"));
@@ -219,23 +228,25 @@ fn an_app_is_created_for_lunar_only_and_compile_refuses_it() {
     assert!(!app.join("build").exists());
 }
 
-/// `lunar init` writes a package the way `bun init` does: `package.json`,
-/// `tsconfig.json`, `index.ts`, `README.md` and `.gitignore`; run again, it keeps
-/// every file that exists.
+/// `lunar init` makes the current folder a project: one `lunar.project.json`
+/// (package fields and `compilerOptions`), `index.ts`, `README.md` and
+/// `.gitignore`, no `package.json` or `tsconfig.json`; run again, it keeps every
+/// file that exists.
 #[test]
-fn init_writes_a_package_and_keeps_existing_files() {
+fn init_writes_a_lunar_project_and_keeps_existing_files() {
     let dir = tempfile::tempdir().expect("temp dir");
     let app = dir.path().join("My App");
     fs::create_dir_all(&app).unwrap();
     let path = app.to_str().unwrap();
     assert_eq!(lunar(&["init", path]), 0);
 
-    let package = json(&app.join("package.json"));
-    assert_eq!(package["name"], "my-app");
-    assert_eq!(package["main"], "index.ts");
-    assert_eq!(package["type"], "module");
-    assert_eq!(package["scripts"]["start"], "lunar index.ts");
-    assert_eq!(json(&app.join("tsconfig.json"))["compilerOptions"]["strict"], true);
+    assert!(!app.join("package.json").exists() && !app.join("tsconfig.json").exists());
+    let project = json(&app.join("lunar.project.json"));
+    assert_eq!(project["name"], "my-app");
+    assert_eq!(project["main"], "index.ts");
+    assert_eq!(project["type"], "program");
+    assert_eq!(project["scripts"]["start"], "lunar index.ts");
+    assert_eq!(project["compilerOptions"]["strict"], true);
     assert!(fs::read_to_string(app.join("index.ts")).unwrap().contains("console.log"));
     assert_eq!(fs::read_to_string(app.join("README.md")).unwrap().lines().next(), Some("# my-app"));
     assert!(fs::read_to_string(app.join(".gitignore")).unwrap().contains("node_modules/"));

@@ -304,6 +304,21 @@ impl Modules {
                 found = Some(Rc::new(Package { directory: dir.to_owned(), manifest }));
                 break;
             }
+            // Fix: a Lunarstorm project is described by `lunar.project.json` alone,
+            // so without this its sources fell under an enclosing `package.json`
+            // (`"type": "commonjs"`) and `export` was refused. Decision: that file
+            // is the package boundary too, and its sources are ES modules; its
+            // `type` is the project kind, not npm's. A `package.json` beside it
+            // (a project made for Node) is read instead, above.
+            let project = dir.join("lunar.project.json");
+            if project.is_file() {
+                let bytes = (self.read)(&project).map_err(Error::Invalid)?;
+                let mut manifest = Manifest::parse(&bytes)
+                    .map_err(|e| Error::Invalid(format!("{}: {e}", project.display())))?;
+                manifest.kind = Type::Module;
+                found = Some(Rc::new(Package { directory: dir.to_owned(), manifest }));
+                break;
+            }
         }
         let mut cache = self.nearest.borrow_mut();
         for dir in visited {

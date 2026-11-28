@@ -3,11 +3,11 @@
 The `project` package of the `lunar` command line, mounted by `platform/cli/app` behind the `project` feature (on by default).
 
 ```text
-lunar init [dir]                                package.json, tsconfig.json, index.ts, README.md, .gitignore (as bun init); keeps existing files
-lunar new <dir>                                 the same in a new folder, with one lunar.project.json instead of package.json + tsconfig.json
+lunar init [dir]                                lunar.project.json (package fields + compilerOptions), index.ts, README.md, .gitignore; keeps existing files
+lunar new <dir>                                 the same in a new folder; refuses one that holds a project
 lunar project types                             the registered types and their actions
 lunar project <type> <action> [args]            e.g. lunar project program create hello
-lunar project insight [dir]                     description, dependencies, files and lines per extension, build
+lunar project insight [dir]                     lunar.project.json: description, dependencies, files and lines per extension, build
 lunar project compile [dir]                     build/<name>.jbn (runtime bytecode) + build/trust.json
 lunar project sign [dir] --key <developer.json> build/<name>.jbn signed with an issued developer key
 ```
@@ -30,7 +30,8 @@ pub fn types() -> Vec<Type> {
 
 - A type is a name, one line about it and its actions; an action is a plain cli-contract `Command` (own arguments, own handler), mounted as `lunar project <type> <action>`.
 - A type must not be named `types`, `insight`, `compile` or `sign`.
-- `create(kind, main, modes, files)` is the action that makes a project: `package.json` with `lunar.type` = the type's name, then the type's files (`"<kind>/<path>"` in `files`). `{{name}}` in a UTF-8 file becomes the package name; `gitignore` is written as `.gitignore` (a default when the type has none); it never overwrites a file and refuses a directory that already has a `package.json`. `--mode` takes `modes`, the first being the default.
+- The project is described by `lunar.project.json` alone: only Lunarstorm builds it. `insight`, `compile` and `sign` read only that file; jetpack saves dependencies into it.
+- `create(kind, main, modes, files)` is the action that makes a project: `lunar.project.json` with `type` = the type's kind (plus `main`, and `scripts` for a lunar program), then the type's files (`"<kind>/<path>"` in `files`). `{{name}}` in a UTF-8 file becomes the package name; `gitignore` is written as `.gitignore` (a default when the type has none); it never overwrites a file and refuses a directory that already has a `lunar.project.json` or `package.json`. `--mode` takes `modes`, the first being the default; `--mode node` also writes `package.json` (with `lunar.type`, `lunar.mode`), which Node needs to run the project.
 
 ## Developer keys
 
