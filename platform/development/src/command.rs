@@ -60,24 +60,24 @@ impl Package for DevelopmentPackage {
     /// # Returns
     /// `build`, `publish` and `dev`.
     fn commands(&self) -> Vec<Command> {
-        let directory = || Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory (holds lunar.project.json)");
-        let release = || Arg::option("release").value(ValueType::Int).default("1").about("release number trust stores compare");
+        let directory = || Arg::positional("dir").value(ValueType::Path).default(".").about("project directory");
+        let release = || Arg::option("release").value(ValueType::Int).default("1").about("release number");
         let key = || Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNARSTORM_DEVELOPER_KEY");
         vec![
-            Command::new("build", "build the project for its host: build/<name>.jbn and build/trust.json")
+            Command::new("build", "build the project")
                 .arg(directory())
                 .arg(release())
-                .arg(key().about("sign with your issued developer key instead of the project's development key"))
+                .arg(key().about("sign with your developer key"))
                 .run(build)
                 .example("lunar build")
                 .example("lunar build apps/notes --key ~/.lunarstorm/developer.json"),
-            Command::new("publish", "build a release signed with your developer key; a desktop app is also packed for this OS")
+            Command::new("publish", "build and pack a signed release")
                 .arg(directory())
                 .arg(release())
-                .arg(key().required().about("your issued developer key"))
+                .arg(key().required().about("your developer key"))
                 .run(publish)
                 .example("lunar publish --key ~/.lunarstorm/developer.json"),
-            Command::new("dev", "run the project with its host's development runner, rebuilding on change (as `lunar debug <dir>`)")
+            Command::new("dev", "run with live rebuild")
                 .arg(directory())
                 .run(|invocation| debug_project(&invocation.values.path("dir").unwrap_or_else(|| PathBuf::from(".")), &[]))
                 .example("lunar dev apps/notes"),

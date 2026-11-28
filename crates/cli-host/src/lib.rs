@@ -198,13 +198,13 @@ impl Cli {
         // `help`. Decision: `help` is a built-in that prints the named path's help, as
         // git and cargo do; a script called `help` still runs as `lunarstorm ./help`.
         root.children.push(
-            Command::new("help", "print the help of a command")
-                .arg(Arg::rest("command").placeholder("<command>...").about("the command path, e.g. build types"))
+            Command::new("help", "help for a command")
+                .arg(Arg::rest("command").placeholder("<command>...").about("command path"))
                 .run(|_| Ok(0)),
         );
-        root.children.push(Command::new("describe", "print every command and argument as JSON").run(|_| Ok(0)));
+        root.children.push(Command::new("describe", "commands as JSON").run(|_| Ok(0)));
         root.children.push(
-            Command::new("completions", "print a shell completion script")
+            Command::new("completions", "shell completion script")
                 .arg(Arg::positional("shell").placeholder("<shell>").choices(&["bash", "zsh"]).about("bash or zsh").required())
                 .example(format!("source <({} completions zsh)", self.program))
                 .run(|_| Ok(0)),

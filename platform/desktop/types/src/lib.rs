@@ -18,5 +18,5 @@ include!(concat!(env!("OUT_DIR"), "/files.rs"));
 /// # Returns
 /// `desktop` (alias `app`), targeting `lunar` only: a desktop app runs on lunar.
 pub fn types() -> Vec<Type> {
-    vec![Type::new("desktop", "a desktop app: one window with a form, built by lunar build").alias("app").action(create("app", "src/app.tsx", &["lunar"], FILES))]
+    vec![Type::new("desktop", "desktop app").alias("app").action(create("app", "src/app.tsx", &["lunar"], FILES))]
 }

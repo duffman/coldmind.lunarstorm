@@ -134,32 +134,32 @@ impl Package for RuntimePackage {
     /// # Returns
     /// The `run`, `debug`, `jbn` and `types` commands.
     fn commands(&self) -> Vec<Command> {
-        vec![Command::new("run", "run a script, or code given with -e, on the Lunarstorm runtime")
+        vec![Command::new("run", "run a script or project")
             .default_command()
             .options_first()
-            .arg(Arg::option("eval").short('e').placeholder("<code>").about("evaluate code as an ES module").ends_options())
-            .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNARSTORM_TRUST").about("signers a .jbn package may come from"))
-            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("the script or project directory, then its own arguments (process.argv)"))
+            .arg(Arg::option("eval").short('e').placeholder("<code>").about("run this code").ends_options())
+            .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNARSTORM_TRUST").about("trusted signers of a .jbn"))
+            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("script or project, then its arguments"))
             .example("lunar server.js --port 8080")
             .example("lunar run              (the project in the current directory)")
             .example("lunar run -e 'console.log(process.version)'")
             .example("lunar run --trust trust.json app.jbn")
             .run(run),
-        Command::new("debug", "debug a project with its host's development runner, or a script over the Debug Adapter Protocol on stdin/stdout")
+        Command::new("debug", "debug a script or project")
             .options_first()
-            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("the script or project directory, then its own arguments (process.argv)"))
+            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("script or project, then its arguments"))
             .example("lunar debug              (the project in the current directory)")
             .example("lunar debug server.js --port 8080")
             .run(debug),
-        Command::new("jbn", "signed .jbn packages: compiled modules, run with `run --trust`")
+        Command::new("jbn", "signed .jbn packages")
             .child(
-                Command::new("key", "write a new Ed25519 signing key and print its trust file")
+                Command::new("key", "make a signing key")
                     .arg(Arg::positional("file").placeholder("<key.der>").required().about("where to write the key (PKCS#8 DER); never overwritten"))
                     .example("lunar jbn key signing.der > trust.json")
                     .run(key),
             )
             .child(
-                Command::new("build", "compile an entry and every module it imports into a signed package")
+                Command::new("build", "compile an entry into a .jbn")
                     .arg(Arg::positional("entry").placeholder("<entry>").required().about("the entry file (.js, .ts, .mjs, .cjs)"))
                     .arg(Arg::option("output").short('o').placeholder("<file.jbn>").required().about("where to write the package"))
                     .arg(Arg::option("key").placeholder("<key.der>").required().about("signing key from `jbn key`"))
@@ -169,8 +169,8 @@ impl Package for RuntimePackage {
                     .example("lunar jbn build src/main.ts -o app.jbn --key signing.der")
                     .run(build),
             ),
-        Command::new("types", "write the TypeScript declarations of every host (the lunartypes package)")
-            .arg(Arg::option("out").placeholder("<dir>").value(ValueType::Path).default(TYPES_OUT).about("the directory to write into; created when missing"))
+        Command::new("types", "write the hosts' TypeScript declarations")
+            .arg(Arg::option("out").placeholder("<dir>").value(ValueType::Path).default(TYPES_OUT).about("output directory"))
             .example("lunar types")
             .example("lunar types --out node_modules/lunartypes/dist")
             .run(types)]

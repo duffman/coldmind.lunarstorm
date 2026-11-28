@@ -151,9 +151,9 @@ impl Package for ProjectPackage {
         let directory = || Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory");
         let release = || Arg::option("release").value(ValueType::Int).default("1").about("release number trust stores compare");
         let registrations = self.registrations.clone();
-        let mut project = Command::new("project", "project types and their actions; inspect, compile and sign a Lunarstorm project")
-            .child(Command::new("types", "list the registered project types and their actions").run(move |_| list(&registrations)));
-        let mut create = Command::new("create", "create a project of a type: lunar create <type> [dir]");
+        let mut project = Command::new("project", "project tools")
+            .child(Command::new("types", "list project types").run(move |_| list(&registrations)));
+        let mut create = Command::new("create", "create a project");
         for kind in types(&self.registrations) {
             let named = |command: Command| kind.aliases.iter().fold(command, |command, alias| command.alias(*alias));
             if let Some(mut action) = types(&self.registrations).into_iter().find(|other| other.name == kind.name).and_then(|other| other.actions.into_iter().find(|action| action.name == "create")) {
@@ -166,16 +166,16 @@ impl Package for ProjectPackage {
             project = project.child(named(kind.actions.into_iter().fold(Command::new(kind.name, kind.about), Command::child)));
         }
         vec![create.example("lunar create cli hello").example("lunar create desktop notes"), project
-            .child(Command::new("insight", "summarize a project: description, dependencies, files and build").arg(directory()).run(insight))
+            .child(Command::new("insight", "summarize a project").arg(directory()).run(insight))
             .child(
-                Command::new("compile", "compile to runtime bytecode: build/<name>.jbn, signed with a development key")
+                Command::new("compile", "compile with the development key")
                     .arg(directory())
                     .arg(release())
                     .run(compile)
                     .example("lunar project compile && lunar run --trust build/trust.json build/hello.jbn"),
             )
             .child(
-                Command::new("sign", "compile and sign build/<name>.jbn with a developer key issued by Lunarstorm")
+                Command::new("sign", "compile with your developer key")
                     .arg(directory())
                     .arg(release())
                     .arg(Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNARSTORM_DEVELOPER_KEY").required().about("your issued developer key"))
@@ -310,7 +310,7 @@ fn package_name(root: &Path) -> String {
 /// # Returns
 /// The action.
 pub fn create(kind: &'static str, main: &'static str, modes: &'static [&'static str], files: &'static [(&'static str, &'static [u8])]) -> Command {
-    Command::new("create", "create the project: package.json, the type's files and .gitignore")
+    Command::new("create", "create the project")
         .arg(Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory"))
         .arg(Arg::option("mode").choices(modes).default(modes[0]).about("the runtime it targets"))
         .run(move |invocation| write(invocation, kind, main, files))

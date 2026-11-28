@@ -59,27 +59,26 @@ fn top_help_lists_every_package_and_the_host_commands() {
     for headline in ["run and debug JavaScript on the Lunarstorm runtime", "build, publish and develop lunar.project.json projects", " — "] {
         assert!(!out.contains(headline), "{headline:?} is not shown: {out}");
     }
-    for part in [
-        "run a script",
-        "(default)",
-        "build the project for its host",
-        "describe",
-        "completions",
-    ] {
+    for part in ["run a script or project (default)", "build the project", "describe", "completions"] {
         assert!(out.contains(part), "missing {part:?} in {out}");
     }
-    for gone in ["OPTIONS", "ENVIRONMENT", "MODULES"] {
+    for gone in ["OPTIONS", "ENVIRONMENT", "MODULES", "[options] [<dir>]"] {
         assert!(!out.contains(gone), "{gone:?} is not on the top-level screen: {out}");
     }
-    // Each command row is a three-column table row: name, arguments, description, with
-    // the description column starting at the same place in every block.
-    let row = |name: &str| out.lines().find(|line| line.trim_start().starts_with(&format!("{name} "))).unwrap_or_default().to_owned();
-    let (run_row, build_row, help_row) = (row("run"), row("build"), row("help"));
-    assert!(build_row.contains("[options] [<dir>]"), "{build_row}");
-    assert!(help_row.contains("<command>..."), "{help_row}");
-    let column = |line: &str, text: &str| line.find(text).unwrap_or_else(|| panic!("{text:?} not in {line:?}"));
-    assert_eq!(column(&run_row, "run a script"), column(&build_row, "build the project for its host"), "{out}");
-    assert_eq!(column(&run_row, "run a script"), column(&help_row, "print the help"), "{out}");
+    // A command row is its name and a short description; what it takes is listed
+    // on the rows under it, one item each with its own description, and every
+    // description starts in the same column.
+    let lines: Vec<&str> = out.lines().collect();
+    // A command row starts in the first column (four spaces in); its items are indented further.
+    let at = |text: &str| lines.iter().position(|line| line.starts_with(&format!("    {text}"))).unwrap_or_else(|| panic!("no row {text:?} in {out}"));
+    let build = at("build ");
+    assert_eq!(lines[build + 1].trim().split("  ").next(), Some("[<dir>]"), "{out}");
+    assert!(lines[build + 2].contains("--release <release>") && lines[build + 3].contains("--key <developer.json>"), "{out}");
+    assert!(lines[at("help ") + 1].contains("<command>..."), "{out}");
+    assert!(!lines[at("describe ")].contains('<') && !lines[at("describe ") + 1].starts_with("               "), "describe takes nothing: {out}");
+    let column = |row: usize, text: &str| lines[row].find(text).unwrap_or_else(|| panic!("{text:?} not in {:?}", lines[row]));
+    assert_eq!(column(at("run "), "run a script"), column(build, "build the project"), "{out}");
+    assert_eq!(column(build, "build the project"), column(build + 1, "project directory"), "{out}");
     let (status, out, _) = run(&["build", "--help"], None);
     assert_eq!(status, 0);
     for part in ["lunar build [options] [<dir>]", "--release <release>", "--key <developer.json>", "[default: .]", "--color <when>"] {
@@ -205,7 +204,7 @@ fn completion_follows_the_tree() {
 #[test]
 fn types_writes_the_declaration_files() {
     let (_, help, _) = run(&["--help"], None);
-    assert!(help.contains("write the TypeScript declarations of every host"), "{help}");
+    assert!(help.contains("write the hosts' TypeScript declarations"), "{help}");
     let (status, help, _) = run(&["types", "--help"], None);
     assert_eq!((status, help.contains("--out <dir>")), (0, true), "{help}");
 
