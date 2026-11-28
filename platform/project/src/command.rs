@@ -285,6 +285,35 @@ fn compiler_options() -> Value {
     })
 }
 
+/// The `lunar.project.json` of a CLI project (`program`, `module`, `library`).
+///
+/// Decision: `create` and `init`/`new` both describe a CLI project through this
+/// one function, so the two cannot drift apart again (`new` once wrote npm's
+/// `"type": "module"` where the project kind belongs). Each adds its own extras.
+///
+/// # Arguments
+/// * `name` - the package name.
+/// * `kind` - the project type.
+/// * `main` - the entry file: `main` and `backend.entry`.
+/// * `start` - `scripts.start`, if the project gets one.
+///
+/// # Returns
+/// The project file's JSON.
+fn cli_project(name: &str, kind: lunarstorm_project_file::Kind, main: &str, start: Option<&str>) -> Value {
+    let mut project = json!({
+        "schema": lunarstorm_project_file::SCHEMA,
+        "name": name,
+        "version": "0.1.0",
+        "type": kind.name(),
+        "main": main,
+        "backend": { "entry": main },
+    });
+    if let Some(start) = start {
+        project["scripts"] = json!({ "start": start });
+    }
+    project
+}
+
 /// The `init` and `new` handler.
 ///
 /// # Arguments
@@ -312,17 +341,9 @@ fn scaffold(invocation: &mut Invocation, layout: Layout) -> Result<i32, Failure>
     // `index.ts`, with the package fields and `compilerOptions` beside it
     // (`lunarstorm_project_file::PACKAGE_FIELDS`); no `package.json` or
     // `tsconfig.json`, since only Lunarstorm builds the project.
-    let project = json!({
-        "schema": lunarstorm_project_file::SCHEMA,
-        "name": name,
-        "version": "0.1.0",
-        "type": "program",
-        "private": true,
-        "main": "index.ts",
-        "backend": { "entry": "index.ts" },
-        "scripts": { "start": "lunar index.ts" },
-        "compilerOptions": compiler_options(),
-    });
+    let mut project = cli_project(&name, lunarstorm_project_file::Kind::Program, "index.ts", Some("lunar index.ts"));
+    project["private"] = json!(true);
+    project["compilerOptions"] = compiler_options();
     let mut files: Vec<(&str, Vec<u8>)> = vec![(PROJECT_FILE, (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes())];
     files.push(("index.ts", b"console.log('Hello via Lunarstorm!');\n".to_vec()));
     files.push(("README.md", format!("# {name}\n\nRun it:\n\n```text\nlunar index.ts\n```\n").into_bytes()));
@@ -437,15 +458,12 @@ fn write(invocation: &mut Invocation, kind: &str, main: &str, files: &[(&str, &[
         _ => None,
     };
     if let (Some(kind), false) = (kind_of, out.iter().any(|(path, _)| path == lunarstorm_project_file::FILE)) {
-        let mut project = json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "main": main });
-        if let (Some(scripts), "lunar") = (description.get("scripts"), mode.as_str()) {
-            project["scripts"] = scripts.clone();
-        }
-        if kind.is_cli() {
-            project["backend"] = json!({ "entry": main });
+        let start = description["scripts"]["start"].as_str().filter(|_| mode == "lunar");
+        let project = if kind.is_cli() {
+            cli_project(&name, kind, main, start)
         } else {
-            project["forms"] = json!(true);
-        }
+            json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "main": main, "forms": true })
+        };
         out.push((String::from(lunarstorm_project_file::FILE), (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes()));
     }
     if !out.iter().any(|(path, _)| path == ".gitignore") {
