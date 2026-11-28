@@ -2,7 +2,9 @@
 //! `lunar add` puts two packages from a loopback registry into the project, its
 //! page and its backend import them, and the app runs both the way `lunar run`
 //! runs it (the release package, `lunarstorm-debug --release`) and the way
-//! `lunar debug` does (`lunarstorm-debug <project>`, built from source). The page
+//! `lunar debug` does (`lunarstorm-debug <project>`, built from source), and as
+//! `lunar publish` ships it (attached to `lunarstorm-release`, no `node_modules`
+//! in reach). The page
 //! reports through `api.fs`, so the test only reads the filesystem.
 //!
 //! Needs a desktop session, as `e2e_project.rs` does.
@@ -176,6 +178,22 @@ fn a_desktop_app_runs_with_packages_released_and_in_development() {
 
     // `lunar debug`: built from source by the development runner.
     std::fs::remove_file(data.join("out.txt")).expect("remove out.txt");
-    let _app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
-    assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!");
+    {
+        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
+        assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!");
+    }
+
+    // `lunar publish`: the release package attached to `lunarstorm-release` the
+    // way `lunarstorm-pack` lays it out, run with the project's `node_modules`
+    // moved away, so the packages can only come from inside the package.
+    std::fs::remove_file(data.join("out.txt")).expect("remove out.txt");
+    let published = base.join("published");
+    std::fs::create_dir_all(&published).expect("published dir");
+    let exe = published.join("e2e-packages");
+    std::fs::copy(env!("CARGO_BIN_EXE_lunarstorm-release"), &exe).expect("copy lunarstorm-release");
+    let attachment = lunarstorm_platform::assets::write_app(&std::fs::read(&built.trust).expect("trust.json"), &std::fs::read(&built.package).expect("the package"));
+    std::fs::write(lunarstorm_platform::assets::attached_path(&exe), attachment).expect("attach the app");
+    std::fs::rename(project.join("node_modules"), base.join("node_modules.away")).expect("move node_modules away");
+    let _app = App(Command::new(&exe).spawn().expect("start the published app"));
+    assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!", "the published app carries its packages");
 }
