@@ -33,11 +33,14 @@ lunar jbn build src/main.ts -o app.jbn --key signing.der
 lunar run --trust trust.json app.jbn       # run a signed package (or LUNARSTORM_TRUST)
 lunar debug app.ts --port 8080             # Debug Adapter Protocol on stdin/stdout; script stdout → stderr
 lunar types                                # regenerate runtime/typescript-declarations/dist (the lunartypes .d.ts), run at the repo root
-lunar types --out <dir>                    # write index.d.ts, cli.d.ts, desktop.d.ts, extensions/*.d.ts to <dir>; a file there is a usage error (2)
+lunar types --out <dir>                    # write index.d.ts, globals.d.ts, cli.d.ts, desktop.d.ts, extensions/*.d.ts to <dir>; a file there is a usage error (2)
 lunar create cli hello                     # a project: cli, module, desktop or library (former names: program, app)
-lunar run hello [args...]                  # run the project as it ships (no argument: the current directory)
+lunar new hello                            # a new folder with one lunar.project.json (package fields, compilerOptions) and index.ts
+lunar add greet --dir hello                # npm packages into lunar.project.json's dependencies, node_modules and lunar-lock.json
+lunar install / ci / remove / list         # the rest of jetpack: ci installs exactly lunar-lock.json (rustnpm-lock.json is still read)
+lunar run hello [args...]                  # run the project as it ships (no argument: the current directory); stops on uninstalled dependencies
 lunar debug hello                          # cli: the entry under the DAP debugger; desktop: the development runner, reload on change
-lunar build hello                          # hello/build/hello.jbn and build/trust.json, development key
+lunar build hello                          # hello/build/hello.jbn and build/trust.json, development key; type-checked with tsconfig.json or the project file's compilerOptions
 lunar publish hello --key developer.json   # a release signed with your issued developer key; desktop: also packed into build/publish/
 lunar dev hello                            # = lunar debug hello
 lunar project app create x                 # = lunar create desktop x

@@ -37,7 +37,9 @@ this crate; it depends on no host.
 
 ## Decisions
 
-- `package.json` keeps only npm dependencies; `lunar.type` there is read once, by `migrate`.
+- `lunar.project.json` is a project's only description, npm `dependencies` included (jetpack's
+  `lunar add` writes them there, its lockfile is `lunar-lock.json`); a `package.json` exists
+  only for `--mode node` projects. `lunar.type` in an old `package.json` is read once, by `migrate`.
 - To build an existing TSX forms app, create a project file with `type: "app"` and
   `forms: true`. Put permissions and limits in the project file. See the
   [desktop compiler guide](../desktop-compiler/README.md) for a complete example.

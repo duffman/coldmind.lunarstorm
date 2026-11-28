@@ -23,8 +23,11 @@ load (lunarstorm-project-file) → check_target → check_types (tsc --noEmit)
 
 - A backend is compiled by a Runtime of the host that runs it, so host modules resolve as
   natives and stay out of the package.
-- The Runtime only strips types; `tsc --noEmit -p <root>` (the project's `node_modules/.bin/tsc`,
-  else `tsc` on `PATH`) is the type check. No `tsconfig.json` or no `tsc`: skipped, and
+- The Runtime only strips types; `tsc --noEmit` (the project's `node_modules/.bin/tsc`,
+  else `tsc` on `PATH`) is the type check (`check_project`): on the project's `tsconfig.json`,
+  else on `.lunar/tsconfig.json` generated from the `compilerOptions` in `lunar.project.json`
+  (`types` defaults to `[]`; the sources plus `.lunar/types`, the host's declarations that
+  `Target::prepare` writes through `write_types`). Neither, or no `tsc`: skipped, and
   `Built::skipped_check` says why. The caller prints it; a skip is never silent.
 - `permissions.hostapi` must name areas of the target host's spec.
 - Nothing is written before the backend compiled: a failed build keeps the previous package.
