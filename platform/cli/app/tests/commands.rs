@@ -54,7 +54,7 @@ fn top_help_lists_every_package_and_the_host_commands() {
     assert_eq!(status, 0);
     for part in [
         "RUNTIME — run and debug JavaScript on the Lunarstorm runtime",
-        "DEVELOPMENT — build and develop lunar.project.json projects for their host",
+        "DEVELOPMENT — build, publish and develop lunar.project.json projects for their host",
         "run a script",
         "(default)",
         "build the project for its host",
@@ -107,6 +107,44 @@ fn created_projects_build_for_their_host_and_a_program_runs() {
     let (trust, package) = (tool.join("build/trust.json"), tool.join("build/tool.jbn"));
     let (status, stdout, stderr) = run(&["run", "--trust", trust.to_str().unwrap(), package.to_str().unwrap()], None);
     assert_eq!((status, stdout.trim()), (0, "hello from tool"), "{stderr}");
+}
+
+/// The command surface: `lunar create <cli|module|desktop|library>`, then `run`,
+/// `build` and `publish` on the project directory.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
+#[test]
+fn create_then_run_build_and_publish_a_project() {
+    let dir = scratch("create-run");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    for kind in ["cli", "module", "desktop", "library"] {
+        let project = dir.join(kind);
+        let (status, _, stderr) = run(&["create", kind, project.to_str().unwrap()], None);
+        assert_eq!(status, 0, "{stderr}");
+        assert!(project.join("lunar.project.json").is_file(), "{kind}: create writes the project file");
+    }
+    let file = |kind: &str| std::fs::read_to_string(dir.join(kind).join("lunar.project.json")).unwrap();
+    assert!(file("desktop").contains("\"forms\": true") && file("library").contains("\"type\": \"library\""));
+
+    // `run` takes the project directory, then the program's arguments.
+    let cli = dir.join("cli");
+    let (status, stdout, stderr) = run(&["run", cli.to_str().unwrap()], None);
+    assert_eq!((status, stdout.trim()), (0, "hello from cli"), "{stderr}");
+
+    // `build` on a library compiles its entry and the module it re-exports.
+    let library = dir.join("library");
+    let (status, _, stderr) = run(&["build", library.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(library.join("build/library.jbn").is_file(), "{stderr}");
+
+    // `publish` needs an issued developer key; without one nothing is built.
+    let desktop = dir.join("desktop");
+    let (status, _, stderr) = run(&["publish", desktop.to_str().unwrap()], None);
+    assert_eq!(status, 2, "{stderr}");
+    assert!(stderr.contains("missing --key <developer.json>"), "{stderr}");
+    assert!(!desktop.join("build").exists());
+
+    // The former type names still create.
+    assert_eq!(run(&["project", "program", "create", dir.join("old").to_str().unwrap()], None).0, 0);
 }
 
 #[cfg(all(feature = "runtime", feature = "build"))]

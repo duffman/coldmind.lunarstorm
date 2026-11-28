@@ -34,15 +34,19 @@ lunar run --trust trust.json app.jbn       # run a signed package (or LUNARSTORM
 lunar debug app.ts --port 8080             # Debug Adapter Protocol on stdin/stdout; script stdout → stderr
 lunar types                                # regenerate runtime/typescript-declarations/dist (the lunartypes .d.ts), run at the repo root
 lunar types --out <dir>                    # write index.d.ts, cli.d.ts, desktop.d.ts, extensions/*.d.ts to <dir>; a file there is a usage error (2)
-lunar build -p platform/desktop/types/app  # build into <project>/dist
-lunar build -p app -o out                  # build into out/
-lunar build types -p app                   # write app/src/desktop.d.ts
-lunar build check -p app                   # report compile errors, write nothing
+lunar create cli hello                     # a project: cli, module, desktop or library (former names: program, app)
+lunar run hello [args...]                  # run the project as it ships (no argument: the current directory)
+lunar debug hello                          # cli: the entry under the DAP debugger; desktop: the development runner, reload on change
+lunar build hello                          # hello/build/hello.jbn and build/trust.json, development key
+lunar publish hello --key developer.json   # a release signed with your issued developer key; desktop: also packed into build/publish/
+lunar dev hello                            # = lunar debug hello
+lunar project app create x                 # = lunar create desktop x
+lunarstorm-build <project> <out>           # the forms pipeline alone: zebra.json, backend.js, frontend/ (--types: src/desktop.d.ts)
 lunar serve ./app --port 5173              # frontend dev server with hot updates
 lunar bundle ./app -o dist                 # production frontend bundle
 lunar preview ./app --port 4173            # serve an existing bundle
 lunar transpile src/main.ts                # one TS/TSX/JS/JSX module to JavaScript
-lunar help build types                     # = lunar build types --help
+lunar help create desktop                  # = lunar create desktop --help
 lunar describe                             # the whole command tree as JSON
 source <(lunar completions zsh)            # completion (also: bash)
 lunar pack ...                             # runs `lunarstorm-pack ...` from PATH

@@ -2,7 +2,7 @@
 //!
 //! | type | actions | `create` writes |
 //! |------|---------|-----------------|
-//! | `app` | `create` | a forms project `lunar build` builds: `src/app.tsx` and one unified form module (`src/forms/main.tsx`) |
+//! | `desktop` (also `app`) | `create` | a forms project `lunar build` builds: `src/app.tsx` and one unified form module (`src/forms/main.tsx`) |
 //!
 //! Each type's files live in the folder named after it; `build.rs` embeds them.
 //! `app/` is also the starter the model and `lunar build` tests build as it stands,
@@ -16,7 +16,7 @@ include!(concat!(env!("OUT_DIR"), "/files.rs"));
 /// `lunarstorm_project::package`.
 ///
 /// # Returns
-/// `app`, targeting `lunar` only: a desktop app runs on lunar.
+/// `desktop` (alias `app`), targeting `lunar` only: a desktop app runs on lunar.
 pub fn types() -> Vec<Type> {
-    vec![Type::new("app", "a desktop app: one window with a form, built by lunar build").action(create("app", "src/app.tsx", &["lunar"], FILES))]
+    vec![Type::new("desktop", "a desktop app: one window with a form, built by lunar build").alias("app").action(create("app", "src/app.tsx", &["lunar"], FILES))]
 }

@@ -7,6 +7,7 @@
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! ```text
+//! lunar create <type> [dir]                 e.g. lunar create cli hello: the `create` action of a type
 //! lunar project types                       every registered type and its actions
 //! lunar project <type> <action> [args]      e.g. lunar project program create hello
 //! lunar project insight [dir]
@@ -24,6 +25,9 @@
 //!   handler, mounted as `lunar project <type> <action>`.
 //! - [`create`] is the action products register to make a project of a type: it
 //!   writes `package.json` (`lunar.type` is the type's name) and the type's files.
+//!   Each type's `create` is also mounted as `lunar create <type>`, the short form
+//!   (`lunar create cli|module|desktop|library`); a type's aliases (its former
+//!   names, `program` and `app`) are accepted in both places.
 //! - `compile` and `sign` take only a `program` or `module` project; a project of
 //!   another type is built by its own tools (an `app` by `lunar build -p`).
 //! - `compile` signs with a per-project development key (`.lunar/dev.der`, made on
@@ -45,8 +49,10 @@ use std::path::{Path, PathBuf};
 
 /// A project type a product registers: its name, a line about it, and its actions.
 pub struct Type {
-    /// The name: `lunar project <name> ...`, and `lunar.type` in `package.json`.
+    /// The name: `lunar project <name> ...` and `lunar create <name>`.
     name: &'static str,
+    /// Other names the type is accepted under (a former name).
+    aliases: Vec<&'static str>,
     /// One line for `lunar project types` and the help screen.
     about: &'static str,
     /// The actions, each mounted as `lunar project <name> <action>`.
@@ -64,7 +70,19 @@ impl Type {
     /// # Returns
     /// The type.
     pub fn new(name: &'static str, about: &'static str) -> Type {
-        Type { name, about, actions: Vec::new() }
+        Type { name, about, aliases: Vec::new(), actions: Vec::new() }
+    }
+
+    /// Accepts the type under another name as well.
+    ///
+    /// # Arguments
+    /// * `alias` - the other name, e.g. a former one.
+    ///
+    /// # Returns
+    /// The type with the alias added.
+    pub fn alias(mut self, alias: &'static str) -> Type {
+        self.aliases.push(alias);
+        self
     }
 
     /// Registers an action.
@@ -135,10 +153,19 @@ impl Package for ProjectPackage {
         let registrations = self.registrations.clone();
         let mut project = Command::new("project", "project types and their actions; inspect, compile and sign a Lunarstorm project")
             .child(Command::new("types", "list the registered project types and their actions").run(move |_| list(&registrations)));
+        let mut create = Command::new("create", "create a project of a type: lunar create <type> [dir]");
         for kind in types(&self.registrations) {
-            project = project.child(kind.actions.into_iter().fold(Command::new(kind.name, kind.about), Command::child));
+            let named = |command: Command| kind.aliases.iter().fold(command, |command, alias| command.alias(*alias));
+            if let Some(mut action) = types(&self.registrations).into_iter().find(|other| other.name == kind.name).and_then(|other| other.actions.into_iter().find(|action| action.name == "create")) {
+                // The type's own `create` action under the type's name, so
+                // `lunar create cli hello` runs exactly `lunar project cli create hello`.
+                action.name = kind.name.to_owned();
+                action.about = kind.about.to_owned();
+                create = create.child(named(action));
+            }
+            project = project.child(named(kind.actions.into_iter().fold(Command::new(kind.name, kind.about), Command::child)));
         }
-        vec![project
+        vec![create.example("lunar create cli hello").example("lunar create desktop notes"), project
             .child(Command::new("insight", "summarize a project: description, dependencies, files and build").arg(directory()).run(insight))
             .child(
                 Command::new("compile", "compile to runtime bytecode: build/<name>.jbn, signed with a development key")
@@ -218,7 +245,7 @@ impl Project {
     /// `lunar.type` is set to another type.
     fn packable(&self) -> Result<(), Failure> {
         match self.json.get("lunar").and_then(|l| l.get("type")).and_then(Value::as_str) {
-            Some(kind) if !matches!(kind, "program" | "module") => Err(Failure::failed(format!("{} is an {kind} project; compile and sign take a program or module", self.root.display()))),
+            Some(kind) if !matches!(kind, "program" | "module" | "library") => Err(Failure::failed(format!("{} is an {kind} project; compile and sign take a program, module or library", self.root.display()))),
             _ => Ok(()),
         }
     }
@@ -353,6 +380,7 @@ fn write(invocation: &mut Invocation, kind: &str, main: &str, files: &[(&str, &[
     let kind_of = match kind {
         "program" => Some(lunarstorm_project_file::Kind::Program),
         "module" => Some(lunarstorm_project_file::Kind::Module),
+        "library" => Some(lunarstorm_project_file::Kind::Library),
         "app" => Some(lunarstorm_project_file::Kind::App),
         _ => None,
     };

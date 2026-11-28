@@ -40,13 +40,21 @@ pub const SCHEMA: u32 = 1;
 /// What a project builds into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+///
+/// Decision: the file keeps the names it was written with (`program`, `app`);
+/// `cli` and `desktop`, the names `lunar create` uses, are read as the same types.
 pub enum Kind {
-    /// A program the CLI host runs.
+    /// A program the CLI host runs (`lunar create cli`).
+    #[serde(alias = "cli")]
     Program,
     /// A module CLI programs import.
     Module,
-    /// A desktop application: backend, frontend and windows.
+    /// A desktop application: backend, frontend and windows (`lunar create desktop`).
+    #[serde(alias = "desktop")]
     App,
+    /// A library: a package of modules with one public entry, published for
+    /// other projects to depend on; built like a module, for the CLI host.
+    Library,
 }
 
 impl Kind {
@@ -57,13 +65,14 @@ impl Kind {
             Kind::Program => "program",
             Kind::Module => "module",
             Kind::App => "app",
+            Kind::Library => "library",
         }
     }
 
     /// # Returns
-    /// Whether the CLI host runs it (`program`, `module`); otherwise the desktop host.
+    /// Whether the CLI host runs it (`program`, `module`, `library`); otherwise the desktop host.
     pub fn is_cli(self) -> bool {
-        matches!(self, Kind::Program | Kind::Module)
+        matches!(self, Kind::Program | Kind::Module | Kind::Library)
     }
 }
 
@@ -468,6 +477,7 @@ pub fn migrate(dir: &Path) -> Result<Project, Problems> {
     let kind = match json.get("lunar").and_then(|lunar| lunar.get("type")).and_then(Value::as_str) {
         Some("program") => Kind::Program,
         Some("module") => Kind::Module,
+        Some("library") => Kind::Library,
         Some("app") => return Err(one("lunar.type", String::from("an app is not migrated: create it again with `lunar project app create`"))),
         Some(other) => return Err(one("lunar.type", format!("unknown type '{other}'"))),
         None => return Err(one("lunar.type", String::from("missing; this is not a Lunarstorm project"))),

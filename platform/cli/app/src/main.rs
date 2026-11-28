@@ -4,9 +4,9 @@
 //! | feature   | package                    | commands                      |
 //! |-----------|----------------------------|-------------------------------|
 //! | `runtime` | `lunarstorm-host-command-line`      | `run` (default command)       |
-//! | `build`   | `lunarstorm-development`   | `build`, `dev`                |
+//! | `build`   | `lunarstorm-development`   | `build`, `publish`, `dev`; projects for `run`/`debug` |
 //! | `frontend`| `devtools-cli`             | `serve`, `bundle`, `preview`, `transpile` |
-//! | `project` | `lunarstorm-project`       | `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
+//! | `project` | `lunarstorm-project`       | `create <type>`, `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
 //!
 //! The host adds `describe`, `completions`, `--color`, `--help`, `--version` and
 //! external `lunarstorm-<name>` commands. See `doc/cli.md`.
@@ -24,6 +24,13 @@ fn main() {
     let cli = cli.detail(lunarstorm_host_command_line::lunar_runtime_commands::engine()).package(lunarstorm_host_command_line::lunar_runtime_commands::package());
     #[cfg(feature = "build")]
     let cli = cli.package(lunarstorm_development::command::package());
+    // `run` and `debug` (the runtime package) hand a project directory to the
+    // development package, which knows each host's runner.
+    #[cfg(all(feature = "runtime", feature = "build"))]
+    {
+        let (run, debug) = lunarstorm_development::command::projects();
+        lunarstorm_host_command_line::lunar_runtime_commands::projects(lunarstorm_host_command_line::lunar_runtime_commands::Projects { run, debug });
+    }
     #[cfg(feature = "frontend")]
     let cli = cli.package(devtools_cli::command::package());
     #[cfg(feature = "project")]

@@ -22,9 +22,9 @@ impl Target for Cli {
     }
 
     /// # Returns
-    /// `program` and `module`.
+    /// `program`, `module` and `library`.
     fn kinds(&self) -> &'static [Kind] {
-        &[Kind::Program, Kind::Module]
+        &[Kind::Program, Kind::Module, Kind::Library]
     }
 
     /// # Returns

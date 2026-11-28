@@ -22,6 +22,12 @@
 //!   `ends_options`).
 //! - A `.jbn` script runs only when a trust file (`--trust`, or `LUNARSTORM_TRUST`)
 //!   names its signer; there is no unsigned or untrusted mode.
+//! - `run` and `debug` also take a project: a directory, or nothing when the
+//!   current directory holds `lunar.project.json`. A project is handed to the
+//!   [`Projects`] the binary registers with [`projects`] (the development
+//!   package, which knows each host's runner); this crate cannot depend on it,
+//!   since the development compilers depend on this host. A file argument keeps
+//!   its meaning, so `lunar app.js` and `lunar debug app.js` are unchanged.
 
 use crate::command_line_host_services::{self, CliHost};
 use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, Section, ValueType};
@@ -29,6 +35,62 @@ use lunarstorm_event_loop_runtime::vm::Vm;
 use lunarstorm_event_loop_runtime::{Runtime, Source};
 use lunarstorm_engine_quickjs_adapter::QuickJs;
 use std::path::{Path, PathBuf};
+
+/// The file that makes a directory a project.
+const PROJECT_FILE: &str = "lunar.project.json";
+
+/// How `run` and `debug` run a project; registered by the binary with [`projects`].
+#[derive(Clone, Copy)]
+pub struct Projects {
+    /// Runs the project in a directory, with the given program arguments.
+    pub run: fn(&Path, &[String]) -> Result<i32, Failure>,
+    /// Runs the project in a directory under its host's debugger or development runner.
+    pub debug: fn(&Path, &[String]) -> Result<i32, Failure>,
+}
+
+/// The registered project runners, if any.
+static PROJECTS: std::sync::OnceLock<Projects> = std::sync::OnceLock::new();
+
+/// Lets `run` and `debug` take a project directory.
+///
+/// # Arguments
+/// * `runners` - what runs a project; the first registration wins.
+pub fn projects(runners: Projects) {
+    let _ = PROJECTS.set(runners);
+}
+
+/// Picks the project `run` or `debug` was given, if any.
+///
+/// # Arguments
+/// * `words` - the `script` words: the target, then its arguments.
+///
+/// # Returns
+/// The project directory and its arguments when the first word is a directory,
+/// or when there is no word and the current directory is a project; `None` when
+/// the target is a script.
+fn project(words: &[String]) -> Option<(PathBuf, Vec<String>)> {
+    match words.split_first() {
+        Some((first, rest)) if Path::new(first).is_dir() => Some((PathBuf::from(first), rest.to_vec())),
+        None if Path::new(PROJECT_FILE).is_file() => Some((PathBuf::from("."), Vec::new())),
+        _ => None,
+    }
+}
+
+/// Hands a project to the registered runner.
+///
+/// # Arguments
+/// * `pick` - which runner.
+/// * `directory`, `args` - the project and its arguments.
+///
+/// # Returns
+/// The runner's status.
+///
+/// # Errors
+/// No runner is registered (a binary built without the development package).
+fn hand_over(pick: fn(&Projects) -> fn(&Path, &[String]) -> Result<i32, Failure>, directory: &Path, args: &[String]) -> Result<i32, Failure> {
+    let runners = PROJECTS.get().ok_or_else(|| Failure::failed(format!("{} is a directory; this lunar was built without project support", directory.display())))?;
+    pick(runners)(directory, args)
+}
 
 /// The name scripts see as `process.argv[0]`.
 const ARGV0: &str = "lunar";
@@ -77,14 +139,16 @@ impl Package for RuntimePackage {
             .options_first()
             .arg(Arg::option("eval").short('e').placeholder("<code>").about("evaluate code as an ES module").ends_options())
             .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNARSTORM_TRUST").about("signers a .jbn package may come from"))
-            .arg(Arg::rest("script").placeholder("<file.js> [args...]").about("the script, then its own arguments (process.argv)"))
+            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("the script or project directory, then its own arguments (process.argv)"))
             .example("lunar server.js --port 8080")
+            .example("lunar run              (the project in the current directory)")
             .example("lunar run -e 'console.log(process.version)'")
             .example("lunar run --trust trust.json app.jbn")
             .run(run),
-        Command::new("debug", "run a script under the debugger: Debug Adapter Protocol on stdin/stdout")
+        Command::new("debug", "debug a project with its host's development runner, or a script over the Debug Adapter Protocol on stdin/stdout")
             .options_first()
-            .arg(Arg::rest("script").placeholder("<file.js> [args...]").about("the script, then its own arguments (process.argv)"))
+            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("the script or project directory, then its own arguments (process.argv)"))
+            .example("lunar debug              (the project in the current directory)")
             .example("lunar debug server.js --port 8080")
             .run(debug),
         Command::new("jbn", "signed .jbn packages: compiled modules, run with `run --trust`")
@@ -133,6 +197,11 @@ impl Package for RuntimePackage {
 /// A usage error when neither a script nor `-e` was given.
 fn run(invocation: &mut Invocation) -> Result<i32, Failure> {
     let words = invocation.values.all("script");
+    if invocation.values.text("eval").is_none() {
+        if let Some((directory, args)) = project(&words) {
+            return hand_over(|runners| runners.run, &directory, &args);
+        }
+    }
     let (source, name, args) = match invocation.values.text("eval") {
         Some(code) => (Source::Text { name: String::from("[eval]"), code: code.to_owned() }, String::from("[eval]"), words),
         None => match words.split_first() {
@@ -198,7 +267,10 @@ fn debug(invocation: &mut Invocation) -> Result<i32, Failure> {
     use std::sync::Arc;
 
     let words = invocation.values.all("script");
-    let (script, args) = words.split_first().ok_or_else(|| Failure::usage("debug needs <file.js>"))?;
+    if let Some((directory, args)) = project(&words) {
+        return hand_over(|runners| runners.debug, &directory, &args);
+    }
+    let (script, args) = words.split_first().ok_or_else(|| Failure::usage("debug needs <file.js> or a project"))?;
     let mut argv = vec![String::from(ARGV0), script.clone()];
     argv.extend(args.iter().cloned());
     let path = PathBuf::from(script);
