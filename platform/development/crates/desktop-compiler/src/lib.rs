@@ -76,19 +76,11 @@ impl Target for Desktop {
         // Decision: the backend's declarations (`@desktop/bridge`, `node:*`) go to
         // `.lunar/types/`, rendered by the same `type_files` as `lunar types`, so
         // `tsc` checks the backend against exactly what this host provides.
-        let types = root.join(".lunar").join("types");
         let mut declarations = lunarstorm_host_command_line::type_files()?;
         if project.forms {
             declarations.push((PathBuf::from("forms.d.ts"), forms::types::form_declarations()));
         }
-        for (path, text) in declarations {
-            let path = types.join(path);
-            if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
-                std::fs::create_dir_all(path.parent().expect("parent")).map_err(|e| format!("{}: {e}", types.display()))?;
-                std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
-            }
-        }
-        Ok(())
+        lunarstorm_compiler::write_types(root, declarations)
     }
 
     /// Compiles with a desktop host Runtime.

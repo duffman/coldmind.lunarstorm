@@ -9,22 +9,26 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The packages the registry serves: `(name, package.json, entry file name, entry source)`.
+/// The packages the registry serves: `(name, package.json, index.js, index.d.ts)`.
 ///
-/// Decision: one ES module and one CommonJS module, so the app imports both kinds
-/// the way npm packages ship them.
+/// Decisions:
+/// - One ES module and one CommonJS module, so the app imports both kinds the
+///   way npm packages ship them.
+/// - Each ships its declarations, as typed npm packages do: `lunar build`
+///   type-checks a `lunar new` project with `strict`, where an untyped import is
+///   an error (TS7016).
 const PACKAGES: &[(&str, &str, &str, &str)] = &[
     (
         "greet",
-        r#"{"name":"greet","version":"1.0.0","type":"module","main":"index.js"}"#,
-        "index.js",
+        r#"{"name":"greet","version":"1.0.0","type":"module","main":"index.js","types":"index.d.ts"}"#,
         "export function greet(name) { return `hello ${name}`; }\n",
+        "export declare function greet(name: string): string;\n",
     ),
     (
         "shout",
-        r#"{"name":"shout","version":"2.1.0","main":"index.js"}"#,
-        "index.js",
+        r#"{"name":"shout","version":"2.1.0","main":"index.js","types":"index.d.ts"}"#,
         "module.exports = function shout(text) { return text.toUpperCase() + '!'; };\n",
+        "declare function shout(text: string): string;\nexport = shout;\n",
     ),
 ];
 
@@ -41,18 +45,19 @@ fn lunar(cwd: &Path, args: &[&str]) -> (i32, String, String) {
     (output.status.code().expect("exit status"), String::from_utf8_lossy(&output.stdout).into_owned(), String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
-/// A package's tarball: `package/package.json` and its entry file, gzipped.
+/// A package's tarball: `package/package.json`, `package/index.js` and
+/// `package/index.d.ts`, gzipped.
 ///
 /// # Arguments
 /// * `manifest` - the `package.json` text.
-/// * `entry` - the entry file's name.
-/// * `source` - its text.
+/// * `source` - `index.js`.
+/// * `types` - `index.d.ts`.
 ///
 /// # Returns
 /// The `.tgz` bytes.
-fn tarball(manifest: &str, entry: &str, source: &str) -> Vec<u8> {
+fn tarball(manifest: &str, source: &str, types: &str) -> Vec<u8> {
     let mut archive = tar::Builder::new(flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default()));
-    for (path, text) in [("package/package.json".to_owned(), manifest), (format!("package/{entry}"), source)] {
+    for (path, text) in [("package/package.json", manifest), ("package/index.js", source), ("package/index.d.ts", types)] {
         let mut header = tar::Header::new_gnu();
         header.set_size(text.len() as u64);
         header.set_mode(0o644);
@@ -71,8 +76,8 @@ fn registry() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let url = format!("http://127.0.0.1:{}", listener.local_addr().expect("address").port());
     let mut routes: Vec<(String, Vec<u8>)> = Vec::new();
-    for (name, manifest, entry, source) in PACKAGES {
-        let tgz = tarball(manifest, entry, source);
+    for (name, manifest, source, types) in PACKAGES {
+        let tgz = tarball(manifest, source, types);
         let version = serde_json::from_str::<serde_json::Value>(manifest).expect("manifest")["version"].as_str().expect("version").to_owned();
         let metadata = serde_json::json!({
             "name": name,
@@ -203,4 +208,24 @@ fn lunar_run_runs_a_cli_app_with_packages() {
     let (trust, package) = (app.join("build/trust.json"), app.join("build/app.jbn"));
     let (status, stdout, stderr) = lunar(&dir, &["run", "--trust", trust.to_str().unwrap(), package.to_str().unwrap()]);
     assert_eq!((status, stdout.trim()), (0, "HELLO LUNAR!"), "the built package carries its packages: {stderr}");
+}
+
+/// `lunar build` checks calls into a package against the declarations it ships:
+/// a number where `greet` takes a string fails the build with TS2345.
+///
+/// Decision: runs the `tsc` on `PATH`, as `lunar build` does; without one the
+/// test says so on stderr and passes.
+#[test]
+fn build_checks_calls_into_packages_against_their_declarations() {
+    if Command::new("tsc").arg("--version").output().map_or(true, |output| !output.status.success()) {
+        eprintln!("skipped: tsc is not on PATH");
+        return;
+    }
+    let url = registry();
+    let dir = scratch("lunarstorm-packages-types");
+    let app = app_with_packages(&dir, &url);
+    std::fs::write(app.join("index.ts"), "import { greet } from 'greet';\nimport shout from 'shout';\n\nconsole.log(shout(greet(42)));\n").unwrap();
+    let (status, _, stderr) = lunar(&app, &["build"]);
+    assert_eq!(status, 1, "{stderr}");
+    assert!(stderr.contains("TS2345"), "{stderr}");
 }

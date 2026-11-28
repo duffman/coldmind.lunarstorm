@@ -7,7 +7,7 @@
 
 use lunarstorm_compiler::Target;
 use lunarstorm_jbn_package_format::Builder;
-use lunarstorm_project_file::Kind;
+use lunarstorm_project_file::{Kind, Project};
 use std::path::Path;
 
 /// The CLI host as a build target.
@@ -31,6 +31,20 @@ impl Target for Cli {
     /// The areas of the CLI host's HostApi spec.
     fn areas(&self) -> Vec<String> {
         lunarstorm_compiler::spec_areas(&lunarstorm_host_command_line::spec())
+    }
+
+    /// Writes the runtime's declarations (`globals.d.ts`, `node:*`, `cli.d.ts`)
+    /// to `.lunar/types/`, what the type check of a project without its own
+    /// `tsconfig.json` checks against.
+    ///
+    /// # Arguments
+    /// * `root` - the project directory.
+    /// * `_project` - the project.
+    ///
+    /// # Errors
+    /// The declarations cannot be collected or written.
+    fn prepare(&self, root: &Path, _project: &Project) -> Result<(), String> {
+        lunarstorm_compiler::write_types(root, lunarstorm_host_command_line::type_files()?)
     }
 
     /// Compiles with a CLI host Runtime.

@@ -205,7 +205,7 @@ pub fn assemble(root: &Path, target: &dyn Target, mode: Mode, release: u64) -> R
     check_target(&project, target)?;
     target.prepare(root, &project).map_err(Error::Io)?;
     let skipped_check = match mode {
-        Mode::Release => check_types(root)?,
+        Mode::Release => check_project(root, &project)?,
         Mode::Dev => Some(String::from("dev build")),
     };
     let builder = if project.forms {
@@ -268,9 +268,91 @@ pub fn check_types(root: &Path) -> Result<Option<String>, Error> {
     if !root.join("tsconfig.json").is_file() {
         return Ok(Some(String::from("no tsconfig.json")));
     }
+    tsc(root, root)
+}
+
+/// Type-checks a project: with its `tsconfig.json` when it has one, else with
+/// the `compilerOptions` of its project file.
+///
+/// Fix: a `lunar new` project carries `compilerOptions` in `lunar.project.json`
+/// and no `tsconfig.json`, so its builds were never type-checked ("type check
+/// skipped: no tsconfig.json"). Decisions:
+/// - The options go to a generated `.lunar/tsconfig.json` (rewritten only when it
+///   changes): the sources are the project's (`node_modules` and `build/` left
+///   out) plus `.lunar/types`, the host's declarations [`Target::prepare`] wrote.
+///   An explicit `.lunar/types` include is needed: `**/*` skips dot directories.
+/// - `types` defaults to `[]`, so an `@types` folder in an enclosing directory
+///   cannot stand in for the runtime's declarations; a project that names
+///   `types` keeps them.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `project` - its project file.
+///
+/// # Returns
+/// `None` when the check ran and passed; the reason when it was skipped.
+///
+/// # Errors
+/// [`Error::Types`] with `tsc`'s output; [`Error::Io`] when the generated
+/// configuration cannot be written.
+pub fn check_project(root: &Path, project: &Project) -> Result<Option<String>, Error> {
+    let options = project.package.get("compilerOptions").and_then(serde_json::Value::as_object);
+    let Some(options) = options.filter(|_| !root.join("tsconfig.json").is_file()) else {
+        return check_types(root);
+    };
+    let mut options = options.clone();
+    options.entry("types").or_insert_with(|| serde_json::json!([]));
+    options.insert(String::from("noEmit"), serde_json::Value::Bool(true));
+    let config = serde_json::json!({
+        "compilerOptions": options,
+        "include": ["../**/*", "types/**/*"],
+        "exclude": ["../node_modules", "../build"],
+    });
+    let path = root.join(".lunar").join("tsconfig.json");
+    let text = serde_json::to_string_pretty(&config).map_err(|e| Error::Io(e.to_string()))? + "\n";
+    if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+        std::fs::create_dir_all(root.join(".lunar")).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
+        std::fs::write(&path, text).map_err(|e| Error::Io(format!("{}: {e}", path.display())))?;
+    }
+    tsc(root, &path)
+}
+
+/// Writes declaration files under `<root>/.lunar/types/`, each only when its
+/// content changed (a file watcher stays quiet).
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `files` - `(path relative to .lunar/types, contents)`.
+///
+/// # Errors
+/// A file cannot be written.
+pub fn write_types(root: &Path, files: Vec<(PathBuf, String)>) -> Result<(), String> {
+    let types = root.join(".lunar").join("types");
+    for (path, text) in files {
+        let path = types.join(path);
+        if std::fs::read(&path).ok().as_deref() != Some(text.as_bytes()) {
+            std::fs::create_dir_all(path.parent().expect("parent")).map_err(|e| format!("{}: {e}", types.display()))?;
+            std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Runs the project's `tsc` (else the one on `PATH`) on a configuration.
+///
+/// # Arguments
+/// * `root` - the project directory, where a local `tsc` is looked for.
+/// * `config` - what `tsc -p` gets: a directory with `tsconfig.json`, or a file.
+///
+/// # Returns
+/// `None` when it passed; the reason when there is no `tsc`.
+///
+/// # Errors
+/// [`Error::Types`] with `tsc`'s output; [`Error::Io`] when it cannot be run.
+fn tsc(root: &Path, config: &Path) -> Result<Option<String>, Error> {
     let local = root.join("node_modules").join(".bin").join("tsc");
     let tsc = if local.is_file() { local } else { PathBuf::from("tsc") };
-    match std::process::Command::new(&tsc).arg("--noEmit").arg("-p").arg(root).output() {
+    match std::process::Command::new(&tsc).arg("--noEmit").arg("-p").arg(config).output() {
         Ok(output) if output.status.success() => Ok(None),
         Ok(output) => Err(Error::Types(format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)))),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Some(String::from("tsc is not installed (npm i -D typescript)"))),
