@@ -162,7 +162,7 @@ fn lunar_ci_restores_a_fresh_clone_that_then_runs() {
     let url = registry();
     let dir = scratch("lunarstorm-packages-ci");
     let app = app_with_packages(&dir, &url);
-    let lock = std::fs::read(app.join("rustnpm-lock.json")).expect("lunar add wrote the lockfile");
+    let lock = std::fs::read(app.join("lunar-lock.json")).expect("lunar add wrote the lockfile");
     std::fs::remove_dir_all(app.join("node_modules")).expect("remove node_modules");
 
     let (status, _, stderr) = lunar(&app, &["ci", "--registry", &url]);
@@ -171,7 +171,7 @@ fn lunar_ci_restores_a_fresh_clone_that_then_runs() {
         let manifest: serde_json::Value = serde_json::from_slice(&std::fs::read(app.join("node_modules").join(name).join("package.json")).unwrap()).unwrap();
         assert_eq!(manifest["version"], version, "{name} is the locked version");
     }
-    assert_eq!(std::fs::read(app.join("rustnpm-lock.json")).unwrap(), lock, "ci leaves the lockfile as it was");
+    assert_eq!(std::fs::read(app.join("lunar-lock.json")).unwrap(), lock, "ci leaves the lockfile as it was");
     let (status, stdout, stderr) = lunar(&app, &["run"]);
     assert_eq!((status, stdout.trim()), (0, "HELLO LUNAR!"), "{stderr}");
 }
