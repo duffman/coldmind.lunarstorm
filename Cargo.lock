@@ -3261,7 +3261,9 @@ dependencies = [
 name = "lunarstorm"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "devtools-cli",
+ "flate2",
  "jetpack",
  "libc",
  "lunarstorm-cli-host",
@@ -3271,6 +3273,8 @@ dependencies = [
  "lunarstorm-host-command-line",
  "lunarstorm-project",
  "serde_json",
+ "sha2 0.10.9",
+ "tar",
 ]
 
 [[package]]

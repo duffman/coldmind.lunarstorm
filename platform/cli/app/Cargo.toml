@@ -45,6 +45,12 @@ jetpack = { path = "../../../toolchain/jetpack", features = ["command"], optiona
 serde_json.workspace = true
 # tests/ui.rs drives a pseudo-terminal through libc.
 libc = "0.2"
+# tests/packages.rs serves npm tarballs (gzip, tar) with sha512 integrity from a
+# loopback registry.
+base64 = "0.22"
+flate2 = "1"
+sha2 = "0.10"
+tar = "0.4"
 
 # Each suite drives commands of particular packages, so it builds only when those
 # packages are mounted; `cargo test -p lunarstorm --no-default-features --features X`
@@ -60,6 +66,10 @@ required-features = ["runtime"]
 [[test]]
 name = "commands"
 required-features = ["runtime", "build"]
+
+[[test]]
+name = "packages"
+required-features = ["runtime", "build", "project", "packages"]
 
 [[test]]
 name = "frontend_commands"
