@@ -33,7 +33,7 @@ this crate; it depends on no host.
 | window names unique and non-empty; `page` and `frontend.entry` exist under `frontend.root` | web frontend `app` |
 | `forms: true` and `src/app.tsx` supply the backend, pages and windows | forms `app` |
 | no `forms`, `frontend`, `windows`, `menus`, `trays`, `timers` | `program`, `module` |
-| unknown fields refused | all |
+| unknown fields refused, except `package.json`'s fields and `compilerOptions` (`PACKAGE_FIELDS`), kept as written; `schema` defaults to 1 | all |
 
 ## Decisions
 

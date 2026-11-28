@@ -16,7 +16,13 @@
 //!   dependencies. The former `lunar.type` in `package.json` is read once, by
 //!   [`migrate`].
 //! - Unknown fields are refused, so a misspelt field fails the build instead of
-//!   being ignored.
+//!   being ignored. The exception is the fields npm's `package.json` defines plus
+//!   `compilerOptions` ([`PACKAGE_FIELDS`]): a project made by `lunar new` keeps its
+//!   package description, its dependencies (jetpack saves them here) and its
+//!   TypeScript options in this one file. They are kept as JSON in
+//!   [`Project::package`] and written back by [`save`]; `type` is not among them,
+//!   since here it is the project's [`Kind`].
+//! - `schema` may be left out; it then means [`SCHEMA`].
 //! - `permissions`, `limits`, `menus`, `trays` and `timers` keep the meaning and
 //!   field names they have in the desktop host configuration (`zebra.json`).
 //!   `menus`, `trays` and `timers` are passed through as JSON here; the desktop
@@ -36,6 +42,24 @@ pub const FILE: &str = "lunar.project.json";
 
 /// The schema version this crate reads and writes.
 pub const SCHEMA: u32 = 1;
+
+/// Top-level fields that belong to the package, not to this schema: npm's
+/// `package.json` fields other than `name`, `version` and `type`, and
+/// `compilerOptions`.
+///
+/// Fix: after jetpack and `lunar new` (main) met this crate, every project
+/// `lunar new` made was refused (`unknown field 'private'`) and so was every
+/// dependency jetpack saved. Decision: these names are accepted and kept as they
+/// are; any other unknown field is still refused. Accepting every unknown field
+/// was dropped: a misspelt `permisions` would pass silently.
+pub const PACKAGE_FIELDS: &[&str] = &[
+    "description", "keywords", "homepage", "bugs", "license", "author", "contributors", "funding", "files",
+    "main", "browser", "bin", "man", "directories", "repository", "scripts", "config",
+    "dependencies", "devDependencies", "peerDependencies", "peerDependenciesMeta", "bundleDependencies",
+    "bundledDependencies", "optionalDependencies", "overrides", "engines", "os", "cpu", "private",
+    "publishConfig", "workspaces", "exports", "imports", "types", "typings", "module", "packageManager",
+    "sideEffects", "compilerOptions",
+];
 
 /// What a project builds into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -175,7 +199,8 @@ impl Default for Limits {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Project {
-    /// The schema version; [`SCHEMA`].
+    /// The schema version; [`SCHEMA`] when left out.
+    #[serde(default = "schema")]
     pub schema: u32,
     /// The project's name; the package name of what it builds.
     pub name: String,
@@ -212,8 +237,19 @@ pub struct Project {
     /// Timers (`app` only), in the desktop host configuration's format.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub timers: Vec<Value>,
+    /// The package fields ([`PACKAGE_FIELDS`]) the file holds, as written.
+    #[serde(skip)]
+    pub package: serde_json::Map<String, Value>,
 }
 
+/// # Returns
+/// [`SCHEMA`], the version of a file that leaves `schema` out.
+fn schema() -> u32 {
+    SCHEMA
+}
+
+/// # Returns
+/// Whether `value` is `false`.
 fn is_false(value: &bool) -> bool {
     !value
 }
@@ -457,7 +493,13 @@ pub fn load(dir: &Path) -> Result<Project, Problems> {
         }
         Err(error) => return Err(one(format!("cannot read: {error}"))),
     };
-    let project: Project = serde_json::from_slice(&text).map_err(|error| one(format!("line {}, column {}: {error}", error.line(), error.column())))?;
+    let mut json: Value = serde_json::from_slice(&text).map_err(|error| one(format!("line {}, column {}: {error}", error.line(), error.column())))?;
+    let package = match json.as_object_mut() {
+        Some(fields) => PACKAGE_FIELDS.iter().filter_map(|key| fields.remove(*key).map(|value| ((*key).to_owned(), value))).collect(),
+        None => serde_json::Map::new(),
+    };
+    let mut project: Project = serde_json::from_value(json).map_err(|error| one(error.to_string()))?;
+    project.package = package;
     let found = validate(dir, &file, &project);
     if found.is_empty() {
         Ok(project)
@@ -521,6 +563,7 @@ pub fn migrate(dir: &Path) -> Result<Project, Problems> {
         menus: Vec::new(),
         trays: Vec::new(),
         timers: Vec::new(),
+        package: serde_json::Map::new(),
     })
 }
 
@@ -537,7 +580,11 @@ pub fn migrate(dir: &Path) -> Result<Project, Problems> {
 /// The file exists already, or cannot be written.
 pub fn save(dir: &Path, project: &Project) -> std::io::Result<PathBuf> {
     let file = dir.join(FILE);
-    let mut text = serde_json::to_string_pretty(project).map_err(std::io::Error::other)?;
+    let mut json = serde_json::to_value(project).map_err(std::io::Error::other)?;
+    if let Some(fields) = json.as_object_mut() {
+        fields.extend(project.package.clone());
+    }
+    let mut text = serde_json::to_string_pretty(&json).map_err(std::io::Error::other)?;
     text.push('\n');
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);

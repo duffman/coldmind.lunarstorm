@@ -715,3 +715,32 @@ fn a_project_file_program_compiles_and_runs() {
     let (status, stdout, stderr) = run(&["run", "--trust", trust.to_str().unwrap(), package.to_str().unwrap()], None);
     assert_eq!((status, stdout.trim()), (0, "twice: 42"), "{stderr}");
 }
+
+/// A project made by `lunar new` is one `lunar.project.json` holding the package
+/// fields, `compilerOptions` and, once jetpack has saved into it, `dependencies`.
+/// `run` and `build` inside it load that same file.
+///
+/// Defect: after main (jetpack, `lunar new`) was merged into the compiler branch,
+/// the schema refused every field `lunar new` and jetpack write, and a file without
+/// `"schema"`, so a new project could not run or build.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
+#[test]
+fn a_project_from_lunar_new_runs_and_builds_with_dependencies() {
+    let dir = scratch("new-run-build");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    let app = dir.join("hello");
+    let (status, _, stderr) = run(&["new", app.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+
+    // What jetpack writes on `lunar add`.
+    let file = app.join("lunar.project.json");
+    let mut project: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    project["dependencies"] = serde_json::json!({ "left-pad": "^1.3.0" });
+    std::fs::write(&file, serde_json::to_vec_pretty(&project).unwrap()).unwrap();
+
+    let (status, stdout, stderr) = run_in(&app, &["run"]);
+    assert_eq!((status, stdout.trim()), (0, "Hello via Lunarstorm!"), "{stderr}");
+    let (status, _, stderr) = run_in(&app, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(app.join("build/hello.jbn").is_file(), "{stderr}");
+}

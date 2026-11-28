@@ -383,6 +383,16 @@ fn scaffold(invocation: &mut Invocation, layout: Layout) -> Result<i32, Failure>
     let mut files: Vec<(&str, Vec<u8>)> = match layout {
         Layout::Package => vec![("package.json", pretty(&package)), ("tsconfig.json", pretty(&json!({ "compilerOptions": compiler_options() })))],
         Layout::Project => {
+            // Fix: `new` wrote npm's `"type": "module"`, and `lunar.project.json`
+            // reads `type` as the project kind, so run and build refused the
+            // project. Decision: the file is a schema-1 `program` whose backend is
+            // `index.ts`; the package fields and `compilerOptions` stay beside it
+            // (`lunarstorm_project_file::PACKAGE_FIELDS`).
+            let fields = package.as_object_mut().expect("an object");
+            fields.remove("type");
+            fields.insert("schema".into(), json!(lunarstorm_project_file::SCHEMA));
+            fields.insert("type".into(), json!("program"));
+            fields.insert("backend".into(), json!({ "entry": "index.ts" }));
             package["compilerOptions"] = compiler_options();
             vec![(PROJECT_FILE, pretty(&package))]
         }
