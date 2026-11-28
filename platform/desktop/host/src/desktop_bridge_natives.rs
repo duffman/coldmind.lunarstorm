@@ -994,7 +994,8 @@ fn call<'s>(scope: &EngineScope<'s>, envelope: &Value<'s>) -> Outcome<()> {
     };
     let coded = |code: &str, message: String| serde_json::json!({ "code": code, "message": message }).to_string();
     let Some(signature) = signature else {
-        return Ok(finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("no function {method}")))));
+        finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("no function {method}"))));
+        return Ok(());
     };
     let required = signature.iter().filter(|arg| !arg.optional && !arg.multiple).count();
     let rest = signature.iter().any(|arg| arg.multiple);
@@ -1002,10 +1003,12 @@ fn call<'s>(scope: &EngineScope<'s>, envelope: &Value<'s>) -> Outcome<()> {
     let fits = count.is_some_and(|count| count >= required && (rest || count <= signature.len()));
     let (Some(args), true) = (args, fits) else {
         let most = if rest { String::from("n") } else { signature.len().to_string() };
-        return Ok(finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("{method} takes {required}..{most} arguments")))));
+        finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("{method} takes {required}..{most} arguments"))));
+        return Ok(());
     };
     if !work.areas.iter().any(|permitted| permitted == area) {
-        return Ok(finish(&work, shell, epoch, done, Err(coded("EPERM", format!("area {area} is not permitted")))));
+        finish(&work, shell, epoch, done, Err(coded("EPERM", format!("area {area} is not permitted"))));
+        return Ok(());
     }
     start_work(&work, shell, epoch, &method, args, done);
     Ok(())

@@ -39,13 +39,17 @@ use std::path::{Path, PathBuf};
 /// The file that makes a directory a project.
 const PROJECT_FILE: &str = "lunar.project.json";
 
+/// Runs the project in a directory with the given program arguments; the
+/// type of [`Projects`]' runners.
+pub type Runner = fn(&Path, &[String]) -> Result<i32, Failure>;
+
 /// How `run` and `debug` run a project; registered by the binary with [`projects`].
 #[derive(Clone, Copy)]
 pub struct Projects {
     /// Runs the project in a directory, with the given program arguments.
-    pub run: fn(&Path, &[String]) -> Result<i32, Failure>,
+    pub run: Runner,
     /// Runs the project in a directory under its host's debugger or development runner.
-    pub debug: fn(&Path, &[String]) -> Result<i32, Failure>,
+    pub debug: Runner,
 }
 
 /// The registered project runners, if any.
@@ -96,7 +100,7 @@ fn project(words: &[String]) -> Option<(PathBuf, Vec<String>)> {
 ///
 /// # Errors
 /// No runner is registered (a binary built without the development package).
-fn hand_over(pick: fn(&Projects) -> fn(&Path, &[String]) -> Result<i32, Failure>, directory: &Path, args: &[String]) -> Result<i32, Failure> {
+fn hand_over(pick: fn(&Projects) -> Runner, directory: &Path, args: &[String]) -> Result<i32, Failure> {
     let runners = PROJECTS.get().ok_or_else(|| Failure::failed(format!("{} is a directory; this lunar was built without project support", directory.display())))?;
     pick(runners)(directory, args)
 }
@@ -207,7 +211,7 @@ impl Package for RuntimePackage {
 fn run(invocation: &mut Invocation) -> Result<i32, Failure> {
     let words = invocation.values.all("script");
     if invocation.values.text("eval").is_none() {
-        if let Some((directory, args)) = project(&words) {
+        if let Some((directory, args)) = project(words) {
             return hand_over(|runners| runners.run, &directory, &args);
         }
     }
@@ -276,7 +280,7 @@ fn debug(invocation: &mut Invocation) -> Result<i32, Failure> {
     use std::sync::Arc;
 
     let words = invocation.values.all("script");
-    if let Some((directory, args)) = project(&words) {
+    if let Some((directory, args)) = project(words) {
         return hand_over(|runners| runners.debug, &directory, &args);
     }
     let (script, args) = words.split_first().ok_or_else(|| Failure::usage("debug needs <file.js> or a project"))?;

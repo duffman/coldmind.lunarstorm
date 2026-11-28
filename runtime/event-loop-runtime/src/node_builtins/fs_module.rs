@@ -71,9 +71,13 @@ enum Api {
     Rm,
 }
 
+/// One operation: its name, the sync flavour's name, the declaration's
+/// parameters, the sync and the promise results, and its summary.
+type Operation = (Api, &'static str, &'static str, &'static [lunarstorm_engine_contract::Param], Ty, Ty, &'static str);
+
 /// Every operation: its name, the sync flavour's name, the declaration's
 /// parameters, the sync and the promise results, and its summary.
-const API: [(Api, &str, &str, &[lunarstorm_engine_contract::Param], Ty, Ty, &str); 10] = [
+const API: [Operation; 10] = [
     (Api::ReadFile, "readFile", "readFileSync", &[PATH, READ_OPTIONS], CONTENTS, Ty::Promise(&CONTENTS), "Reads a file: a Buffer, or text with an encoding."),
     (Api::WriteFile, "writeFile", "writeFileSync", &[PATH, PAYLOAD], Ty::Undefined, DONE, "Creates or truncates a file and writes the data."),
     (Api::AppendFile, "appendFile", "appendFileSync", &[PATH, PAYLOAD], Ty::Undefined, DONE, "Appends the data, creating the file if needed."),

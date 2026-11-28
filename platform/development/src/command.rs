@@ -93,11 +93,14 @@ impl Package for DevelopmentPackage {
     }
 }
 
+/// Runs a project directory with the given program arguments.
+pub type Runner = fn(&Path, &[String]) -> Result<i32, Failure>;
+
 /// What `lunar run <dir>` and `lunar debug <dir>` do with a project.
 ///
 /// # Returns
 /// The runners, for `lunarstorm_host_command_line::lunar_runtime_commands::projects`.
-pub fn projects() -> (fn(&Path, &[String]) -> Result<i32, Failure>, fn(&Path, &[String]) -> Result<i32, Failure>) {
+pub fn projects() -> (Runner, Runner) {
     (run_project, debug_project)
 }
 
