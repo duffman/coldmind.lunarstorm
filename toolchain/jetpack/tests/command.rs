@@ -128,3 +128,26 @@ fn add_list_ci_remove_on_a_lunar_project() {
 
     assert_eq!(lunar(&["remove", "test-pkg", "--dir", dir, "--registry", &url]), 1, "removing a package that is not listed");
 }
+
+/// `add` on a project in the shape `lunar new` writes keeps the fields the
+/// compilers read (`schema`, `type`, `backend`) next to the dependency it saves,
+/// so the project still runs and builds afterwards.
+#[test]
+fn add_keeps_the_project_fields_of_a_lunar_new_project() {
+    let url = registry();
+    let tmp = tempfile::tempdir().unwrap();
+    let project = tmp.path();
+    let dir = project.to_str().unwrap();
+    fs::write(
+        project.join("lunar.project.json"),
+        r#"{"schema":1,"name":"hello","version":"0.1.0","type":"program","backend":{"entry":"index.ts"},"private":true,"main":"index.ts","compilerOptions":{"strict":true}}"#,
+    )
+    .unwrap();
+
+    assert_eq!(lunar(&["add", "test-pkg", "--dir", dir, "--registry", &url]), 0);
+    let saved = project_json(project);
+    assert_eq!(saved["dependencies"]["test-pkg"], "^1.0.0");
+    assert_eq!((saved["schema"].clone(), saved["type"].clone()), (serde_json::json!(1), serde_json::json!("program")));
+    assert_eq!(saved["backend"]["entry"], "index.ts");
+    assert_eq!(saved["compilerOptions"]["strict"], true);
+}
