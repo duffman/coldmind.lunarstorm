@@ -229,3 +229,27 @@ fn build_checks_calls_into_packages_against_their_declarations() {
     assert_eq!(status, 1, "{stderr}");
     assert!(stderr.contains("TS2345"), "{stderr}");
 }
+
+/// The project screen (`lunar --help` in a project) shows the declared packages
+/// and whether they are installed, and offers `lunar install` while any is missing.
+#[test]
+fn the_project_screen_shows_the_dependencies_and_offers_install() {
+    let url = registry();
+    let dir = scratch("lunarstorm-packages-screen");
+    let (status, _, stderr) = lunar(&dir, &["new", "app"]);
+    assert_eq!(status, 0, "{stderr}");
+    let app = dir.join("app");
+    let (_, out, _) = lunar(&app, &["--help"]);
+    assert!(!out.contains(" declared · "), "no row without dependencies: {out}");
+
+    let (status, _, stderr) = lunar(&app, &["add", "greet", "shout", "--registry", &url]);
+    assert_eq!(status, 0, "{stderr}");
+    let (_, out, _) = lunar(&app, &["--help"]);
+    assert!(out.contains("2 declared · installed · lunar-lock.json"), "{out}");
+    assert!(!out.contains("lunar install"), "{out}");
+
+    std::fs::remove_dir_all(app.join("node_modules")).expect("remove node_modules");
+    let (_, out, _) = lunar(&app, &["--help"]);
+    assert!(out.contains("2 declared · 2 missing (greet, shout) · lunar-lock.json"), "{out}");
+    assert!(out.contains("lunar install") && out.contains("install greet, shout"), "{out}");
+}

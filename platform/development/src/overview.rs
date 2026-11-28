@@ -85,6 +85,14 @@ fn facts(root: &Path, project: &Project, key: Option<&str>) -> Vec<(String, Stri
         Err(_) => "never built".to_owned(),
     };
     rows.push(("last build".to_owned(), built));
+    // Decision: the row exists only when packages are declared; the lockfile is
+    // named as jetpack reads it (lunar-lock.json, else the earlier name).
+    let (declared, missing) = crate::command::dependencies(root, project);
+    if !declared.is_empty() {
+        let installed = if missing.is_empty() { "installed".to_owned() } else { format!("{} missing ({})", missing.len(), missing.join(", ")) };
+        let lock = ["lunar-lock.json", "rustnpm-lock.json"].into_iter().find(|name| root.join(name).is_file()).unwrap_or("no lockfile");
+        rows.push(("dependencies".to_owned(), format!("{} declared · {installed} · {lock}", declared.len())));
+    }
     let development = if root.join(".lunar").join("dev.der").is_file() { ".lunar/dev.der" } else { "made on first build" };
     rows.push(("development key".to_owned(), development.to_owned()));
     rows.push(("developer key".to_owned(), key.unwrap_or("none").to_owned()));
@@ -117,12 +125,20 @@ fn actions(root: &Path, project: &Project, key: Option<&str>) -> Vec<(String, St
         (Some(key), Kind::App) => format!("sign with {key}, pack into build/publish/"),
         (Some(key), _) => format!("sign build/{}.jbn with {key}", project.name),
     };
-    vec![
+    let mut rows = Vec::new();
+    // `run`, `debug`, `build` and `publish` stop while a declared package is
+    // missing, so installing comes first.
+    let missing = crate::command::dependencies(root, project).1;
+    if !missing.is_empty() {
+        rows.push(("lunar install".to_owned(), format!("install {}", missing.join(", "))));
+    }
+    rows.extend([
         ("lunar run".to_owned(), run),
         ("lunar debug".to_owned(), debug),
         ("lunar build".to_owned(), format!("build/{}.jbn ({signer})", project.name)),
         ("lunar publish".to_owned(), publish),
-    ]
+    ]);
+    rows
 }
 
 /// Where `publish` would take its developer key from, in its own order.

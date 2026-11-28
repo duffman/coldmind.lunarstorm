@@ -160,18 +160,34 @@ fn load(root: &Path) -> Result<Project, Failure> {
 /// # Errors
 /// One or more declared `dependencies` are not installed.
 fn installed(root: &Path, project: &Project) -> Result<(), Failure> {
-    let Some(dependencies) = project.package.get("dependencies").and_then(|value| value.as_object()) else {
-        return Ok(());
-    };
-    let missing: Vec<&str> = dependencies
-        .keys()
-        .filter(|name| !root.ancestors().any(|dir| dir.join("node_modules").join(name.as_str()).exists()))
-        .map(String::as_str)
-        .collect();
+    let missing = missing(root, project);
     if missing.is_empty() {
         return Ok(());
     }
     Err(Failure::failed(format!("not installed: {}; run `lunar install`", missing.join(", "))))
+}
+
+/// # Arguments
+/// * `root` - the project directory.
+/// * `project` - its project file.
+///
+/// # Returns
+/// The declared `dependencies`, and those of them that are not installed (see
+/// [`installed`] for what counts as installed), in declaration order.
+pub(crate) fn dependencies(root: &Path, project: &Project) -> (Vec<String>, Vec<String>) {
+    let declared: Vec<String> = project.package.get("dependencies").and_then(|value| value.as_object()).map(|map| map.keys().cloned().collect()).unwrap_or_default();
+    let missing = declared.iter().filter(|name| !root.ancestors().any(|dir| dir.join("node_modules").join(name.as_str()).exists())).cloned().collect();
+    (declared, missing)
+}
+
+/// # Arguments
+/// * `root` - the project directory.
+/// * `project` - its project file.
+///
+/// # Returns
+/// The declared packages that are not installed.
+fn missing(root: &Path, project: &Project) -> Vec<String> {
+    dependencies(root, project).1
 }
 
 /// Builds and reports a project.
