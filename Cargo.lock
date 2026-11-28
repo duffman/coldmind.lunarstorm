@@ -1100,6 +1100,7 @@ dependencies = [
  "devtools_core",
  "devtools_server",
  "lunarstorm-cli-contract",
+ "lunarstorm-project-file",
  "tokio",
 ]
 

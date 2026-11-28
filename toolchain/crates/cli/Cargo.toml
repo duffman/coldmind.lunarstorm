@@ -18,6 +18,7 @@ path = "src/lib.rs"
 [dependencies]
 anyhow.workspace = true
 lunarstorm-cli-contract = { path = "../../../crates/cli-contract" }
+lunarstorm-project-file = { path = "../../../platform/development/crates/project-file" }
 devtools_core.workspace = true
 devtools_server.workspace = true
 devtools_bundler.workspace = true

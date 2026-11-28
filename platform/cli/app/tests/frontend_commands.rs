@@ -47,8 +47,11 @@ fn help_describes_each_command_and_exits_successfully() {
         assert_success(&output);
         assert!(output.stderr.is_empty(), "{}", output.stderr);
         assert!(output.stdout.contains("USAGE"), "{}", output.stdout);
+        // The overview does not list the frontend tools (a project with a
+        // `frontend` lists them on its own screen); each still has its help below.
         for name in ["serve", "bundle", "preview", "transpile"] {
-            assert!(output.stdout.contains(name), "{}", output.stdout);
+            let listed = output.stdout.lines().any(|line| line.trim_start().starts_with(&format!("{name} ")));
+            assert!(!listed, "{}", output.stdout);
         }
     }
     for (name, option) in [

@@ -243,6 +243,37 @@ fn top_help_in_a_project_shows_the_project_and_hides_the_frontend_tools() {
     assert!(out.contains("developer.json") && !out.contains("needs a developer key"), "{out}");
 }
 
+/// Inside a project with a `frontend`, the frontend tools show on its screen with
+/// the options its `lunar.project.json` sets, and take those options when run
+/// there without arguments; a project without one does not list them.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project", feature = "frontend"))]
+#[test]
+fn a_project_frontend_lists_its_tools_and_they_take_its_options() {
+    let dir = scratch("project-frontend");
+    let web = dir.join("web");
+    std::fs::create_dir_all(web.join("frontend/src")).unwrap();
+    let file = r#"{"schema":1,"name":"web","type":"app","frontend":{"root":"frontend","entry":"index.html","port":5199,"out":"dist-web"},"windows":[{"name":"Main"}]}"#;
+    std::fs::write(web.join("lunar.project.json"), file).unwrap();
+    std::fs::write(web.join("frontend/index.html"), "<!doctype html><html><body><script type=\"module\" src=\"./src/main.ts\"></script></body></html>").unwrap();
+    std::fs::write(web.join("frontend/src/main.ts"), "document.body.append('hi');\n").unwrap();
+    let inside = web.join("frontend/src");
+    let (status, out, stderr) = run_in(&inside, &["--help"]);
+    assert_eq!(status, 0, "{stderr}");
+    let frontend = out.find("\n  FRONTEND\n").unwrap_or_else(|| panic!("no FRONTEND section in {out}"));
+    assert!(frontend < out.find("RUNTIME").unwrap(), "{out}");
+    for part in ["lunar serve", "frontend/ on port 5199", "lunar bundle", "dist-web/", "lunar preview"] {
+        assert!(out[frontend..].contains(part), "missing {part:?} in {out}");
+    }
+    let (status, _, stderr) = run_in(&inside, &["bundle"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(web.join("dist-web/index.html").is_file(), "bundle took root and out from the project: {stderr}");
+
+    let (status, _, stderr) = run(&["create", "desktop", dir.join("forms").to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    let (_, out, _) = run_in(&dir.join("forms"), &["--help"]);
+    assert!(out.contains("THIS PROJECT") && !out.contains("FRONTEND"), "{out}");
+}
+
 #[cfg(all(feature = "runtime", feature = "build"))]
 #[test]
 fn usage_errors_name_the_path_the_user_typed() {

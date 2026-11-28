@@ -118,12 +118,13 @@ impl Package for FrontendPackage {
 /// server cannot start.
 fn serve(invocation: &mut Invocation) -> Result<i32, Failure> {
     let values = &invocation.values;
-    let mut config = Config::new(root(invocation));
-    if let Some(port) = port(invocation)? {
+    let project = project(invocation)?;
+    let mut config = Config::new(root(invocation, project.as_ref()));
+    if let Some(port) = port(invocation)?.or_else(|| project.as_ref().and_then(|(_, frontend)| frontend.port)) {
         config.set_port(port);
     }
-    if let Some(host) = values.text("host") {
-        config.set_host(host.to_owned());
+    if let Some(host) = values.text("host").map(str::to_owned).or_else(|| project.as_ref().and_then(|(_, frontend)| frontend.host.clone())) {
+        config.set_host(host);
     }
     for pair in values.all("define") {
         let (key, expression) = pair.split_once('=').ok_or_else(|| Failure::usage("--define needs KEY=VALUE"))?;
@@ -148,7 +149,8 @@ fn serve(invocation: &mut Invocation) -> Result<i32, Failure> {
 /// A failure with the bundler's diagnostics.
 fn bundle(invocation: &mut Invocation) -> Result<i32, Failure> {
     let minify = invocation.values.flag("no-minify").then_some(false);
-    let options = BuildOptions { root: root(invocation), out: invocation.values.path("out"), minify, production: true };
+    let project = project(invocation)?;
+    let options = BuildOptions { root: root(invocation, project.as_ref()), out: out(invocation, project.as_ref()), minify, production: true };
     finish(Task::Bundle(options))
 }
 
@@ -164,7 +166,8 @@ fn bundle(invocation: &mut Invocation) -> Result<i32, Failure> {
 /// A usage error for a port out of range; a failure when the bundle cannot be served.
 fn preview(invocation: &mut Invocation) -> Result<i32, Failure> {
     let port = port(invocation)?.unwrap_or(4173);
-    finish(Task::Preview { root: root(invocation), out: invocation.values.path("out"), port })
+    let project = project(invocation)?;
+    finish(Task::Preview { root: root(invocation, project.as_ref()), out: out(invocation, project.as_ref()), port })
 }
 
 /// The `transpile` handler.
@@ -190,15 +193,60 @@ fn transpile_command(invocation: &mut Invocation) -> Result<i32, Failure> {
     finish(Task::Transpile(options))
 }
 
-/// The app root argument.
+/// The project whose `frontend` the command works on.
+///
+/// Decision: without a `<root>`, the enclosing `lunar.project.json` (found
+/// upward like `tsc` finds `tsconfig.json`) supplies the frontend and the options
+/// it sets; options on the command line win over it. A given `<root>` is a plain
+/// web app and reads no project file.
 ///
 /// # Arguments
 /// * `invocation` - the invocation.
 ///
 /// # Returns
-/// `root`, or the current directory.
-fn root(invocation: &Invocation) -> PathBuf {
-    invocation.values.path("root").unwrap_or_else(|| PathBuf::from("."))
+/// The project directory and its frontend, or `None` (a `<root>` was given, no
+/// project encloses the current directory, or it has no frontend).
+///
+/// # Errors
+/// The enclosing project file does not load.
+fn project(invocation: &Invocation) -> Result<Option<(PathBuf, lunarstorm_project_file::Frontend)>, Failure> {
+    if invocation.values.path("root").is_some() {
+        return Ok(None);
+    }
+    let Some(dir) = std::env::current_dir().ok().and_then(|here| lunarstorm_project_file::find(&here)) else {
+        return Ok(None);
+    };
+    let project = lunarstorm_project_file::load(&dir).map_err(|problems| Failure::failed(problems.to_string()))?;
+    Ok(project.frontend.map(|frontend| (dir, frontend)))
+}
+
+/// The app root.
+///
+/// # Arguments
+/// * `invocation` - the invocation.
+/// * `project` - the enclosing project's frontend, if any ([`project`]).
+///
+/// # Returns
+/// `root`, else the project's `frontend.root`, else the current directory.
+fn root(invocation: &Invocation, project: Option<&(PathBuf, lunarstorm_project_file::Frontend)>) -> PathBuf {
+    match (invocation.values.path("root"), project) {
+        (Some(root), _) => root,
+        (None, Some((dir, frontend))) => dir.join(&frontend.root),
+        (None, None) => PathBuf::from("."),
+    }
+}
+
+/// The bundle directory.
+///
+/// # Arguments
+/// * `invocation` - the invocation.
+/// * `project` - the enclosing project's frontend, if any ([`project`]).
+///
+/// # Returns
+/// `--out`, else the project's `frontend.out` (relative to the project), else
+/// `None` (the bundler's own default).
+fn out(invocation: &Invocation, project: Option<&(PathBuf, lunarstorm_project_file::Frontend)>) -> Option<PathBuf> {
+    invocation.values.path("out").or_else(|| project.and_then(|(dir, frontend)| frontend.out.as_ref().map(|out| dir.join(out))))
 }
 
 /// The `--port` argument, checked against the port range.

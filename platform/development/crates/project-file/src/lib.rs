@@ -94,6 +94,17 @@ pub struct Frontend {
     /// Its HTML entry, relative to `root`.
     #[serde(default = "default_page")]
     pub entry: String,
+    /// The port `lunar serve` listens on inside the project (0: any free);
+    /// a `--port` on the command line wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<u16>,
+    /// The address `lunar serve` binds inside the project; `--host` wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
+    /// Where `lunar bundle` writes and `lunar preview` serves from, relative to
+    /// the project directory; `--out` wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out: Option<String>,
 }
 
 /// One window of an `app`.

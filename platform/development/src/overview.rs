@@ -34,7 +34,35 @@ pub fn sections() -> Vec<Section> {
         }
     };
     let key = developer_key(&root);
-    vec![("THIS PROJECT".to_owned(), facts(&root, &project, key.as_deref())), ("ACTIONS".to_owned(), actions(&root, &project, key.as_deref()))]
+    let mut sections =
+        vec![("THIS PROJECT".to_owned(), facts(&root, &project, key.as_deref())), ("ACTIONS".to_owned(), actions(&root, &project, key.as_deref()))];
+    if let Some(frontend) = &project.frontend {
+        sections.push(("FRONTEND".to_owned(), frontend_tools(frontend)));
+    }
+    sections
+}
+
+/// The frontend tools, with the options the project file gives them.
+///
+/// Decision: the tools are listed only here, for a project that has a
+/// `frontend`; the overview outside a project does not list them.
+///
+/// # Arguments
+/// * `frontend` - the project's `frontend`.
+///
+/// # Returns
+/// `(command, what it does here)` rows.
+fn frontend_tools(frontend: &lunarstorm_project_file::Frontend) -> Vec<(String, String)> {
+    let root = frontend.root.trim_end_matches('/');
+    // 5173 is `devtools_server::Config`'s default port.
+    let port = format!("port {}", frontend.port.unwrap_or(5173));
+    let host = frontend.host.as_ref().map(|host| format!(" ({host})")).unwrap_or_default();
+    let out = frontend.out.as_ref().map_or_else(|| format!("{root}/dist/"), |out| format!("{}/", out.trim_end_matches('/')));
+    vec![
+        ("lunar serve".to_owned(), format!("{root}/ on {port}{host}, hot updates")),
+        ("lunar bundle".to_owned(), format!("{root}/{} → {out}", frontend.entry)),
+        ("lunar preview".to_owned(), format!("serve {out} on port 4173")),
+    ]
 }
 
 /// The project's facts: identity, last build, keys, last publish, git.
