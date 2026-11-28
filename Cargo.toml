@@ -55,6 +55,7 @@
 # Decision: each product (cli, desktop) owns its host beside its binaries, so the
 # runtime/ tree holds only what every host shares.
 #   toolchain/   the build toolchain (devtools crates and the vendored oj_* compiler)
+#   uisystem/compiler   the UI compiler, starting with the unified form source split
 #
 # Decision: one workspace at the repo root instead of the former `runtime/` and
 # `toolchain/` workspaces, so one lock file and one `cargo build` cover everything.
@@ -118,6 +119,7 @@ members = [
     "toolchain/crates/build-server",
     "toolchain/crates/model",
     "toolchain/crates/pipeline",
+    "uisystem/compiler",
     "toolchain/crates/core",
     "toolchain/crates/server",
     "toolchain/crates/transform",
