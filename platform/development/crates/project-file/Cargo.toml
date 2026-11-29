@@ -1,0 +1,18 @@
+# `lunar.project.json`: the one description of a Lunarstorm project, read by every
+# host's compiler.
+#
+# Decision: its own crate with no host dependency, so the CLI and desktop
+# compilers, `lunar project` and the hosts all read the same schema.
+[package]
+name = "lunarstorm-project-file"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lunarstorm project file: the lunar.project.json schema, loading, validation and migration from package.json"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

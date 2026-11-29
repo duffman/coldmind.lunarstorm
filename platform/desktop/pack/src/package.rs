@@ -7,7 +7,7 @@
 //! | Windows | `<name>.exe` with the archive as an overlay                    | `signtool`, if set |
 //! | Linux   | `<name>/<name>` + `<name>.zebra` + `<name>.desktop`             | none               |
 
-use lunarstorm_platform::assets::{append_overlay, write_archive};
+use lunarstorm_platform::assets::append_overlay;
 use lunarstorm_platform::manifest::HostConfig;
 use lunarstorm_platform::pipeline::BuildOutput;
 use std::path::{Path, PathBuf};
@@ -64,6 +64,7 @@ pub fn exe_name(name: &str) -> String {
 ///
 /// # Arguments
 /// * `build` - pipeline output.
+/// * `attachment` - the verified signed app attachment or legacy archive.
 /// * `runtime` - path of the prebuilt `lunarstorm-release` executable for `target`.
 /// * `out` - output directory.
 /// * `target` - packaging target.
@@ -75,9 +76,8 @@ pub fn exe_name(name: &str) -> String {
 ///
 /// # Errors
 /// I/O failure, or the signing tool failed.
-pub fn package(build: &BuildOutput, runtime: &Path, out: &Path, target: Target, sign: Option<&str>) -> Result<PathBuf, String> {
+pub fn package(build: &BuildOutput, attachment: &[u8], runtime: &Path, out: &Path, target: Target, sign: Option<&str>) -> Result<PathBuf, String> {
     let io = |what: &Path, e: std::io::Error| format!("{}: {e}", what.display());
-    let archive = write_archive(build);
     let app = &build.config.application;
     let exe = exe_name(&app.name);
     std::fs::create_dir_all(out).map_err(|e| io(out, e))?;
@@ -91,7 +91,7 @@ pub fn package(build: &BuildOutput, runtime: &Path, out: &Path, target: Target, 
             std::fs::create_dir_all(&macos).map_err(|e| io(&macos, e))?;
             std::fs::create_dir_all(&resources).map_err(|e| io(&resources, e))?;
             std::fs::copy(runtime, macos.join(&exe)).map_err(|e| io(runtime, e))?;
-            std::fs::write(resources.join("app.zebra"), &archive).map_err(|e| io(&resources, e))?;
+            std::fs::write(resources.join("app.zebra"), attachment).map_err(|e| io(&resources, e))?;
             let icon = app.icon.as_deref().and_then(|p| build.files.get(p.trim_start_matches('/'))).and_then(|png| icns(png));
             if let Some(icns) = &icon {
                 std::fs::write(resources.join("icon.icns"), icns).map_err(|e| io(&resources, e))?;
@@ -107,7 +107,7 @@ pub fn package(build: &BuildOutput, runtime: &Path, out: &Path, target: Target, 
             let bytes = std::fs::read(runtime).map_err(|e| io(runtime, e))?;
             let path = out.join(format!("{exe}.exe"));
             // The overlay goes on before signing: signtool appends the certificate after it.
-            std::fs::write(&path, append_overlay(&bytes, &archive)).map_err(|e| io(&path, e))?;
+            std::fs::write(&path, append_overlay(&bytes, attachment)).map_err(|e| io(&path, e))?;
             if let Some(identity) = sign {
                 run(Command::new("signtool").args(["sign", "/fd", "SHA256", "/n", identity]).arg(&path))?;
             }
@@ -118,7 +118,7 @@ pub fn package(build: &BuildOutput, runtime: &Path, out: &Path, target: Target, 
             std::fs::create_dir_all(&dir).map_err(|e| io(&dir, e))?;
             let bin = dir.join(&exe);
             std::fs::copy(runtime, &bin).map_err(|e| io(runtime, e))?;
-            std::fs::write(bin.with_extension("zebra"), &archive).map_err(|e| io(&dir, e))?;
+            std::fs::write(bin.with_extension("zebra"), attachment).map_err(|e| io(&dir, e))?;
             let desktop = format!(
                 "[Desktop Entry]\nType=Application\nName={}\nExec={exe} %U\nTerminal=false\n{}",
                 app.name,
@@ -258,7 +258,7 @@ pub fn icns(png: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lunarstorm_platform::assets::{attached_path, read_archive, split_overlay};
+    use lunarstorm_platform::assets::{attached_path, read_archive, split_overlay, write_archive};
     use lunarstorm_platform::pipeline::{OutputDirPipeline, Pipeline};
 
     /// The example app in `platform/desktop/examples/app`, built through the real pipeline.
@@ -292,13 +292,14 @@ mod tests {
         let dir = scratch("wl");
         let runtime = dir.join("lunarstorm-release");
         std::fs::write(&runtime, b"MZ prebuilt runtime").unwrap();
+        let attachment = write_archive(&build).unwrap();
 
-        let exe = package(&build, &runtime, &dir.join("win"), Target::Windows, None).unwrap();
+        let exe = package(&build, &attachment, &runtime, &dir.join("win"), Target::Windows, None).unwrap();
         let bytes = std::fs::read(&exe).unwrap();
         assert!(bytes.starts_with(b"MZ prebuilt runtime"));
         assert_eq!(read_archive(split_overlay(&bytes).unwrap()).unwrap().config, build.config);
 
-        let linux = package(&build, &runtime, &dir.join("linux"), Target::Linux, None).unwrap();
+        let linux = package(&build, &attachment, &runtime, &dir.join("linux"), Target::Linux, None).unwrap();
         let bin = linux.join("project-register");
         assert_eq!(read_archive(&std::fs::read(attached_path(&bin)).unwrap()).unwrap().config, build.config);
         std::fs::remove_dir_all(&dir).unwrap();

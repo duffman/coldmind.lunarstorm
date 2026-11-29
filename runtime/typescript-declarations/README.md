@@ -22,7 +22,9 @@ here, so the two cannot drift.
 | `INTERNAL` | `lunarstorm:internal`, rendered as `Ops` + `ops` |
 
 Collecting the declarations is `type_files()` in `platform/cli/host/src/lunar_runtime_commands.rs`,
-behind the command `lunarstorm types [--out <dir>]` (`doc/cli.md`).
+behind the command `lunar types [--out <dir>]` (`doc/cli.md`). The same files are written into
+every project's `.lunar/types` on `lunar build` (`lunarstorm_compiler::write_types`), where the
+project's type check reads them.
 
 | file | holds | import as |
 |---|---|---|
@@ -30,21 +32,23 @@ behind the command `lunarstorm types [--out <dir>]` (`doc/cli.md`).
 | `dist/cli.d.ts` | the CLI host's additions; references index and `extensions/hostapi.d.ts` | `lunartypes/cli` |
 | `dist/desktop.d.ts` | the desktop host's additions; references index | `lunartypes/desktop` |
 | `dist/extensions/hostapi.d.ts` | HostApi as the CLI host installs it (area `ui`) | via `lunartypes/cli` |
-| `dist/globals.d.ts` | `declare global { … }`; only written once a global is declared | via `lunartypes` |
+| `dist/globals.d.ts` | `declare global { … }`: the runtime's globals (`console`, timers, `Buffer`, `process`, …), from `builtin_declarations()` items on `globalThis` | via `lunartypes` |
 
-Today every declared native sits on `ops` (`lunarstorm:internal`); the `node:*`
-modules join as they are ported to Rust, with no change here.
+`index.d.ts` declares the `node:*` modules the runtime implements natively
+(`lunarstorm_event_loop_runtime::builtin_declarations()`): today `node:path`, `node:events`,
+`node:timers`, `node:buffer`, `node:process`, `node:fs`, `node:fs/promises`, `node:net` and
+`node:http`. A module ported to Rust joins with no change here.
 
 ## Regenerate and check
 
 ```sh
 cargo run --bin lunar -- types               # at the repo root; writes runtime/typescript-declarations/dist
-cargo test -p lunarstorm-typescript-declarations               # emitter unit test + tests/generated.rs (dist is current)
+cargo test -p lunarstorm-typescript-declarations               # emitter unit test + tests/generated.rs (dist is current, check/ passes tsc)
 pnpm --filter lunartypes typecheck           # tsc over dist/ and check/*.ts
 ```
 
 `tests/generated.rs` regenerates the files in memory and fails, naming
-`lunarstorm types`, when any differs from `dist/` or `dist/` holds a file no longer
+`lunar types`, when any differs from `dist/` or `dist/` holds a file no longer
 generated. `check/sample.ts` uses the declarations; `check/negative.ts` holds one
 `@ts-expect-error` per call the types must reject.
 
@@ -65,6 +69,12 @@ generated. `check/sample.ts` uses the declarations; `check/negative.ts` holds on
   a parameter or field, unless a required parameter follows: then `T | undefined`,
   because TypeScript forbids `?` there. Class accessors are plain properties: a
   declaration does not say whether one is read-only.
+- **Classes from another module are imported.** A `declare module` block that names a class
+  declared by another module gets `import { X } from "<spec>"` (`imported()`, `mentions()` in
+  `src/dts_emitter.rs`); a class extending its namesake from another module (`node:fs`'s
+  `EventEmitter`) imports it as `<Name>Base`. Without this `tsc` reported TS2304/TS2506.
+- **No DOM in the check.** `tsconfig.json` sets `lib: ["ESNext"]`: with the default libs the DOM's
+  `console` and `setTimeout` satisfied `check/sample.ts` even when `globals.d.ts` was wrong.
 - **Deterministic text.** Declaration order, LF, 2-space indent, JSDoc from `about`.
 - **The typecheck reads the `.d.ts` itself.** `tsconfig.json` sets
   `skipLibCheck: false` (the shared base skips declaration files) and `types: []`.

@@ -554,11 +554,23 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     /// A message when the Runtime is not started, the engine cannot write
     /// bytecode, or a module cannot be read, resolved or compiled.
     pub fn package(&mut self, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+        self.package_entry(entry, None, name, version, release)
+    }
+
+    /// Packages generated ES module source under the name of its existing source
+    /// entry, which must be readable under the host's policy.
+    pub fn package_source(&mut self, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+        self.package_entry(entry, Some(source), name, version, release)
+    }
+
+    fn package_entry(&mut self, entry: &Path, source: Option<Vec<u8>>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
         if !V::capabilities().bytecode_cache {
             return Err(format!("{} cannot write bytecode", V::descriptor().adapter));
         }
         let (entry_name, code) = self.read(entry)?;
-        let code = self.sources.entry(&entry_name, code, true, &loader::builtin).map_err(|e| e.to_string())?;
+        let file = source.is_none();
+        let code = source.unwrap_or(code);
+        let code = self.sources.entry(&entry_name, code, file, &loader::builtin).map_err(|e| e.to_string())?;
         let hosted = self.hosted.clone();
         let native = |specifier: &str| loader::native(hosted.iter().copied(), specifier);
         let mut graph = Vec::new();

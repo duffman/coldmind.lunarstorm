@@ -22,6 +22,12 @@
 //!   `ends_options`).
 //! - A `.jbn` script runs only when a trust file (`--trust`, or `LUNARSTORM_TRUST`)
 //!   names its signer; there is no unsigned or untrusted mode.
+//! - `run` and `debug` also take a project: a directory, or nothing when the
+//!   current directory holds `lunar.project.json`. A project is handed to the
+//!   [`Projects`] the binary registers with [`projects`] (the development
+//!   package, which knows each host's runner); this crate cannot depend on it,
+//!   since the development compilers depend on this host. A file argument keeps
+//!   its meaning, so `lunar app.js` and `lunar debug app.js` are unchanged.
 
 use crate::command_line_host_services::{self, CliHost};
 use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, Section, ValueType};
@@ -29,6 +35,75 @@ use lunarstorm_event_loop_runtime::vm::Vm;
 use lunarstorm_event_loop_runtime::{Runtime, Source};
 use lunarstorm_engine_quickjs_adapter::QuickJs;
 use std::path::{Path, PathBuf};
+
+/// The file that makes a directory a project.
+const PROJECT_FILE: &str = "lunar.project.json";
+
+/// Runs the project in a directory with the given program arguments; the
+/// type of [`Projects`]' runners.
+pub type Runner = fn(&Path, &[String]) -> Result<i32, Failure>;
+
+/// How `run` and `debug` run a project; registered by the binary with [`projects`].
+#[derive(Clone, Copy)]
+pub struct Projects {
+    /// Runs the project in a directory, with the given program arguments.
+    pub run: Runner,
+    /// Runs the project in a directory under its host's debugger or development runner.
+    pub debug: Runner,
+}
+
+/// The registered project runners, if any.
+static PROJECTS: std::sync::OnceLock<Projects> = std::sync::OnceLock::new();
+
+/// Lets `run` and `debug` take a project directory.
+///
+/// # Arguments
+/// * `runners` - what runs a project; the first registration wins.
+pub fn projects(runners: Projects) {
+    let _ = PROJECTS.set(runners);
+}
+
+/// Picks the project `run` or `debug` was given, if any.
+///
+/// # Arguments
+/// * `words` - the `script` words: the target, then its arguments.
+///
+/// # Returns
+/// The project directory and its arguments when the first word is a directory,
+/// or when there is no word and the current directory or a parent is a project;
+/// `None` when the target is a script.
+///
+/// Fix: with no word, only the current directory was checked, so `lunar run` in
+/// `src/` of a project failed with "run needs <file.js>". Decision: search up
+/// like `tsc` finds `tsconfig.json` (the same rule as
+/// `lunarstorm_project_file::find`, written out here because the runtime host
+/// does not depend on the development crates).
+fn project(words: &[String]) -> Option<(PathBuf, Vec<String>)> {
+    match words.split_first() {
+        Some((first, rest)) if Path::new(first).is_dir() => Some((PathBuf::from(first), rest.to_vec())),
+        None => {
+            let here = std::env::current_dir().ok()?;
+            here.ancestors().find(|dir| dir.join(PROJECT_FILE).is_file()).map(|dir| (dir.to_path_buf(), Vec::new()))
+        }
+        _ => None,
+    }
+}
+
+/// Hands a project to the registered runner.
+///
+/// # Arguments
+/// * `pick` - which runner.
+/// * `directory`, `args` - the project and its arguments.
+///
+/// # Returns
+/// The runner's status.
+///
+/// # Errors
+/// No runner is registered (a binary built without the development package).
+fn hand_over(pick: fn(&Projects) -> Runner, directory: &Path, args: &[String]) -> Result<i32, Failure> {
+    let runners = PROJECTS.get().ok_or_else(|| Failure::failed(format!("{} is a directory; this lunar was built without project support", directory.display())))?;
+    pick(runners)(directory, args)
+}
 
 /// The name scripts see as `process.argv[0]`.
 const ARGV0: &str = "lunar";
@@ -72,30 +147,32 @@ impl Package for RuntimePackage {
     /// # Returns
     /// The `run`, `debug`, `jbn` and `types` commands.
     fn commands(&self) -> Vec<Command> {
-        vec![Command::new("run", "run a script, or code given with -e, on the Lunarstorm runtime")
+        vec![Command::new("run", "run a script or project")
             .default_command()
             .options_first()
-            .arg(Arg::option("eval").short('e').placeholder("<code>").about("evaluate code as an ES module").ends_options())
-            .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNARSTORM_TRUST").about("signers a .jbn package may come from"))
-            .arg(Arg::rest("script").placeholder("<file.js> [args...]").about("the script, then its own arguments (process.argv)"))
+            .arg(Arg::option("eval").short('e').placeholder("<code>").about("run this code").ends_options())
+            .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNARSTORM_TRUST").about("trusted signers of a .jbn"))
+            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("script or project, then its arguments"))
             .example("lunar server.js --port 8080")
+            .example("lunar run              (the project in the current directory)")
             .example("lunar run -e 'console.log(process.version)'")
             .example("lunar run --trust trust.json app.jbn")
             .run(run),
-        Command::new("debug", "run a script under the debugger: Debug Adapter Protocol on stdin/stdout")
+        Command::new("debug", "debug a script or project")
             .options_first()
-            .arg(Arg::rest("script").placeholder("<file.js> [args...]").about("the script, then its own arguments (process.argv)"))
+            .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("script or project, then its arguments"))
+            .example("lunar debug              (the project in the current directory)")
             .example("lunar debug server.js --port 8080")
             .run(debug),
-        Command::new("jbn", "signed .jbn packages: compiled modules, run with `run --trust`")
+        Command::new("jbn", "signed .jbn packages")
             .child(
-                Command::new("key", "write a new Ed25519 signing key and print its trust file")
+                Command::new("key", "make a signing key")
                     .arg(Arg::positional("file").placeholder("<key.der>").required().about("where to write the key (PKCS#8 DER); never overwritten"))
                     .example("lunar jbn key signing.der > trust.json")
                     .run(key),
             )
             .child(
-                Command::new("build", "compile an entry and every module it imports into a signed package")
+                Command::new("build", "compile an entry into a .jbn")
                     .arg(Arg::positional("entry").placeholder("<entry>").required().about("the entry file (.js, .ts, .mjs, .cjs)"))
                     .arg(Arg::option("output").short('o').placeholder("<file.jbn>").required().about("where to write the package"))
                     .arg(Arg::option("key").placeholder("<key.der>").required().about("signing key from `jbn key`"))
@@ -105,8 +182,8 @@ impl Package for RuntimePackage {
                     .example("lunar jbn build src/main.ts -o app.jbn --key signing.der")
                     .run(build),
             ),
-        Command::new("types", "write the TypeScript declarations of every host (the lunartypes package)")
-            .arg(Arg::option("out").placeholder("<dir>").value(ValueType::Path).default(TYPES_OUT).about("the directory to write into; created when missing"))
+        Command::new("types", "write the hosts' TypeScript declarations")
+            .arg(Arg::option("out").placeholder("<dir>").value(ValueType::Path).default(TYPES_OUT).about("output directory"))
             .example("lunar types")
             .example("lunar types --out node_modules/lunartypes/dist")
             .run(types)]
@@ -133,6 +210,11 @@ impl Package for RuntimePackage {
 /// A usage error when neither a script nor `-e` was given.
 fn run(invocation: &mut Invocation) -> Result<i32, Failure> {
     let words = invocation.values.all("script");
+    if invocation.values.text("eval").is_none() {
+        if let Some((directory, args)) = project(words) {
+            return hand_over(|runners| runners.run, &directory, &args);
+        }
+    }
     let (source, name, args) = match invocation.values.text("eval") {
         Some(code) => (Source::Text { name: String::from("[eval]"), code: code.to_owned() }, String::from("[eval]"), words),
         None => match words.split_first() {
@@ -198,7 +280,10 @@ fn debug(invocation: &mut Invocation) -> Result<i32, Failure> {
     use std::sync::Arc;
 
     let words = invocation.values.all("script");
-    let (script, args) = words.split_first().ok_or_else(|| Failure::usage("debug needs <file.js>"))?;
+    if let Some((directory, args)) = project(words) {
+        return hand_over(|runners| runners.debug, &directory, &args);
+    }
+    let (script, args) = words.split_first().ok_or_else(|| Failure::usage("debug needs <file.js> or a project"))?;
     let mut argv = vec![String::from(ARGV0), script.clone()];
     argv.extend(args.iter().cloned());
     let path = PathBuf::from(script);
@@ -373,8 +458,22 @@ pub fn type_files() -> Result<Vec<(PathBuf, String)>, String> {
     let cli = runtime.declarations()?;
     let desktop = lunarstorm_host_desktop_backend::declarations()?;
     let core = lunarstorm_typescript_declarations::common(&cli, &desktop);
+    // Fix: the globals the runtime installs on every host (`console`, timers,
+    // codecs, `process`) were declared by the builtins but never emitted, so
+    // `tsc` on any program failed on `console` (TS2584) unless DOM or @types/node
+    // happened to be in reach. Decision: they come from the builtins' `globalThis`
+    // declaration, the one the runtime installs from, so declarations and
+    // installed names cannot drift.
+    // The builtin `node:*` modules go into the core with them: every host
+    // installs them, and the globals refer to them (`process` is
+    // `typeof import('node:process')`).
+    let (globals, builtins): (Vec<_>, Vec<_>) =
+        lunarstorm_event_loop_runtime::builtin_declarations().into_iter().partition(|module| module.specifier == lunarstorm_event_loop_runtime::GLOBAL);
+    let globals = globals.into_iter().flat_map(|module| module.items).collect();
+    let mut core = core;
+    core.extend(builtins);
     let surface = lunarstorm_typescript_declarations::Surface {
-        globals: Vec::new(),
+        globals,
         extensions: vec![("hostapi", lunarstorm_typescript_declarations::only(&installed, &core))],
         hosts: vec![
             lunarstorm_typescript_declarations::Host { name: "cli", modules: lunarstorm_typescript_declarations::only(&cli, &installed), extensions: vec!["hostapi"] },

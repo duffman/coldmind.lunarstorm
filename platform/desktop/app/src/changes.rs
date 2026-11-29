@@ -156,7 +156,7 @@ mod tests {
     fn backend_change_reloads_backend() {
         let old = sample_build();
         let mut new = old.clone();
-        new.backend = Arc::from("export {};");
+        new.backend = crate::pipeline::Code::from("export {};");
         let plan = classify(&old, &new);
         assert!(plan.backend && plan.refresh.is_empty());
     }

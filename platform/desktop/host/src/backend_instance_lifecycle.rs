@@ -116,7 +116,10 @@ pub(crate) fn start<S: Shell>(program: Program, shell: &Arc<S>, slot: &Slot) -> 
     let interrupt = runtime.interrupt().ok_or("the runtime has no instance")?;
     let watchdog = Watchdog::start(runtime.pulse(), interrupt, budget);
 
-    let loaded = runtime.load(Source::Text { name: String::from("backend.js"), code: code.to_string() });
+    let loaded = runtime.load(match code {
+        Code::Text(code) => Source::Text { name: String::from("backend.js"), code: code.to_string() },
+        Code::Package(package) => Source::Package(Arc::unwrap_or_clone(package)),
+    });
     runtime.host().loading.set(false);
     let failure = runtime.host().failure.borrow_mut().take();
     if let Some(error) = failure.or(loaded.err()) {

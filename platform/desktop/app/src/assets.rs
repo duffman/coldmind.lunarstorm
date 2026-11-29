@@ -24,7 +24,7 @@
 //! needs no tool on the developer's machine. Dropped: rewriting `.rsrc`.
 
 use crate::manifest::HostConfig;
-use crate::pipeline::BuildOutput;
+use crate::pipeline::{BuildOutput, Code};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
@@ -174,7 +174,12 @@ const BACKEND: &str = "\0backend.js";
 ///
 /// # Returns
 /// The archive.
-pub fn write_archive(build: &BuildOutput) -> Vec<u8> {
+///
+/// # Errors
+/// The backend is a package: a `.zebra` holds source only, and a package build
+/// is attached with [`write_app`].
+pub fn write_archive(build: &BuildOutput) -> Result<Vec<u8>, String> {
+    let source = build.backend.source().ok_or("a packaged backend goes into an app attachment (write_app), not a .zebra archive")?;
     let mut blobs = Vec::new();
     let mut files = Vec::new();
     let mut push = |path: &str, bytes: &[u8]| {
@@ -186,7 +191,7 @@ pub fn write_archive(build: &BuildOutput) -> Vec<u8> {
     }
     // Decision: the backend is stored under a name no frontend path can have (it starts
     // with NUL), so the custom protocol can never serve backend source to a WebView.
-    push(BACKEND, build.backend.as_bytes());
+    push(BACKEND, source.as_bytes());
     let manifest = Manifest {
         version: 1,
         artifact_kind: ARTIFACT_KIND.into(),
@@ -201,7 +206,95 @@ pub fn write_archive(build: &BuildOutput) -> Vec<u8> {
     out.extend_from_slice(&(manifest.len() as u64).to_le_bytes());
     out.extend_from_slice(&manifest);
     out.extend_from_slice(&blobs);
+    Ok(out)
+}
+
+/// First bytes of an app attachment: a signed `.jbn` and the trust file that
+/// opens it.
+pub const APP_MAGIC: &[u8; 8] = b"LUNARAPP";
+
+/// The package resource holding the host configuration (the `zebra.json` format),
+/// and the prefix of the frontend resources: the names the desktop compiler
+/// writes, taken from it so the two cannot drift.
+pub use lunarstorm_desktop_compiler::{FRONTEND, HOST_CONFIG};
+
+/// Writes an app attachment.
+///
+/// Layout: `"LUNARAPP" | u64 LE trust length | trust.json | .jbn`.
+///
+/// Decision: the trust file travels with the package, so the runtime checks the
+/// package's signature and that its signer is the one the build trusted; that
+/// the bundle is the developer's is the OS code signature's job, as for `.zebra`.
+///
+/// # Arguments
+/// * `trust` - the trust file (`build/trust.json`).
+/// * `package` - the signed `.jbn`.
+///
+/// # Returns
+/// The attachment bytes.
+pub fn write_app(trust: &[u8], package: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(16 + trust.len() + package.len());
+    out.extend_from_slice(APP_MAGIC);
+    out.extend_from_slice(&(trust.len() as u64).to_le_bytes());
+    out.extend_from_slice(trust);
+    out.extend_from_slice(package);
     out
+}
+
+/// Reads and verifies an app attachment.
+///
+/// # Arguments
+/// * `bytes` - what [`write_app`] wrote.
+///
+/// # Returns
+/// The build: the opened package as backend, `host.json` as configuration and
+/// the `frontend/` resources as files.
+///
+/// # Errors
+/// Bad magic or truncation, a trust file that does not parse, a package its
+/// trust file does not open (signature, signer, engine, limits), or a missing or
+/// invalid `host.json`.
+pub fn read_app(bytes: &[u8]) -> Result<BuildOutput, String> {
+    use lunarstorm_host_desktop_backend::jbn::{Limits, Package, TrustStore};
+    if bytes.len() < 16 || &bytes[..8] != APP_MAGIC {
+        return Err("not a lunarstorm app attachment".into());
+    }
+    let len = u64::from_le_bytes(bytes[8..16].try_into().expect("8 bytes")) as usize;
+    let trust_end = 16usize.checked_add(len).filter(|end| *end <= bytes.len()).ok_or("app trust file is truncated")?;
+    let trust = TrustStore::from_json(&bytes[16..trust_end]).map_err(|e| e.to_string())?;
+    let package = Package::open(&bytes[trust_end..], &trust, &Limits::default()).map_err(|e| format!("app package: {e}"))?;
+    let config = HostConfig::parse(package.resource(HOST_CONFIG).ok_or("app package has no host.json")?)?;
+    let mut files = BTreeMap::new();
+    for resource in &package.manifest().resources {
+        if let Some(path) = resource.name.strip_prefix(FRONTEND) {
+            files.insert(path.to_owned(), Arc::from(package.resource(&resource.name).expect("listed resource")));
+        }
+    }
+    // Defect fixed: `package_hash` was the package digest, which changes with every
+    // build, and a changed `package_hash` means "dependencies changed, restart", so
+    // every dev rebuild restarted the process instead of reloading the page (test
+    // `a_project_runs_from_its_package_and_a_page_edit_reloads_the_window`).
+    // Decision: an attachment has no `package.json`, so it is empty here and the
+    // dev pipeline sets it from the project's `package.json`, as OutputDirPipeline does.
+    Ok(BuildOutput { config, files, package_hash: String::new(), backend: Code::Package(Arc::new(package)) })
+}
+
+/// Reads whichever attachment a release runtime carries.
+///
+/// # Arguments
+/// * `bytes` - the attachment.
+///
+/// # Returns
+/// The build: [`read_app`] for an app attachment, [`read_archive`] for a `.zebra`.
+///
+/// # Errors
+/// Either reader's error.
+pub fn read_release(bytes: &[u8]) -> Result<BuildOutput, String> {
+    if bytes.starts_with(APP_MAGIC) {
+        read_app(bytes)
+    } else {
+        read_archive(bytes)
+    }
 }
 
 /// Reads and verifies archive bytes.
@@ -244,7 +337,7 @@ pub fn read_archive(bytes: &[u8]) -> Result<BuildOutput, String> {
         }
     }
     let backend = backend.ok_or("archive has no backend artifact")?;
-    Ok(BuildOutput { config: manifest.host, files, backend: Arc::from(backend), package_hash: manifest.package_hash })
+    Ok(BuildOutput { config: manifest.host, files, backend: Code::Text(Arc::from(backend)), package_hash: manifest.package_hash })
 }
 
 /// Where a packaged runtime finds its archive, per OS.
@@ -313,7 +406,7 @@ pub fn split_overlay(bytes: &[u8]) -> Option<&[u8]> {
     let len = u64::from_le_bytes(bytes.get(at.checked_sub(8)?..at)?.try_into().ok()?) as usize;
     let start = at.checked_sub(8)?.checked_sub(len)?;
     let archive = &bytes[start..at - 8];
-    archive.starts_with(MAGIC).then_some(archive)
+    (archive.starts_with(MAGIC) || archive.starts_with(APP_MAGIC)).then_some(archive)
 }
 
 #[cfg(test)]
@@ -324,11 +417,11 @@ mod tests {
     #[test]
     fn archive_round_trips_and_detects_tampering() {
         let build = sample_build();
-        let bytes = write_archive(&build);
+        let bytes = write_archive(&build).unwrap();
         let back = read_archive(&bytes).unwrap();
         assert_eq!(back.config, build.config);
         assert_eq!(back.files, build.files);
-        assert_eq!(&*back.backend, &*build.backend);
+        assert_eq!(back.backend, build.backend);
         let mut tampered = bytes.clone();
         let last = tampered.len() - 1;
         tampered[last] ^= 1;
@@ -338,7 +431,7 @@ mod tests {
 
     #[test]
     fn backend_is_never_served() {
-        let build = read_archive(&write_archive(&sample_build())).unwrap();
+        let build = read_archive(&write_archive(&sample_build()).unwrap()).unwrap();
         let store = AssetStore::default();
         store.replace(build.files);
         assert_eq!(store.respond("/index.html").status(), 200);
@@ -347,11 +440,15 @@ mod tests {
 
     #[test]
     fn overlay_survives_trailing_signature_bytes() {
-        let archive = write_archive(&sample_build());
+        let archive = write_archive(&sample_build()).unwrap();
         let mut exe = append_overlay(b"MZ fake executable", &archive);
         exe.extend_from_slice(&[0u8; 512]); // certificate table appended by signing
         assert_eq!(split_overlay(&exe), Some(&archive[..]));
         assert_eq!(split_overlay(b"MZ no overlay"), None);
+        let attachment = write_app(b"trust", b"package");
+        let mut exe = append_overlay(b"MZ fake executable", &attachment);
+        exe.extend_from_slice(&[0u8; 512]);
+        assert_eq!(split_overlay(&exe), Some(&attachment[..]));
     }
 
     #[test]

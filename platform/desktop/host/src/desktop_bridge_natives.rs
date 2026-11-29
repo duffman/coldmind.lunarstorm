@@ -374,7 +374,12 @@ fn describe<'s>(scope: &EngineScope<'s>, value: &Value<'s>) -> String {
 /// * `scope` - the context handle.
 /// * `error` - what was thrown.
 fn report<'s>(scope: &EngineScope<'s>, error: &Value<'s>) {
-    let text = describe(scope, error);
+    // Defect fixed: an endless handler interrupted at its budget arrives here as a
+    // rejection (`InternalError: interrupted`) and was shown as that, not as an
+    // exceeded budget (test `script_errors_are_reported_and_the_backend_goes_on`).
+    // Decision: name it here, as `thrown` and the host's log already do, rather
+    // than in the shell, which cannot tell an interrupt from any other error.
+    let text = explain(&describe(scope, error));
     if let Some((shell, epoch)) = with(|d| (d.shell.clone(), d.epoch)) {
         shell.error(epoch, &text);
     }
@@ -989,7 +994,8 @@ fn call<'s>(scope: &EngineScope<'s>, envelope: &Value<'s>) -> Outcome<()> {
     };
     let coded = |code: &str, message: String| serde_json::json!({ "code": code, "message": message }).to_string();
     let Some(signature) = signature else {
-        return Ok(finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("no function {method}")))));
+        finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("no function {method}"))));
+        return Ok(());
     };
     let required = signature.iter().filter(|arg| !arg.optional && !arg.multiple).count();
     let rest = signature.iter().any(|arg| arg.multiple);
@@ -997,10 +1003,12 @@ fn call<'s>(scope: &EngineScope<'s>, envelope: &Value<'s>) -> Outcome<()> {
     let fits = count.is_some_and(|count| count >= required && (rest || count <= signature.len()));
     let (Some(args), true) = (args, fits) else {
         let most = if rest { String::from("n") } else { signature.len().to_string() };
-        return Ok(finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("{method} takes {required}..{most} arguments")))));
+        finish(&work, shell, epoch, done, Err(coded("EINVAL", format!("{method} takes {required}..{most} arguments"))));
+        return Ok(());
     };
     if !work.areas.iter().any(|permitted| permitted == area) {
-        return Ok(finish(&work, shell, epoch, done, Err(coded("EPERM", format!("area {area} is not permitted")))));
+        finish(&work, shell, epoch, done, Err(coded("EPERM", format!("area {area} is not permitted"))));
+        return Ok(());
     }
     start_work(&work, shell, epoch, &method, args, done);
     Ok(())
@@ -1124,21 +1132,82 @@ impl Shell for Silent {
 /// # Errors
 /// The event loop cannot be created, or the Runtime's own error.
 pub fn declarations() -> Result<Vec<lunarstorm_event_loop_runtime::vm::ModuleDecl>, String> {
+    let (shell, mut runtime) = idle(Vec::new())?;
+    runtime.register(bindings(&shell, 0, String::new(), None));
+    runtime.declarations()
+}
+
+/// Compiles a backend entry and every module it reaches into a package, with a
+/// Runtime of this host: the desktop modules (`@desktop/bridge`, `@desktop/api`,
+/// `lunarstorm:hostapi/*`) resolve as this host's natives and stay out of it.
+///
+/// Decision: the Runtime is built as [`declarations`] builds it (every area, a
+/// [`Silent`] shell) and started but never given a program, so what resolves at
+/// build time is what a backend gets at run time.
+///
+/// The Runtime may read only under `root`: a backend's sources are read through
+/// the host, which refuses anything outside its roots.
+///
+/// # Arguments
+/// * `root` - the project directory; every module must be under it.
+/// * `entry` - the backend's entry file.
+/// * `name` - the package name.
+/// * `version` - its version.
+/// * `release` - the release number trust stores compare.
+///
+/// # Returns
+/// The unsigned package, ready for resources and `Builder::build`.
+///
+/// # Errors
+/// The event loop or bootstrap failed, or a module does not resolve or compile.
+pub fn compile(root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    compile_with(root, |runtime| runtime.package(entry, name, version, release))
+}
+
+/// Compiles generated source under the name of the project's source entry.
+pub fn compile_source(root: &Path, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    compile_with(root, |runtime| runtime.package_source(entry, source, name, version, release))
+}
+
+fn compile_with(root: &Path, package: impl FnOnce(&mut Runtime<Engine, DesktopHost<Silent>>) -> Result<lunarstorm_jbn_package_format::Builder, String>) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    let (shell, mut runtime) = idle(canonical_roots(vec![root.to_path_buf()]))?;
+    runtime.register(bindings(&shell, 0, String::from("{}"), None));
+    runtime.start().map_err(|error| format!("bootstrap failed: {error}"))?;
+    let built = package(&mut runtime);
+    clear();
+    runtime.stop();
+    built
+}
+
+/// A silent shell and a Runtime of this host that runs no program.
+type Idle = (Arc<Silent>, Runtime<Engine, DesktopHost<Silent>>);
+
+/// A Runtime of this host that runs no program: every area, a [`Silent`] shell.
+///
+/// # Arguments
+/// * `roots` - what its own file access may read: none for declarations, the
+///   project for [`compile`].
+///
+/// # Returns
+/// The shell and the Runtime, bindings not yet registered.
+///
+/// # Errors
+/// The event loop cannot be created.
+fn idle(roots: Vec<PathBuf>) -> Result<Idle, String> {
     let shell = Arc::new(Silent);
     let host = DesktopHost {
         shell: shell.clone(),
         epoch: 0,
         name: String::new(),
-        roots: Vec::new(),
+        roots,
         environment: Vec::new(),
         // Every area, so the declarations cover what any app may be permitted.
         manifest: manifest(&[String::from(<crate::Fs as lunar_extension_hostapi::Area<Engine>>::NAME)]),
         loading: Cell::new(false),
         failure: RefCell::new(None),
     };
-    let mut runtime = Runtime::<Engine, _>::new(host).map_err(|error| format!("cannot create the event loop: {error}"))?;
-    runtime.register(bindings(&shell, 0, String::new(), None));
-    runtime.declarations()
+    let runtime = Runtime::<Engine, _>::new(host).map_err(|error| format!("cannot create the event loop: {error}"))?;
+    Ok((shell, runtime))
 }
 
 /// Describes the pending exception of a failed entry.

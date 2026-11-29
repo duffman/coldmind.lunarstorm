@@ -53,7 +53,7 @@ impl Harness {
     /// # Returns
     /// The load error, if any.
     fn load(&self, backend: &str, config: &HostConfig, restore: Value, epoch: u64) -> Option<String> {
-        self.js.send_blocking(HostMessage::Load { backend: Arc::from(backend), config: Arc::new(config.clone()), restore, epoch });
+        self.js.send_blocking(HostMessage::Load { backend: crate::pipeline::Code::from(backend), config: Arc::new(config.clone()), restore, epoch });
         loop {
             if let RuntimeMessage::Loaded { epoch: e, error } = self.next() {
                 assert_eq!(e, epoch);
@@ -138,7 +138,7 @@ impl Harness {
 /// # Returns
 /// The artifact.
 fn example_backend() -> String {
-    crate::pipeline::tests::sample_build().backend.to_string()
+    crate::pipeline::tests::sample_build().backend.source().expect("source").to_owned()
 }
 
 #[test]

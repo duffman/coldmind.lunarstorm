@@ -1,7 +1,8 @@
 # lunarstorm-desktop-types (platform/desktop/types)
 
 The desktop product's project types: `app`, a forms project that `lunar build` builds
-(`src/app.tsx`, `src/forms/main.view.tsx`, `src/forms/main.ts`), with the action `create`
+(`src/app.tsx` and one unified form module, `src/forms/main.tsx`: a class whose `content()`
+is the layout, with `@outlet` controls and `@action` methods), with the action `create`
 (`lunar project app create notes`). It targets lunar only.
 
 `app/` is also the desktop starter the model and `lunar build` tests read in place, so its

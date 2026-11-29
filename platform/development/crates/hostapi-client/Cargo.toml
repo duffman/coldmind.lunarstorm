@@ -1,0 +1,22 @@
+# The frontend's `@lunarstorm/api` npm package, generated from a host's HostApi
+# module declarations and the areas an app is permitted.
+#
+# Decision: generated from the Runtime's declarations (`lunarstorm:hostapi/<area>`),
+# the same source `lunar types` renders, so the page's types and the backend's
+# never disagree.
+[package]
+name = "lunarstorm-hostapi-client"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lunarstorm HostApi client: generates the @lunarstorm/api npm package a desktop frontend calls the host through"
+
+[dependencies]
+lunarstorm-engine-contract = { path = "../../../../runtime/engine-contract" }
+lunarstorm-typescript-declarations = { path = "../../../../runtime/typescript-declarations" }
+serde_json.workspace = true
+
+[dev-dependencies]
+# The desktop host's declarations: the real input the desktop compiler passes.
+lunarstorm-host-desktop-backend = { path = "../../../desktop/host" }
+tempfile.workspace = true

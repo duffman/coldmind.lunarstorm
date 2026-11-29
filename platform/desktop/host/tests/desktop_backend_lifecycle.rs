@@ -1,7 +1,7 @@
 //! The desktop host without a desktop: a shell that records what the backend
 //! does, driving a real Runtime through `load`, `dispatch` and `settle`.
 
-use lunarstorm_host_desktop_backend::{Backend, Program, Shell};
+use lunarstorm_host_desktop_backend::{Backend, Code, Program, Shell};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -106,7 +106,7 @@ serve(async (message) => {\n\
 fn program(epoch: u64, code: &str) -> Program {
     Program {
         epoch,
-        code: Arc::from(code),
+        code: Code::from(code),
         restore: String::from("{\"Main\":{\"Label\":{\"caption\":\"kept\"}}}"),
         memory: Some(64 << 20),
         budget: Duration::from_millis(100),
@@ -557,4 +557,31 @@ fn a_file_over_the_text_limit_is_refused() {
 
     backend.dispatch(1, call(1, "fs.readText", "[\"big.txt\"]"));
     refused_with(&next(&lines), "E2BIG", "fs.readText of 16 MiB + 1");
+}
+
+/// A backend compiled by `compile` and opened as a signed package runs like its
+/// source: the host modules stay natives (only the two app modules are in the
+/// package), and events reach its handler.
+#[test]
+fn a_compiled_package_runs_with_the_desktop_modules_as_natives() {
+    use lunarstorm_jbn_package_format::{Limits, Package, Signer, TrustStore, Trusted};
+    let dir = tempfile::tempdir().expect("temp dir");
+    std::fs::write(dir.path().join("label.js"), "export const label = (n) => 'packaged ' + n;\n").expect("label.js");
+    std::fs::write(
+        dir.path().join("main.js"),
+        "import { serve, setProperty } from '@desktop/bridge';\nimport { label } from './label.js';\nserve((message) => setProperty(message.form, 'Label', 'caption', label(message.payload.n)));\n",
+    )
+    .expect("main.js");
+    let builder = lunarstorm_host_desktop_backend::compile(dir.path(), &dir.path().join("main.js"), "app", "1.0.0", 1).expect("compiles");
+    let signer = Signer::generate().expect("signer");
+    let bytes = builder.build(&signer).expect("builds");
+    let trust = TrustStore { signers: vec![Trusted { public_key: signer.public_key(), packages: vec![String::from("app")], minimum_release: 0 }] };
+    let package = Package::open(&bytes, &trust, &Limits::default()).expect("opens");
+    assert_eq!(package.manifest().modules.len(), 2, "{:?}", package.manifest().modules);
+
+    let (backend, lines) = backend();
+    backend.load(Program { code: Code::Package(Arc::new(package)), ..program(1, "") });
+    assert_eq!(next(&lines), "loaded 1 ok");
+    backend.dispatch(1, envelope("Button.onClick", "event", "{\"n\":3}"));
+    assert_eq!(next(&lines), "send 1 {\"kind\":\"update\",\"windowId\":\"Main\",\"method\":\"update\",\"payload\":{\"controls\":{\"Label\":{\"caption\":\"packaged 3\"}}}}");
 }

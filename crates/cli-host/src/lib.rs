@@ -81,17 +81,20 @@ pub struct Tree {
 
 /// One package's block on the top-level help screen.
 ///
-/// Decision: the top-level screen lists commands per package (title, headline, then a
+/// Decision: the top-level screen lists commands per package (the title alone, then a
 /// command / arguments / description table) so a reader sees which crate contributes
 /// what; the host's own commands and external programs get blocks of their own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Group {
     /// The block title, e.g. `RUNTIME`.
     pub title: String,
-    /// One line next to the title; may be empty.
+    /// The package's one-line description; not shown on the help screen.
     pub headline: String,
     /// The names of the block's top-level commands, in help order.
     pub commands: Vec<String>,
+    /// Whether the block is shown on the top-level help screen
+    /// ([`Package::listed`](lunarstorm_cli_contract::Package::listed)).
+    pub listed: bool,
 }
 
 impl Cli {
@@ -175,7 +178,7 @@ impl Cli {
         let mut groups = Vec::new();
         for package in &self.packages {
             let mut group =
-                Group { title: package.title().to_uppercase(), headline: package.headline().to_owned(), commands: Vec::new() };
+                Group { title: package.title().to_uppercase(), headline: package.headline().to_owned(), commands: Vec::new(), listed: package.listed() };
             for command in package.commands() {
                 group.commands.push(command.name.clone());
                 for name in std::iter::once(&command.name).chain(&command.aliases) {
@@ -198,13 +201,13 @@ impl Cli {
         // `help`. Decision: `help` is a built-in that prints the named path's help, as
         // git and cargo do; a script called `help` still runs as `lunarstorm ./help`.
         root.children.push(
-            Command::new("help", "print the help of a command")
-                .arg(Arg::rest("command").placeholder("<command>...").about("the command path, e.g. build types"))
+            Command::new("help", "help for a command")
+                .arg(Arg::rest("command").placeholder("<command>...").about("command path"))
                 .run(|_| Ok(0)),
         );
-        root.children.push(Command::new("describe", "print every command and argument as JSON").run(|_| Ok(0)));
+        root.children.push(Command::new("describe", "commands as JSON").run(|_| Ok(0)));
         root.children.push(
-            Command::new("completions", "print a shell completion script")
+            Command::new("completions", "shell completion script")
                 .arg(Arg::positional("shell").placeholder("<shell>").choices(&["bash", "zsh"]).about("bash or zsh").required())
                 .example(format!("source <({} completions zsh)", self.program))
                 .run(|_| Ok(0)),
@@ -347,7 +350,11 @@ impl Cli {
         let tagline = if path.len() == 1 { self.tagline.as_str() } else { leaf.about.as_str() };
         let brand = Brand { mark: &self.mark, version: &self.version, tagline };
         let parts = if path.len() == 1 {
-            help::top(&self.program, &self.prefix, &tree.root, &tree.groups, &tree.sections, &self.externals(&tree.root))
+        {
+            // Asked here, not in `tree`, so only drawing this screen pays for it.
+            let context: Vec<_> = self.packages.iter().flat_map(|package| package.context()).collect();
+            help::top(&self.program, &self.prefix, &tree.root, &tree.groups, &context, &tree.sections, &self.externals(&tree.root))
+        }
         } else {
             help::command(&self.program, path).into_iter().map(help::Part::Rows).collect()
         };

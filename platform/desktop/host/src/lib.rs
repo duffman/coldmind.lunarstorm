@@ -43,6 +43,9 @@ use lunarstorm_event_loop_runtime::vm::{Call, Interrupt, Limits, Outcome, Param,
 use lunar_extension_hostapi::HostApi;
 use lunarstorm_event_loop_runtime::{Access, Bindings, Entry, Host, Log, Manifest, Poster, Runtime, Source, Stream, Wait};
 use lunarstorm_engine_quickjs_adapter::QuickJs;
+pub use lunarstorm_jbn_package_format::{Package, TrustStore};
+/// The `.jbn` format, for the platform that opens packages it hands to [`Code::Package`].
+pub use lunarstorm_jbn_package_format as jbn;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -108,14 +111,57 @@ pub trait Shell: Send + Sync + 'static {
     fn retired(&self, epoch: u64);
 }
 
+/// A backend artifact.
+///
+/// Decision: a package arrives opened ([`Package::open`] checked its signature,
+/// engine and limits), so the backend thread never handles trust; dev builds keep
+/// source, so stack traces name the files and reloads need no signing.
+#[derive(Debug, Clone)]
+pub enum Code {
+    /// One ES module's source, loaded as `backend.js`.
+    Text(Arc<str>),
+    /// A verified `.jbn`: its entry module runs, its modules load only from it.
+    Package(Arc<Package>),
+}
+
+impl Code {
+    /// # Returns
+    /// The source of a [`Code::Text`]; `None` for a package.
+    pub fn source(&self) -> Option<&str> {
+        match self {
+            Code::Text(code) => Some(code),
+            Code::Package(_) => None,
+        }
+    }
+}
+
+impl PartialEq for Code {
+    /// Source compares by text, a package by its digest, so a rebuild that
+    /// changes nothing is not a change.
+    fn eq(&self, other: &Code) -> bool {
+        match (self, other) {
+            (Code::Text(a), Code::Text(b)) => a == b,
+            (Code::Package(a), Code::Package(b)) => a.digest() == b.digest(),
+            _ => false,
+        }
+    }
+}
+
+impl From<&str> for Code {
+    /// # Returns
+    /// The source as [`Code::Text`].
+    fn from(code: &str) -> Code {
+        Code::Text(Arc::from(code))
+    }
+}
+
 /// One backend to run: the artifact and what it may do.
 #[derive(Debug, Clone)]
 pub struct Program {
     /// Identifies this backend instance; stamped on everything it sends.
     pub epoch: u64,
-    /// The backend artifact: one ES module importing only `@desktop/bridge` and
-    /// `@desktop/api` (spec 4c).
-    pub code: Arc<str>,
+    /// The backend artifact: source, or a verified package.
+    pub code: Code,
     /// Control values carried over from the previous instance, as JSON:
     /// `{Form: {Control: {prop: value}}}`.
     pub restore: String,
@@ -184,7 +230,7 @@ mod desktop_bridge_natives;
 mod desktop_host_services;
 
 pub use backend_instance_lifecycle::{Backend, Settler};
-pub use desktop_bridge_natives::declarations;
+pub use desktop_bridge_natives::{compile, compile_source, declarations};
 use desktop_bridge_natives::{bindings, clear, dispatch, hook, settle, Work};
 use desktop_host_services::*;
 

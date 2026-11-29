@@ -2,27 +2,35 @@
 
 The platform is everything that **embeds** the runtime and ships an application. That means the
 `lunar` command line, the desktop process (windows, WebViews, native calls), the browser host and
-the packager. The toolchain (`toolchain/`) compiles a project into the output directory these
-hosts run.
+the packager. A project is one `lunar.project.json`; `platform/development` compiles it for its
+host into a signed `.jbn`.
 
 ```
-project (src/app.tsx, *.view.tsx, *.ts) --lunar build--> output dir (zebra.json, backend.js, frontend/)
-output dir --lunarstorm-debug--> native window, backend on the Runtime, watcher
-output dir --lunarstorm-web----> browser tab, backend in a Worker
-output dir --lunarstorm-pack---> .app / .exe / linux dir, with lunarstorm-release + archive
+lunar.project.json project --lunar build--------> build/<name>.jbn + build/trust.json (type-checked, signed)
+cli project      --lunar run <dir>---> the entry on lunar      --lunar debug <dir>--> DAP on stdio
+desktop project  --lunar run <dir>---> lunarstorm-debug --release <jbn> <trust>
+desktop project  --lunar debug <dir>-> lunarstorm-debug <dir> (desktop compiler, rebuild + reload on change)
+desktop project  --lunar publish-----> lunarstorm-pack: .app / .exe / linux dir with lunarstorm-release + the .jbn attached
+old output dir (zebra.json, backend.js, frontend/) --lunarstorm-debug / lunarstorm-web / lunarstorm-pack--> still accepted
 ```
+
+Packages: `lunar add <pkg>` writes `dependencies` into `lunar.project.json`, installs into
+`node_modules` and pins `lunar-lock.json`. `run`/`debug`/`build`/`publish` stop with
+`not installed: a, b; run `lunar install`` when a declared package is missing. A packed app
+carries its packages in the `.jbn`; it runs with `node_modules` gone.
 
 ## `lunar`: the command line (`platform/cli/app`)
 
 `src/main.rs` mounts one package per Cargo feature on `crates/cli-host`. The default features are
-all four:
+all five:
 
 | feature | package (crate) | commands |
 |---|---|---|
-| `runtime` | `lunarstorm-host-command-line` | `run` (default command), `debug` (DAP on stdio), `jbn key`, `jbn build` |
-| `build` | `lunarstorm-pipeline` | `build [-p dir] [-o dir]`, `build types`, `build check` |
-| `frontend` | `devtools-cli` | `serve`, `bundle`, `preview`, `transpile` |
-| `project` | `lunarstorm-project` (`platform/project`) | `project types`, `project <type> <action>` (types `program`, `module`, `app`; action `create`), `project insight`, `project compile`, `project sign` |
+| `runtime` | `lunarstorm-host-command-line` | `run` (default command; a file, a project dir or a `.jbn`), `debug` (DAP on stdio), `jbn key`, `jbn build`, `types [--out dir]` |
+| `build` | `lunarstorm-development` (`platform/development`) | `build [dir] [--release n] [--key f]`, `publish`, `dev`; the project screen (bare `lunar` inside a project) |
+| `frontend` | `devtools-cli` | `serve`, `bundle`, `preview`, `transpile` (hidden from the top help) |
+| `project` | `lunarstorm-project` (`platform/project`) | `create <cli\|module\|library\|desktop>`, `init`, `new`, `project types/insight/compile/sign` (`project <type> create` = `create`) |
+| `packages` | `jetpack` (`toolchain/jetpack`) | `install`, `ci`, `add [-D\|-O]`, `remove`, `list`, each with `--dir`, `--registry` |
 
 The host adds `help`, `describe` (the whole tree as JSON), `completions <bash|zsh>`, `--color`,
 `--help` and `--version`.
@@ -38,8 +46,9 @@ How a crate adds commands: `crates/cli-contract` (`trait Package`, `Command`, `A
 ## Desktop process (`platform/desktop/app`, crate `lunarstorm-platform`)
 
 - **Binaries.**
-  - `lunarstorm-debug <dir>` (`src/bin/debug.rs`): loads an output dir, opens windows, and watches *the output dir* with an 80 ms debounce. Re-run `lunar build` yourself.
-  - `lunarstorm-release` reads the archive attached to its own executable.
+  - `lunarstorm-debug <dir>` (`src/bin/debug.rs`): a `lunar.project.json` dir is built by the desktop compiler and rebuilt on change; any other dir is read as an old output dir and only watched (80 ms debounce).
+  - `lunarstorm-debug --release <app.jbn> <trust.json>`: runs a built package exactly as `lunarstorm-release` runs it once attached (what `lunar run` does for a desktop project).
+  - `lunarstorm-release` runs the app package (or legacy archive) attached to its own executable.
 - **Threads.**
   - UI: tao, wry, muda menus, tray, dialogs. All routing happens here.
   - The backend thread, in `platform/desktop/host`.
@@ -88,8 +97,10 @@ How a crate adds commands: `crates/cli-contract` (`trait Package`, `Command`, `A
 
 ## Packager (`platform/desktop/pack`, `lunarstorm-pack`)
 
-`lunarstorm-pack <dir> --runtime <lunarstorm-release> --out <dir> [--target macos|windows|linux] [--sign id]`
-loads an already built dir (it does not run the pipeline).
+`lunarstorm-pack <project> --runtime <lunarstorm-release> --out <dir> [--target macos|windows|linux] [--sign id]`
+takes a `lunar.project.json` app already built (`build/<name>.jbn`, `build/trust.json`; type `app`) and
+attaches the verified package, or an old output dir as a legacy archive. It does not build;
+`lunar publish` builds and then runs it.
 
 | target | output | signing |
 |---|---|---|
@@ -99,31 +110,34 @@ loads an already built dir (it does not run the pipeline).
 
 It does not check that `--runtime` matches `--target`.
 
-## Toolchain pipeline (`toolchain/crates/model`, `toolchain/crates/pipeline`)
+## Old forms pipeline (`toolchain/crates/model`, `toolchain/crates/pipeline`)
+
+Not mounted on `lunar`. Its binary is `lunarstorm-build <project> <out>` (`driver.sh pipeline`).
 
 - **`model::extract`** reads `src/app.tsx` and `*.view.tsx` as an AST and executes nothing.
-- **`lunar build`** writes:
+- **`lunarstorm-build`** writes:
   - `backend.js` (a rolldown bundle; `@desktop/*` are external);
   - `frontend/{index.html, main.js, vcl.js, vcl.css, forms/<Form>.js}`;
   - `zebra.json`;
   - a copy of `package.json`.
 
   It writes nothing on error.
-- **Dummy runtimes (commit `e59dce6`).** The embedded `vcl.js` has `mount = _load => {}`, so built projects render **blank**. The embedded `forms.ts` wires no handlers.
-- **`lunar build types`** always writes `<project>/src/desktop.d.ts`. Don't run it on a tracked template.
+- **Embedded runtimes** (`toolchain/crates/pipeline/assets/`): `vcl.js` mounts the form as DOM controls and remounts it on a dev refresh; `forms.ts` serves the backend's events. (The blank dummies of `e59dce6` are gone.) A forms app (`lunar create desktop`, `"forms": true`) is compiled by the desktop compiler through this pipeline.
+- **`lunarstorm-build --types`** always writes `<project>/src/desktop.d.ts`. Don't run it on a tracked template.
 - **Example app.** `platform/desktop/examples/app` is hand-written output with a working `vcl.js`. It is the only thing that renders a real UI. Rust tests name its controls, so don't regenerate it.
 
 ## Operate
 
 ```sh
-.claude/skills/run-lunarstorm/driver.sh pipeline platform/desktop/types/app   # -> .scratch/run-lunarstorm/dist
-~/.cargo-target/debug/lunar build check -p platform/desktop/types/app         # ok: 1 form(s)
+platform/cli/app/scripts/harness.py                                          # every project and package feature, PASS/FAIL per check
+.claude/skills/run-lunarstorm/driver.sh project                              # create cli -> build -> run the .jbn
+.claude/skills/run-lunarstorm/driver.sh pipeline platform/desktop/types/app   # old pipeline -> .scratch/run-lunarstorm/dist
 .claude/skills/run-lunarstorm/driver.sh web platform/desktop/examples/app wait .vcl-statusbar Ready shot .scratch/run-lunarstorm/web.png
 .claude/skills/run-lunarstorm/driver.sh desktop platform/desktop/examples/app
 .claude/skills/run-lunarstorm/driver.sh stop
 ~/.cargo-target/debug/lunar describe                                         # every command as JSON
 cargo test -q -p lunarstorm-web
-cargo test -q -p lunarstorm --test ui --test cli --test commands
+cargo test -q -p lunarstorm --test ui --test cli --test commands --test packages
 ```
 
 ## Hazards
@@ -131,4 +145,5 @@ cargo test -q -p lunarstorm --test ui --test cli --test commands
 - **Rebuilds always change `backend.js`.** Rolldown embeds the temp work directory path (`$TMPDIR/lunarstorm-backend-<pid>-…`), so the dev table sees a backend change on every rebuild.
 - **A failed `lunar bundle` leaves partial output** in `-o`.
 - **`platform/extensions/` is not about lunar-extensions.** Its only crate, `project`, is a CLI package.
-- **Stale READMEs:** `platform/cli/app/README.md` (says `lunarstorm`, two features) and `doc/cli.md` (no `project` package).
+- **`lunar run`/`debug` on a desktop project need the desktop binaries next to `lunar`** (`lunarstorm-debug`, `lunarstorm-pack` for `publish`). Build them in the same target: `cargo build --bin lunar --bin lunarstorm-debug --bin lunarstorm-release --bin lunarstorm-pack`.
+- **The type check needs `tsc`** (`node_modules/.bin/tsc`, else `PATH`); without it `lunar build` prints `type check skipped: tsc is not installed` and still builds.

@@ -29,6 +29,10 @@ importers:
 
   framework/config: {}
 
+  framework/library/reactive/bus: {}
+
+  framework/library/reactive/wire: {}
+
   runtime/typescript-declarations: {}
 
   toolchain/react:

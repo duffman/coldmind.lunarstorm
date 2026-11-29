@@ -36,6 +36,9 @@ devtools = ["wry/devtools"]
 
 [dependencies]
 lunarstorm-host-desktop-backend = { path = "../host" }
+# `lunar.project.json` projects: the desktop compiler builds them (ProjectPipeline).
+lunarstorm-desktop-compiler = { path = "../../development/crates/desktop-compiler" }
+lunarstorm-compiler = { path = "../../development/crates/compiler" }
 tao = "0.37"
 wry = "0.57"
 muda = "0.20"
@@ -51,3 +54,14 @@ serde_json = "1"
 sha2 = "0.10"
 crossbeam-channel = "0.5"
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+# tests/e2e_release_package.rs: the page imports the generated `@lunarstorm/api`.
+lunarstorm-hostapi-client = { path = "../../development/crates/hostapi-client" }
+# tests/e2e_packages.rs: `lunar add` (jetpack's commands on the CLI host) from a
+# loopback registry serving gzipped tarballs with sha512 integrity.
+jetpack = { path = "../../../toolchain/jetpack", features = ["command"] }
+lunarstorm-cli-host = { path = "../../../crates/cli-host" }
+base64 = "0.22"
+flate2 = "1"
+tar = "0.4"

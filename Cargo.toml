@@ -45,11 +45,17 @@
 #     desktop/types   project type `app` with `create` (app/ is also the desktop starter)
 #     desktop/examples/app  a complete generated project (not a crate)
 #     project         `lunar project`: init, insight, compile, sign (used by cli and desktop)
-#     development     the `development` application
+#     development     `lunar build`, `lunar dev` (lunarstorm-development); crates/ holds the compilers:
+#       crates/project-file  `lunar.project.json`: schema, load, validate, migrate
+#       crates/compiler      shared: Target, build, tsc check, sign, .jbn + trust.json, developer keys
+#       crates/cli-compiler  the CLI host Target (program, module)
+#       crates/hostapi-client  generates the frontend npm package @lunarstorm/api
+#       crates/desktop-compiler  the desktop host Target (app): bytecode backend, bundled frontend, host.json
 #
 # Decision: each product (cli, desktop) owns its host beside its binaries, so the
 # runtime/ tree holds only what every host shares.
 #   toolchain/   the build toolchain (devtools crates and the vendored oj_* compiler)
+#   uisystem/compiler   the UI compiler, starting with the unified form source split
 #
 # Decision: one workspace at the repo root instead of the former `runtime/` and
 # `toolchain/` workspaces, so one lock file and one `cargo build` cover everything.
@@ -101,6 +107,11 @@ members = [
     "platform/desktop/types",
     "platform/cli/lunarstation",
     "platform/development",
+    "platform/development/crates/project-file",
+    "platform/development/crates/compiler",
+    "platform/development/crates/cli-compiler",
+    "platform/development/crates/hostapi-client",
+    "platform/development/crates/desktop-compiler",
     "crates/cliui",
     "crates/cli-contract",
     "crates/cli-host",
@@ -108,6 +119,7 @@ members = [
     "toolchain/crates/build-server",
     "toolchain/crates/model",
     "toolchain/crates/pipeline",
+    "uisystem/compiler",
     "toolchain/crates/core",
     "toolchain/crates/server",
     "toolchain/crates/transform",

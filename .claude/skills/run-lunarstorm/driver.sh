@@ -1,12 +1,16 @@
 #!/bin/sh
 # Builds, launches and drives the Lunarstorm binaries. Run from anywhere in the repo.
 #
-#   driver.sh build [--fresh]           debug build of lunar, lunarstorm-web, lunarstorm-debug;
+#   driver.sh build [--fresh]           debug build of lunar, lunarstorm-web, lunarstorm-debug,
+#                                       lunarstorm-release, lunarstorm-pack, lunarstorm-build;
 #                                       --fresh rebuilds every workspace crate from this checkout
 #   driver.sh cli                       lunar smoke: --version, -e, a script file using node:fs
-#   driver.sh pipeline <project> [out]  lunar build -p <project> -o <out> (default .scratch/run-lunarstorm/dist)
+#   driver.sh pipeline <project> [out]  the old forms pipeline: lunarstorm-build <project> <out>
+#                                       (default .scratch/run-lunarstorm/dist)
 #   driver.sh runtime-ipc               workers + lunarstorm:ipc through runtime/event-loop-runtime/examples/ipc-demo.rs
-#   driver.sh project                   lunar project program create -> compile (.jbn) -> run --trust
+#   driver.sh project                   lunar create cli -> lunar build (.jbn) -> run --trust
+#   driver.sh harness [args...]         platform/cli/app/scripts/harness.py: every project and
+#                                       package feature on the real binaries (--only cli|desktop)
 #   driver.sh web <dir> [steps...]     serve a built dir (zebra.json) with lunarstorm-web, keep it
 #                                       running, and run driver.mjs steps against it (open is implied)
 #   driver.sh desktop <dir> [png]       open <dir> in lunarstorm-debug, wait for its window, capture it
@@ -54,7 +58,7 @@ case "$cmd" in
     if [ "${1:-}" = --fresh ]; then
       git ls-files '*/src/lib.rs' '*/src/main.rs' '*/src/bin/*.rs' | grep -v '^\(_trash\|\.archive\)/' | xargs touch
     fi
-    cargo build --bin lunar --bin lunarstorm-web --bin lunarstorm-debug
+    cargo build --bin lunar --bin lunarstorm-web --bin lunarstorm-debug --bin lunarstorm-release --bin lunarstorm-pack --bin lunarstorm-build
     ;;
   cli)
     "$bin/lunar" --version
@@ -63,7 +67,10 @@ case "$cmd" in
     "$bin/lunar" run "$state/smoke.mjs"
     ;;
   pipeline)
-    "$bin/lunar" build -p "$1" -o "${2:-$state/dist}"
+    # Fix: `lunar build` builds lunar.project.json projects and has no -p/-o since
+    # lunarstorm-development replaced the pipeline package ("unknown option '-p'");
+    # the old forms pipeline is its own binary now.
+    "$bin/lunarstorm-build" "$1" "${2:-$state/dist}"
     ;;
   runtime-ipc)
     # Workers and lunarstorm:ipc are off in the CLI host (IPC = WORKERS = false); this
@@ -71,10 +78,10 @@ case "$cmd" in
     cargo run -q -p lunarstorm-event-loop-runtime --example ipc-demo
     ;;
   project)
-    # init -> compile (signed .jbn with a per-project dev key) -> run it trusted.
+    # create -> build (type check, signed .jbn with a per-project dev key) -> run it trusted.
     rm -rf "$state/hello"
-    "$bin/lunar" project program create "$state/hello"
-    "$bin/lunar" project compile "$state/hello"
+    "$bin/lunar" create cli "$state/hello"
+    "$bin/lunar" build "$state/hello"
     "$bin/lunar" run --trust "$state/hello/build/trust.json" "$state/hello/build/hello.jbn"
     ;;
   web)
@@ -103,6 +110,9 @@ case "$cmd" in
       echo "screencapture refused: grant Screen Recording to this terminal (System Settings > Privacy & Security)"
       exit 3
     fi
+    ;;
+  harness)
+    exec python3 "$repo/platform/cli/app/scripts/harness.py" "$@"
     ;;
   smoke)
     "$0" build

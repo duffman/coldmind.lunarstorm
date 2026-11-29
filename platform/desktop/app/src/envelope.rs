@@ -490,7 +490,7 @@ mod tests {
             "NameEdit".to_owned(),
             ControlEntry { kind: "edit".into(), props: vec!["text".into(), "enabled".into()], events: vec!["onChange".into()], popup_menu: None },
         );
-        FormConfig { name: "MainForm".into(), props: Map::new(), events: vec![], controls }
+        FormConfig { name: "MainForm".into(), page: "index.html".into(), props: Map::new(), events: vec![], controls }
     }
 
     /// Serializes a WebView event.

@@ -15,9 +15,18 @@ use std::rc::Rc;
 const ENCODING: lunarstorm_engine_contract::Param = p("encoding", Ty::Optional(&Ty::String), "'utf8' or 'utf-8', any case");
 
 const TO_STRING: FnDecl = f("toString", &[ENCODING], None, Ty::String, "Decodes the buffer as UTF-8; invalid sequences become U+FFFD.");
+/// `Buffer.from`.
+///
+/// Fix: with `encoding?: string`, TypeScript refused the emitted class (TS2417):
+/// a static `from` must accept what `Uint8Array.from` accepts, whose second
+/// parameter is a map function. Decision: the second parameter is `any` here, as
+/// the runtime takes it (it refuses anything but a UTF-8 spelling at run time).
 const FROM: FnDecl = f(
     "from",
-    &[p("value", Ty::Any, "a string, an array of bytes, a typed array or an ArrayBuffer (shared, not copied)"), ENCODING],
+    &[
+        p("value", Ty::Any, "a string, an array of bytes, a typed array or an ArrayBuffer (shared, not copied)"),
+        p("encoding", Ty::Optional(&Ty::Any), "'utf8' or 'utf-8', any case"),
+    ],
     None,
     Ty::Named("Buffer"),
     "Creates a buffer from a string, array, typed array or ArrayBuffer.",
@@ -42,7 +51,12 @@ const IS_BUFFER: FnDecl = f("isBuffer", &[p("value", Ty::Any, "anything")], None
 /// The `Buffer` class.
 pub(crate) const BUFFER: ClassDecl = ClassDecl {
     name: "Buffer",
-    extends: Some("Uint8Array"),
+    // Fix (TS2417 with `from`): against plain `Uint8Array` (`<ArrayBufferLike>`)
+    // the static `from` returning `Buffer` did not match `Uint8Array.from`'s
+    // `Uint8Array<ArrayBuffer>`. Decision: name the base `Uint8Array<ArrayBuffer>`;
+    // only the `.d.ts` emitter reads this name, the runtime installs Buffer on
+    // the real Uint8Array.
+    extends: Some("Uint8Array<ArrayBuffer>"),
     constructor: Sig {
         params: &[],
         rest: Some(p("args", Ty::Any, "what Uint8Array's constructor takes")),

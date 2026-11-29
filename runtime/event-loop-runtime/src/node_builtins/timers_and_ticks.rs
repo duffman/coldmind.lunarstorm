@@ -36,7 +36,11 @@ const EXTRA: Param = p("args", Ty::Any, "passed to the callback");
 /// A timer id.
 const TIMER: Ty = Ty::Number;
 /// An immediate's handle.
-const IMMEDIATE: Ty = Ty::Named("Immediate");
+///
+/// Fix: it was `Ty::Named("Immediate")`, a type no module declares, so the
+/// emitted `setImmediate` failed every type check (TS2304). Decision: an opaque
+/// object, what the script may do with it (pass it to `clearImmediate`).
+const IMMEDIATE: Ty = Ty::Object(&[]);
 
 const SET_TIMEOUT: FnDecl = f("setTimeout", &[CALLBACK, DELAY], Some(EXTRA), TIMER, "Calls a function once after a delay.");
 const SET_INTERVAL: FnDecl = f("setInterval", &[CALLBACK, DELAY], Some(EXTRA), TIMER, "Calls a function every delay.");

@@ -3,7 +3,7 @@
 //! `packages` feature.
 //!
 //! ```text
-//! lunar install                resolve the manifest, write rustnpm-lock.json, fill node_modules
+//! lunar install                resolve the manifest, write lunar-lock.json, fill node_modules
 //! lunar ci                     install exactly what the lockfile pins; fail if it is stale
 //! lunar add <pkg>... [-D|-O]   add to dependencies (devDependencies, optionalDependencies)
 //! lunar remove <pkg>...        remove from every dependency group
@@ -28,7 +28,7 @@ use crate::{
     config::RegistryConfig,
     http::Http,
     install::{self, InstallGuard, InstallOptions},
-    lockfile::{Lockfile, LOCK_NAME},
+    lockfile::{self, Lockfile},
     manifest::{self, Manifest},
     registry::Registry,
     resolve,
@@ -82,11 +82,11 @@ impl Package for Packages {
         };
         let names = || Arg::rest("packages").required().about("package names, each optionally name@range");
         vec![
-            common(Command::new("install", "install the manifest's dependencies and write rustnpm-lock.json"))
+            common(Command::new("install", "install the manifest's dependencies and write lunar-lock.json"))
                 .alias("i")
                 .run(install)
                 .example("lunar install"),
-            common(Command::new("ci", "install exactly what rustnpm-lock.json pins; fail if it does not match the manifest"))
+            common(Command::new("ci", "install exactly what lunar-lock.json pins; fail if it does not match the manifest"))
                 .run(ci),
             common(Command::new("add", "add packages to the manifest and install them"))
                 .arg(names())
@@ -151,7 +151,7 @@ impl Session {
     /// # Returns
     /// The lockfile, or `None`.
     fn previous(&self) -> Option<Lockfile> {
-        let path = self.project.join(LOCK_NAME);
+        let path = lockfile::lock_path(&self.project);
         let lock = Lockfile::open(&path).ok()?;
         (&lock.registry_sources == self.config.sources()).then_some(lock)
     }
@@ -169,6 +169,7 @@ impl Session {
         let previous = self.previous();
         let lock = resolve::resolve_with_lock(manifest, &mut self.registry()?, previous.as_ref()).map_err(failed)?;
         install::install_and_save(&self.project, &lock, &self.guard, &self.options(), save.then_some(manifest)).map_err(failed)?;
+        lockfile::remove_legacy(&self.project).map_err(failed)?;
         Ok(lock)
     }
 
@@ -244,6 +245,12 @@ fn install(invocation: &mut Invocation) -> Result<i32, Failure> {
     let lock = match session.previous() {
         Some(lock) if current(&lock, &manifest)? => {
             install::install_locked(&session.project, &lock, &session.guard, &session.options()).map_err(failed)?;
+            // A current lock read under the earlier name is saved under the new
+            // one, so `install` moves every project to `lunar-lock.json`.
+            if !session.project.join(lockfile::LOCK_NAME).exists() {
+                lock.write(&session.project.join(lockfile::LOCK_NAME)).map_err(failed)?;
+                lockfile::remove_legacy(&session.project).map_err(failed)?;
+            }
             lock
         }
         _ => session.resolve_and_install(&manifest, false)?,
@@ -267,9 +274,10 @@ fn ci(invocation: &mut Invocation) -> Result<i32, Failure> {
     let session = Session::open(invocation)?;
     let manifest = open_manifest(&session.project)?;
     let file = manifest::file_name(&session.project);
-    let lock = Lockfile::open(&session.project.join(LOCK_NAME)).map_err(|error| failed(error.context("run `lunar install` first")))?;
+    let lock_path = lockfile::lock_path(&session.project);
+    let lock = Lockfile::open(&lock_path).map_err(|error| failed(error.context("run `lunar install` first")))?;
     if !current(&lock, &manifest)? {
-        return Err(Failure::failed(format!("{LOCK_NAME} does not match {file}; run `lunar install`")));
+        return Err(Failure::failed(format!("{} does not match {file}; run `lunar install`", lock_path.file_name().unwrap_or_default().to_string_lossy())));
     }
     install::install_locked(&session.project, &lock, &session.guard, &session.options()).map_err(failed)?;
     println!("installed {} packages", lock.packages.len());
@@ -356,7 +364,7 @@ fn remove(invocation: &mut Invocation) -> Result<i32, Failure> {
 fn list(invocation: &mut Invocation) -> Result<i32, Failure> {
     let project = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
     let manifest = open_manifest(&project)?;
-    let lock_path = project.join(LOCK_NAME);
+    let lock_path = lockfile::lock_path(&project);
     let lock = if lock_path.is_file() { Some(Lockfile::open(&lock_path).map_err(failed)?) } else { None };
     for group in GROUPS {
         let deps = manifest.dependencies(group).map_err(failed)?;

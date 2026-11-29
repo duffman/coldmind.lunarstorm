@@ -96,6 +96,30 @@ pub trait Package {
     fn sections(&self) -> Vec<Section> {
         Vec::new()
     }
+
+    /// Whether the package's block is shown on the top-level help screen.
+    ///
+    /// Decision: an unlisted package keeps its commands mounted (they run and have
+    /// their own `--help`); only the overview leaves them out.
+    ///
+    /// # Returns
+    /// `true` by default.
+    fn listed(&self) -> bool {
+        true
+    }
+
+    /// Sections about where the user is, shown first on the top-level help screen
+    /// (e.g. the project in the current directory).
+    ///
+    /// Decision: separate from [`Package::sections`] because it may read the disk
+    /// or run programs; the host calls it only when it draws that screen, never
+    /// for a command that runs.
+    ///
+    /// # Returns
+    /// The sections; none by default.
+    fn context(&self) -> Vec<Section> {
+        Vec::new()
+    }
 }
 
 /// Why a command did not complete.

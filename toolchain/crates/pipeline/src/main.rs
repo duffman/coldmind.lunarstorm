@@ -2,8 +2,7 @@
 //! `lunarstorm-build --types <project>`: writes `<project>/src/desktop.d.ts`, the
 //! declarations `tsc` checks the project against.
 //!
-//! The same pipeline is `lunarstorm build` on the unified command line
-//! ([`lunarstorm_pipeline::command`]); both report through the functions there.
+//! The desktop compiler also uses this split before creating a signed app.
 //!
 //! Exit status: 0 built, 1 compile errors or a write failure, 2 usage.
 

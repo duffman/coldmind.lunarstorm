@@ -1123,10 +1123,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "development"
-version = "0.1.0"
-
-[[package]]
 name = "devtools-cli"
 version = "0.1.0"
 dependencies = [
@@ -1136,6 +1132,7 @@ dependencies = [
  "devtools_core",
  "devtools_server",
  "lunarstorm-cli-contract",
+ "lunarstorm-project-file",
  "tokio",
 ]
 
@@ -3255,8 +3252,8 @@ dependencies = [
  "lunarstorm-cli-host",
  "lunarstorm-cli-types",
  "lunarstorm-desktop-types",
+ "lunarstorm-development",
  "lunarstorm-host-command-line",
- "lunarstorm-pipeline",
  "lunarstorm-project",
 ]
 
@@ -3264,16 +3261,31 @@ dependencies = [
 name = "lunarstorm"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "devtools-cli",
+ "flate2",
  "jetpack",
  "libc",
  "lunarstorm-cli-host",
  "lunarstorm-cli-types",
  "lunarstorm-desktop-types",
+ "lunarstorm-development",
  "lunarstorm-host-command-line",
- "lunarstorm-pipeline",
  "lunarstorm-project",
  "serde_json",
+ "sha2 0.10.9",
+ "tar",
+]
+
+[[package]]
+name = "lunarstorm-cli-compiler"
+version = "0.1.0"
+dependencies = [
+ "lunarstorm-compiler",
+ "lunarstorm-host-command-line",
+ "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "tempfile",
 ]
 
 [[package]]
@@ -3304,6 +3316,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunarstorm-compiler"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "lunarstorm-debugger"
 version = "0.1.0"
 dependencies = [
@@ -3323,10 +3346,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "lunarstorm-desktop-compiler"
+version = "0.1.0"
+dependencies = [
+ "devtools_bundler",
+ "lunarstorm-compiler",
+ "lunarstorm-host-command-line",
+ "lunarstorm-host-desktop-backend",
+ "lunarstorm-hostapi-client",
+ "lunarstorm-pipeline",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "lunarstorm-desktop-types"
 version = "0.1.0"
 dependencies = [
  "lunarstorm-project",
+]
+
+[[package]]
+name = "lunarstorm-development"
+version = "0.1.0"
+dependencies = [
+ "lunarstorm-cli-compiler",
+ "lunarstorm-cli-contract",
+ "lunarstorm-cli-host",
+ "lunarstorm-compiler",
+ "lunarstorm-desktop-compiler",
+ "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -3377,6 +3431,7 @@ dependencies = [
  "lunarstorm-host-desktop-backend",
  "lunarstorm-jbn-package-format",
  "lunarstorm-typescript-declarations",
+ "serde_json",
 ]
 
 [[package]]
@@ -3387,8 +3442,21 @@ dependencies = [
  "lunar-extension-hostapi",
  "lunarstorm-engine-quickjs-adapter",
  "lunarstorm-event-loop-runtime",
+ "lunarstorm-jbn-package-format",
  "serde_json",
  "tao",
+ "tempfile",
+]
+
+[[package]]
+name = "lunarstorm-hostapi-client"
+version = "0.1.0"
+dependencies = [
+ "lunarstorm-engine-contract",
+ "lunarstorm-host-desktop-backend",
+ "lunarstorm-typescript-declarations",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -3447,8 +3515,11 @@ name = "lunarstorm-pack"
 version = "0.1.0"
 dependencies = [
  "image",
+ "lunarstorm-host-desktop-backend",
  "lunarstorm-platform",
+ "lunarstorm-project-file",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -3459,6 +3530,7 @@ dependencies = [
  "lunarstorm-model",
  "rolldown",
  "rolldown_common",
+ "rolldown_plugin",
  "serde_json",
  "tempfile",
  "tokio",
@@ -3469,10 +3541,17 @@ name = "lunarstorm-platform"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "crossbeam-channel",
  "dirs 6.0.0",
+ "flate2",
  "image",
+ "jetpack",
+ "lunarstorm-cli-host",
+ "lunarstorm-compiler",
+ "lunarstorm-desktop-compiler",
  "lunarstorm-host-desktop-backend",
+ "lunarstorm-hostapi-client",
  "muda",
  "notify",
  "notify-rust",
@@ -3482,6 +3561,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tao",
+ "tar",
  "tray-icon",
  "wry",
 ]
@@ -3490,11 +3570,22 @@ dependencies = [
 name = "lunarstorm-project"
 version = "0.1.0"
 dependencies = [
- "ed25519-dalek",
+ "lunarstorm-cli-compiler",
  "lunarstorm-cli-contract",
  "lunarstorm-cli-host",
+ "lunarstorm-compiler",
  "lunarstorm-host-command-line",
  "lunarstorm-jbn-package-format",
+ "lunarstorm-project-file",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "lunarstorm-project-file"
+version = "0.1.0"
+dependencies = [
+ "serde",
  "serde_json",
  "tempfile",
 ]
@@ -3505,6 +3596,16 @@ version = "0.1.0"
 dependencies = [
  "lunarstorm-engine-contract",
  "lunarstorm-host-command-line",
+]
+
+[[package]]
+name = "lunarstorm-ui-compiler"
+version = "0.1.0"
+dependencies = [
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_parser",
+ "oxc_span",
 ]
 
 [[package]]

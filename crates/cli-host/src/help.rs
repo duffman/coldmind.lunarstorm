@@ -73,7 +73,8 @@ pub(crate) fn render(pen: Pen, brand: &Brand, parts: &[Part]) -> String {
 /// # Arguments
 /// * `program` - the program name, e.g. `lunarstorm`.
 /// * `root` - the host's root command.
-/// * `groups` - one block per package.
+/// * `groups` - one block per package; unlisted ones are left out.
+/// * `context` - sections about where the user is, shown right after USAGE.
 /// * `extra` - the packages' own sections.
 /// * `prefix` - the prefix of external commands, e.g. `lunarstorm`.
 /// * `externals` - names of `<prefix>-<name>` programs found on `PATH`.
@@ -85,6 +86,7 @@ pub(crate) fn top(
     prefix: &str,
     root: &Command,
     groups: &[Group],
+    context: &[Section],
     extra: &[Section],
     externals: &[String],
 ) -> Vec<Part> {
@@ -92,18 +94,20 @@ pub(crate) fn top(
     if let Some(default) = root.children.iter().find(|child| child.default) {
         usage.push((format!("{program} {}", usage_tail(default)), String::new()));
     }
+    // An unlisted group's commands stay out of COMMANDS too (that block takes
+    // only commands no group owns).
     let mut blocks: Vec<Block> = groups
         .iter()
+        .filter(|group| group.listed)
         .map(|group| {
-            let title = if group.headline.is_empty() { group.title.clone() } else { format!("{} — {}", group.title, group.headline) };
+            // Decision: the block heading is the title alone (`RUNTIME`); the
+            // package's headline is not printed next to it.
+            let title = group.title.clone();
             let rows = group
                 .commands
                 .iter()
                 .filter_map(|name| root.children.iter().find(|child| &child.name == name))
-                .map(|child| {
-                    let about = if child.default { format!("{} (default)", child.about) } else { child.about.clone() };
-                    (child.name.clone(), arguments(child), about)
-                })
+                .flat_map(listed)
                 .collect();
             (title, rows)
         })
@@ -116,7 +120,7 @@ pub(crate) fn top(
         .children
         .iter()
         .filter(|child| !groups.iter().any(|group| group.commands.contains(&child.name)))
-        .map(|child| (child.name.clone(), arguments(child), child.about.clone()))
+        .flat_map(listed)
         .collect();
     host.extend(externals.iter().map(|name| (name.clone(), String::new(), format!("external: {prefix}-{name}"))));
     blocks.push(("COMMANDS".to_owned(), host));
@@ -125,6 +129,7 @@ pub(crate) fn top(
     // command and arguments into one padded column here was dropped: it left no way
     // to color the arguments apart from the command.
     let mut parts = vec![Part::Rows(("USAGE".to_owned(), usage))];
+    parts.extend(context.iter().cloned().map(Part::Rows));
     parts.extend(blocks.into_iter().map(Part::Table));
     // Decision: the top-level screen is the package blocks only; the OPTIONS and
     // ENVIRONMENT sections are not shown here (`--color`, `NO_COLOR` and
@@ -205,22 +210,39 @@ fn operands(command: &Command) -> Vec<String> {
     parts
 }
 
-/// The arguments column of a top-level command row.
+/// A top-level command's rows: the command and its short description, then one
+/// row per thing it takes, listed under it in the middle column with its own
+/// description.
+///
+/// Decision: the command row carries no argument summary; what a command accepts
+/// is listed under it instead, one item per row: its positionals (optional ones in
+/// brackets), its options (`-e, --eval <code>`) and its subcommands. A command
+/// that takes nothing is one row. The host's own `--color`, `--help` and
+/// `--version` are not repeated under every command.
 ///
 /// # Arguments
 /// * `command` - the command.
 ///
 /// # Returns
-/// `[options]` when the command declares flags or options of its own, its
-/// positionals' placeholders (optional ones in brackets), and `<command>` when it has
-/// children (in brackets when it also runs on its own). Empty when it takes nothing.
-fn arguments(command: &Command) -> String {
-    let mut parts = Vec::new();
-    if command.args.iter().any(|arg| matches!(arg.kind, ArgKind::Flag | ArgKind::Option)) {
-        parts.push("[options]".to_owned());
+/// `(name, "", about)`, then `("", item, about)` per argument and subcommand.
+fn listed(command: &Command) -> Vec<(String, String, String)> {
+    let about = if command.default { format!("{} (default)", command.about) } else { command.about.clone() };
+    let mut rows = vec![(command.name.clone(), String::new(), about)];
+    let flag = |arg: &Arg| arg.short.map_or_else(|| format!("--{}", arg.name), |short| format!("-{short}, --{}", arg.name));
+    for arg in &command.args {
+        let item = match arg.kind {
+            ArgKind::Positional if !arg.required => format!("[{}]", arg.shown_value()),
+            ArgKind::Positional | ArgKind::Rest => arg.shown_value(),
+            ArgKind::Flag => flag(arg),
+            ArgKind::Option => format!("{} {}", flag(arg), arg.shown_value()),
+        };
+        rows.push((String::new(), item, arg.about.clone()));
     }
-    parts.extend(operands(command));
-    parts.join(" ")
+    // Decision: a subcommand that only groups others (it does not run itself,
+    // e.g. `project cli`) is not listed; it repeated the types `create` lists, and
+    // its own help shows it.
+    rows.extend(command.children.iter().filter(|child| child.run.is_some()).map(|child| (String::new(), child.name.clone(), child.about.clone())));
+    rows
 }
 
 /// Rows for a command's visible children.

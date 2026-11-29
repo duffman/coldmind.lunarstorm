@@ -48,7 +48,7 @@ pub struct Host {
 pub struct Surface {
     /// What every host offers: `index.d.ts`.
     pub core: Vec<ModuleDecl>,
-    /// Globals every host installs. None are declared yet.
+    /// Globals every host installs (the builtins' `globalThis` declaration).
     pub globals: Vec<Item>,
     /// One entry per extension: its name and what it adds to the core.
     pub extensions: Vec<(&'static str, Vec<ModuleDecl>)>,
@@ -160,13 +160,76 @@ fn file(references: &[String], modules: &[ModuleDecl], base: &[ModuleDecl]) -> S
         if module.specifier == INTERNAL {
             internal(&mut out, module, find(base, INTERNAL).is_some());
         } else {
+            let mut body = String::new();
             for item in &module.items {
-                export(&mut out, "  ", "export ", item);
+                export(&mut body, "  ", "export ", item);
             }
+            out.push_str(&imported(module, body, base.iter().chain(modules)));
         }
         out.push_str("}\n");
     }
     out
+}
+
+/// Prefixes a module's body with imports of the classes it names but another
+/// module declares.
+///
+/// Fix: `node:fs/promises` returned `Stats` (from `node:fs`), `node:net` and
+/// `node:http` extended `EventEmitter` (from `node:events`) and `node:http`'s
+/// `Server` extended `node:net`'s, all unimported, so every type check of the
+/// emitted files failed (TS2304, TS2506). Decisions:
+/// - A class name another module declares is imported when it appears in the
+///   body as a whole word, from the first module that declares it. A word in a
+///   comment may import a class needlessly; an unused import in a declaration
+///   file is harmless.
+/// - A class extending a namesake (`class Server extends Server`) extends the
+///   other module's class, imported as `<Name>Base`.
+///
+/// # Arguments
+/// * `module` - the module the body belongs to.
+/// * `body` - its rendered exports.
+/// * `known` - every module the file and the layers below it declare.
+///
+/// # Returns
+/// The imports, then the body.
+fn imported<'m>(module: &ModuleDecl, mut body: String, known: impl Iterator<Item = &'m ModuleDecl>) -> String {
+    let own: Vec<&str> = module.items.iter().filter_map(|item| if let Item::Class(class) = item { Some(class.name) } else { None }).collect();
+    let mut classes: Vec<(&str, &str)> = Vec::new();
+    for other in known.filter(|other| other.specifier != module.specifier && other.specifier != INTERNAL) {
+        for item in &other.items {
+            if let Item::Class(class) = item {
+                if !classes.iter().any(|(name, _)| *name == class.name) {
+                    classes.push((class.name, other.specifier));
+                }
+            }
+        }
+    }
+    let mut imports = String::new();
+    for (name, specifier) in classes {
+        if own.contains(&name) {
+            let namesake = format!(" class {name} extends {name} {{");
+            if body.contains(&namesake) {
+                body = body.replace(&namesake, &format!(" class {name} extends {name}Base {{"));
+                let _ = writeln!(imports, "  import {{ {name} as {name}Base }} from \"{specifier}\";");
+            }
+        } else if mentions(&body, name) {
+            let _ = writeln!(imports, "  import {{ {name} }} from \"{specifier}\";");
+        }
+    }
+    imports + &body
+}
+
+/// # Arguments
+/// * `text` - TypeScript text.
+/// * `name` - an identifier.
+///
+/// # Returns
+/// Whether `name` appears in `text` as a whole identifier.
+fn mentions(text: &str, name: &str) -> bool {
+    let part = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+    text.match_indices(name).any(|(at, _)| {
+        !text[..at].chars().next_back().is_some_and(part) && !text[at + name.len()..].chars().next().is_some_and(part)
+    })
 }
 
 /// Renders the body of `lunarstorm:internal`: its classes, the `Ops` interface
@@ -203,6 +266,26 @@ fn internal(out: &mut String, module: &ModuleDecl, augments: bool) {
     if !augments {
         out.push_str("  /** The Runtime's natives and the host's, for host modules. */\n  export const ops: Ops;\n");
     }
+}
+
+/// Renders every export of one module, each with its JSDoc, as `export …;` lines.
+///
+/// Decision: public so other generators (the frontend's `@lunarstorm/api`
+/// package) declare a host module's functions with exactly the spelling
+/// `lunarstorm types` gives them.
+///
+/// # Arguments
+/// * `module` - the module.
+/// * `indent` - the indent of each declaration.
+///
+/// # Returns
+/// The lines.
+pub fn exports(module: &ModuleDecl, indent: &str) -> String {
+    let mut out = String::new();
+    for item in &module.items {
+        export(&mut out, indent, "export ", item);
+    }
+    out
 }
 
 /// Renders one declaration with its JSDoc.

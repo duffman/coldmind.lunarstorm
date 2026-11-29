@@ -92,7 +92,9 @@ pub fn resolve<'a>(build: &'a BuildOutput, path: &str) -> Option<(Cow<'a, [u8]>,
     match path.trim_start_matches('/') {
         "" | "index.html" => page(build).map(|html| (owned(html), "text/html; charset=utf-8")),
         "__zebra/worker.js" => Some((Cow::Borrowed(WORKER.as_bytes()), js)),
-        "__zebra/backend.js" => Some((owned(backend_module(&build.backend)), js)),
+        // A packaged backend is bytecode for the desktop host; the browser host runs
+        // source only, so it has no backend module to serve.
+        "__zebra/backend.js" => build.backend.source().map(|code| (owned(backend_module(code)), js)),
         "__zebra/bridge.js" => Some((Cow::Borrowed(BRIDGE_MODULE.as_bytes()), js)),
         "__zebra/api.js" => Some((Cow::Borrowed(API_MODULE.as_bytes()), js)),
         file => build.files.get(file).map(|bytes| (Cow::Borrowed(&bytes[..]), mime(file))),

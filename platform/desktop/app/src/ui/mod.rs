@@ -441,7 +441,7 @@ impl App {
                 _ => false,
             })
             .with_devtools(self.mode == Mode::Debug && cfg!(feature = "devtools"))
-            .with_url(format!("{}/index.html", self.origin));
+            .with_url(format!("{}/{}", self.origin, form.page));
         if form.bool_prop("transparent") == Some(true) {
             builder = builder.with_transparent(true);
         }

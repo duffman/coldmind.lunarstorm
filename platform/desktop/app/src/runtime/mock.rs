@@ -100,7 +100,10 @@ pub fn describe(message: &HostMessage) -> String {
         HostMessage::Load { backend, restore, epoch, config } => format!(
             "{TAG} load epoch={epoch} app={} backend={} bytes restore={}",
             config.application.id,
-            backend.len(),
+            match backend {
+                crate::pipeline::Code::Text(code) => code.len(),
+                crate::pipeline::Code::Package(package) => package.manifest().blobs.iter().map(|blob| blob.size as usize).sum(),
+            },
             restore
         ),
         HostMessage::Envelope(envelope) => {

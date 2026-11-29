@@ -17,20 +17,22 @@
 //! - The runtime source is embedded in this library, so a prebuilt debug runtime
 //!   builds a backend without any files of the framework on disk (spec 6).
 
+use std::borrow::Cow;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use lunarstorm_model::schema::{self, PropSpec, Type};
-use lunarstorm_model::{Element, Project, Value};
+use lunarstorm_model::{Element, Form, Project, Value};
 use rolldown::{BundlerBuilder, BundlerOptions, InputItem, OutputFormat, Platform, ResolveOptions};
 use rolldown_common::Output;
+use rolldown_plugin::{HookLoadArgs, HookLoadOutput, HookLoadReturn, HookUsage, Plugin, SharedLoadPluginContext};
 use serde_json::{json, Map, Value as Json};
 
 use crate::host::{literal, APPLICATION_OWNER};
 
-/// The backend runtime, `@desktop/forms`. Decision: a dummy inside this crate
-/// (`mock/forms.ts`) until a real framework exists.
-const RUNTIME: &str = include_str!("../mock/forms.ts");
+/// The backend runtime, `@desktop/forms`.
+const RUNTIME: &str = include_str!("../assets/forms.ts");
 
 /// The module the form classes import the runtime as.
 pub const RUNTIME_MODULE: &str = "@desktop/forms";
@@ -66,14 +68,15 @@ pub fn default_value(spec: &PropSpec) -> Json {
 /// every named element under `root`.
 ///
 /// # Arguments
-/// * `root` - the `<form>` or `<application>` element.
+/// * `form` - the form and its bridge exposure rules.
 ///
 /// # Returns
 /// The table, in document order.
-fn controls(root: &Element) -> Map<String, Json> {
+fn controls(form: &Form) -> Map<String, Json> {
+    let root = &form.root;
     let mut table = Map::new();
     root.walk(&mut |element| {
-        if std::ptr::eq(element, root) || element.name.is_empty() {
+        if std::ptr::eq(element, root) || element.name.is_empty() || !form.exposes(&element.name) {
             return;
         }
         let Some(kind) = schema::lookup(element.tag) else { return };
@@ -161,7 +164,7 @@ pub fn entry(project: &Project, root: &Path) -> String {
         forms.push_str(&format!(
             "    {name}: {{\n      create: module{index}[{name}] ?? module{index}.default,\n      controls: {controls},\n      connections: {connected},\n      actions: {links},\n    }},\n",
             name = json!(form.name),
-            controls = Json::Object(controls(&form.root)),
+            controls = Json::Object(controls(form)),
             connected = Json::Object(connected),
             links = Json::Object(links),
         ));
@@ -177,6 +180,24 @@ pub fn entry(project: &Project, root: &Path) -> String {
 
 /// A directory for the files of one bundling run, removed when dropped.
 struct WorkDir(PathBuf);
+
+/// Supply each lowered form at its original path so imports resolve from there.
+#[derive(Debug)]
+struct FormModules(HashMap<PathBuf, String>);
+
+impl Plugin for FormModules {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed("lunarstorm:form-modules")
+    }
+
+    async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
+        Ok(self.0.get(Path::new(args.id)).map(|source| HookLoadOutput { code: source.clone().into(), ..Default::default() }))
+    }
+
+    fn register_hook_usage(&self) -> HookUsage {
+        HookUsage::Load
+    }
+}
 
 impl WorkDir {
     /// Creates the directory.
@@ -234,6 +255,7 @@ pub fn generate(project: &Project, root: &Path) -> Result<String, String> {
     let runtime_path = work.0.join("forms.ts");
     fs::write(&entry_path, entry(project, root)).map_err(|error| error.to_string())?;
     fs::write(&runtime_path, RUNTIME).map_err(|error| error.to_string())?;
+    let modules = project.forms.iter().filter_map(|form| form.backend.as_ref().map(|source| (root.join(&form.class), source.clone()))).collect();
 
     let options = BundlerOptions {
         input: Some(vec![InputItem { name: Some("backend".into()), import: entry_path.to_string_lossy().into_owned() }]),
@@ -252,8 +274,11 @@ pub fn generate(project: &Project, root: &Path) -> Result<String, String> {
         .build()
         .map_err(|error| format!("cannot start the bundler: {error}"))?;
     runtime.block_on(async {
-        let mut bundler =
-            BundlerBuilder::default().with_options(options).build().map_err(|error| format!("bundler setup failed: {error:?}"))?;
+        let mut bundler = BundlerBuilder::default()
+            .with_options(options)
+            .with_plugins(vec![rolldown_plugin::__inner::Pluginable::new_shared(FormModules(modules))])
+            .build()
+            .map_err(|error| format!("bundler setup failed: {error:?}"))?;
         let output = bundler.generate().await.map_err(|errors| {
             errors.iter().map(|error| error.to_diagnostic().convert_to_string(false)).collect::<Vec<_>>().join("\n")
         })?;

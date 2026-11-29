@@ -47,8 +47,8 @@ use std::sync::Arc;
 pub enum HostMessage {
     /// Start (or replace) the app with a backend artifact.
     Load {
-        /// Backend artifact source.
-        backend: Arc<str>,
+        /// Backend artifact: source or a verified package.
+        backend: crate::pipeline::Code,
         /// Host configuration (permissions, limits).
         config: Arc<HostConfig>,
         /// Carried-over control values, `{Form: {Control: {prop: value}}}`.

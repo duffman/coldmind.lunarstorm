@@ -47,73 +47,231 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// The desktop starter project.
-///
-/// # Returns
-/// `platform/desktop/types/app` in the repository.
-#[cfg(feature = "build")]
-fn starter() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../desktop/types/app")
-}
-
 #[cfg(all(feature = "runtime", feature = "build"))]
 #[test]
 fn top_help_lists_every_package_and_the_host_commands() {
     let (status, out, _) = run(&["--help"], None);
     assert_eq!(status, 0);
-    for part in [
-        "RUNTIME — run and debug JavaScript on the Lunarstorm runtime",
-        "BUILD — build desktop projects for the native host",
-        "run a script",
-        "(default)",
-        "build a desktop project",
-        "describe",
-        "completions",
-    ] {
+    // A block heading is the package title alone, without its headline.
+    for heading in ["RUNTIME", "DEVELOPMENT", "PROJECT"] {
+        assert!(out.lines().any(|line| line.trim() == heading), "no bare {heading:?} heading in {out}");
+    }
+    for headline in ["run and debug JavaScript on the Lunarstorm runtime", "build, publish and develop lunar.project.json projects", " — "] {
+        assert!(!out.contains(headline), "{headline:?} is not shown: {out}");
+    }
+    for part in ["run a script or project (default)", "build the project", "describe", "completions"] {
         assert!(out.contains(part), "missing {part:?} in {out}");
     }
-    for gone in ["OPTIONS", "ENVIRONMENT", "MODULES"] {
+    for gone in ["OPTIONS", "ENVIRONMENT", "MODULES", "[options] [<dir>]"] {
         assert!(!out.contains(gone), "{gone:?} is not on the top-level screen: {out}");
     }
-    // Each command row is a three-column table row: name, arguments, description, with
-    // the description column starting at the same place in every block.
-    let row = |name: &str| out.lines().find(|line| line.trim_start().starts_with(&format!("{name} "))).unwrap_or_default().to_owned();
-    let (run_row, build_row, help_row) = (row("run"), row("build"), row("help"));
-    assert!(build_row.contains("[options] [<command>]"), "{build_row}");
-    assert!(help_row.contains("<command>..."), "{help_row}");
-    let column = |line: &str, text: &str| line.find(text).unwrap_or_else(|| panic!("{text:?} not in {line:?}"));
-    assert_eq!(column(&run_row, "run a script"), column(&build_row, "build a desktop project"), "{out}");
-    assert_eq!(column(&run_row, "run a script"), column(&help_row, "print the help"), "{out}");
+    // A command row is its name and a short description; what it takes is listed
+    // on the rows under it, one item each with its own description, and every
+    // description starts in the same column.
+    let lines: Vec<&str> = out.lines().collect();
+    // A command row starts in the first column (four spaces in); its items are indented further.
+    let at = |text: &str| lines.iter().position(|line| line.starts_with(&format!("    {text}"))).unwrap_or_else(|| panic!("no row {text:?} in {out}"));
+    let build = at("build ");
+    assert_eq!(lines[build + 1].trim().split("  ").next(), Some("[<dir>]"), "{out}");
+    assert!(lines[build + 2].contains("--release <release>") && lines[build + 3].contains("--key <developer.json>"), "{out}");
+    assert!(lines[at("help ") + 1].contains("<command>..."), "{out}");
+    assert!(!lines[at("describe ")].contains('<') && !lines[at("describe ") + 1].starts_with("               "), "describe takes nothing: {out}");
+    let column = |row: usize, text: &str| lines[row].find(text).unwrap_or_else(|| panic!("{text:?} not in {:?}", lines[row]));
+    assert_eq!(column(at("run "), "run a script"), column(build, "build the project"), "{out}");
+    assert_eq!(column(build, "build the project"), column(build + 1, "project directory"), "{out}");
     let (status, out, _) = run(&["build", "--help"], None);
     assert_eq!(status, 0);
-    for part in ["lunar build [options] [<command>]", "types", "check", "-p, --project <dir>", "[default: .]", "--color <when>"] {
+    for part in ["lunar build [options] [<dir>]", "--release <release>", "--key <developer.json>", "(default: the enclosing project)", "--color <when>"] {
         assert!(out.contains(part), "missing {part:?} in {out}");
     }
 }
 
-#[cfg(feature = "build")]
+/// `lunar project <type> create` then `lunar build` on the real binary: the app
+/// template (one unified form: `@outlet`, `@action`, `content()`) becomes one
+/// package holding its bytecode backend, generated frontend and host
+/// configuration (type-checked by `tsc` against the form and host declarations),
+/// and a created program builds and runs.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
 #[test]
-fn build_check_and_types_run_the_pipeline() {
-    let out = scratch("build");
-    let project = starter();
-    let (status, stdout, stderr) = run(&["build", "-p", project.to_str().unwrap(), "-o", out.to_str().unwrap()], None);
+fn created_projects_build_for_their_host_and_a_program_runs() {
+    let dir = scratch("create-build");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    let (app, tool) = (dir.join("notes"), dir.join("tool"));
+    assert_eq!(run(&["project", "app", "create", app.to_str().unwrap()], None).0, 0);
+    let (status, _, stderr) = run(&["build", app.to_str().unwrap()], None);
     assert_eq!(status, 0, "{stderr}");
-    assert!(stdout.starts_with("built ") && out.join("backend.js").is_file() && out.join("zebra.json").is_file(), "{stdout}");
+    assert!(!stderr.contains("type check skipped"), "the template is type-checked: {stderr}");
+    assert!(app.join("build/notes.jbn").is_file() && app.join("build/trust.json").is_file(), "{stderr}");
+    assert!(app.join("node_modules/@lunarstorm/api/index.d.ts").is_file() && app.join(".lunar/types/desktop.d.ts").is_file());
 
-    // `--project` is global: after the subcommand it reaches `check` through the context.
-    let (status, stdout, _) = run(&["build", "check", "--project", project.to_str().unwrap()], None);
-    assert_eq!((status, stdout.starts_with("ok: ")), (0, true), "{stdout}");
+    assert_eq!(run(&["project", "program", "create", tool.to_str().unwrap()], None).0, 0);
+    assert!(tool.join("lunar.project.json").is_file(), "create writes the project file");
+    let (status, _, stderr) = run(&["build", tool.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    let (trust, package) = (tool.join("build/trust.json"), tool.join("build/tool.jbn"));
+    let (status, stdout, stderr) = run(&["run", "--trust", trust.to_str().unwrap(), package.to_str().unwrap()], None);
+    assert_eq!((status, stdout.trim()), (0, "hello from tool"), "{stderr}");
+}
 
-    let empty = scratch("check-empty");
-    let (status, _, stderr) = run(&["build", "-p", empty.to_str().unwrap(), "check"], None);
-    assert_eq!((status, stderr.contains("error(s)")), (1, true), "{stderr}");
+/// The command surface: `lunar create <cli|module|desktop|library>`, then `run`,
+/// `build` and `publish` on the project directory.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
+#[test]
+fn create_then_run_build_and_publish_a_project() {
+    let dir = scratch("create-run");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    for kind in ["cli", "module", "desktop", "library"] {
+        let project = dir.join(kind);
+        let (status, _, stderr) = run(&["create", kind, project.to_str().unwrap()], None);
+        assert_eq!(status, 0, "{stderr}");
+        assert!(project.join("lunar.project.json").is_file(), "{kind}: create writes the project file");
+    }
+    let file = |kind: &str| std::fs::read_to_string(dir.join(kind).join("lunar.project.json")).unwrap();
+    assert!(file("desktop").contains("\"forms\": true") && file("library").contains("\"type\": \"library\""));
 
-    let typed = scratch("types");
-    std::fs::create_dir_all(typed.join("src")).unwrap();
-    let (status, stdout, _) = run(&["build", "-p", typed.to_str().unwrap(), "types"], None);
+    // `run` takes the project directory, then the program's arguments.
+    let cli = dir.join("cli");
+    let (status, stdout, stderr) = run(&["run", cli.to_str().unwrap()], None);
+    assert_eq!((status, stdout.trim()), (0, "hello from cli"), "{stderr}");
+
+    // `build` on a library compiles its entry and the module it re-exports.
+    let library = dir.join("library");
+    let (status, _, stderr) = run(&["build", library.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(library.join("build/library.jbn").is_file(), "{stderr}");
+
+    // `publish` needs an issued developer key; without one nothing is built.
+    let desktop = dir.join("desktop");
+    let (status, _, stderr) = run(&["publish", desktop.to_str().unwrap()], None);
+    assert_eq!(status, 2, "{stderr}");
+    assert!(stderr.contains("missing --key <developer.json>"), "{stderr}");
+    assert!(!desktop.join("build").exists());
+
+    // The former type names still create.
+    assert_eq!(run(&["project", "program", "create", dir.join("old").to_str().unwrap()], None).0, 0);
+}
+
+/// Runs `lunar` with `args` in the directory `cwd`.
+///
+/// # Arguments
+/// * `cwd` - the working directory.
+/// * `args` - command-line arguments.
+///
+/// # Returns
+/// `(exit status, stdout, stderr)`.
+fn run_in(cwd: &Path, args: &[&str]) -> (i32, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_lunar")).args(args).current_dir(cwd).env("NO_COLOR", "1").env_remove("LUNARSTORM_DEVELOPER_KEY").output().expect("spawn lunar");
+    (output.status.code().expect("exit status"), String::from_utf8_lossy(&output.stdout).into_owned(), String::from_utf8_lossy(&output.stderr).into_owned())
+}
+
+/// Like `tsc` finds `tsconfig.json`, `run`, `build` and `publish` without a
+/// directory find `lunar.project.json` in the current directory or the nearest
+/// parent; `publish` takes `developer.json` from the project root.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
+#[test]
+fn project_commands_find_the_project_from_any_folder_inside_it() {
+    let dir = scratch("find-up");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    for kind in ["cli", "desktop"] {
+        let (status, _, stderr) = run(&["create", kind, dir.join(kind).to_str().unwrap()], None);
+        assert_eq!(status, 0, "{stderr}");
+    }
+    let cli = dir.join("cli");
+    let (status, stdout, stderr) = run_in(&cli.join("src"), &["run"]);
+    assert_eq!((status, stdout.trim()), (0, "hello from cli"), "{stderr}");
+    let (status, _, stderr) = run_in(&cli.join("src"), &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(cli.join("build/cli.jbn").is_file(), "built at the project root, not in src: {stderr}");
+
+    let desktop = dir.join("desktop");
+    let forms = desktop.join("src/forms");
+    let (status, _, stderr) = run_in(&forms, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(desktop.join("build/desktop.jbn").is_file(), "{stderr}");
+
+    // `publish` uses the project's developer.json when no --key is given (this
+    // one is not a key, so signing refuses it by that path).
+    std::fs::write(desktop.join("developer.json"), "{}").unwrap();
+    let (status, _, stderr) = run_in(&forms, &["publish"]);
+    assert_ne!(status, 0);
+    assert!(!stderr.contains("missing --key") && stderr.contains("developer.json"), "{stderr}");
+
+    // Outside any project the error names the file it looked for.
+    let outside = scratch("find-up-outside");
+    let (status, _, stderr) = run_in(&outside, &["build"]);
+    assert_ne!(status, 0);
+    assert!(stderr.contains("lunar.project.json"), "{stderr}");
+}
+
+/// The top-level screen leaves the frontend tools out (they still run), and inside
+/// a project it opens with that project: what it is, its keys, its last build,
+/// its git state and the actions on it.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project", feature = "frontend"))]
+#[test]
+fn top_help_in_a_project_shows_the_project_and_hides_the_frontend_tools() {
+    let outside = scratch("project-screen-outside");
+    let (status, out, _) = run_in(&outside, &["--help"]);
     assert_eq!(status, 0);
-    assert!(stdout.starts_with("wrote "), "{stdout}");
-    assert!(std::fs::read_to_string(typed.join("src/desktop.d.ts")).unwrap().starts_with("// Generated by"));
+    assert!(!out.lines().any(|line| line.trim() == "FRONTEND" || line.trim_start().starts_with("serve ")), "{out}");
+    assert!(!out.contains("frontend tools"), "{out}");
+    assert!(!out.contains("THIS PROJECT"), "no project here: {out}");
+    let (status, out, stderr) = run_in(&outside, &["serve", "--help"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(out.contains("lunar serve"), "serve still runs: {out}");
+
+    let dir = scratch("project-screen");
+    let (status, _, stderr) = run(&["create", "desktop", dir.join("notes").to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    let forms = dir.join("notes/src/forms");
+    let (status, out, _) = run_in(&forms, &["--help"]);
+    assert_eq!(status, 0);
+    for part in ["THIS PROJECT", "notes 0.1.0", "desktop app", "never built", "not a git repository", "lunar build", "lunar publish", "needs a developer key"] {
+        assert!(out.contains(part), "missing {part:?} in {out}");
+    }
+    assert!(out.find("THIS PROJECT") < out.find("RUNTIME"), "the project comes first: {out}");
+
+    let (status, _, stderr) = run_in(&forms, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    let (_, out, _) = run_in(&forms, &["--help"]);
+    assert!(out.contains("build/notes.jbn") && out.contains("up to date") && out.contains(".lunar/dev.der"), "{out}");
+
+    let main = forms.join("main.tsx");
+    std::fs::write(&main, std::fs::read_to_string(&main).unwrap() + "\n").unwrap();
+    std::fs::write(dir.join("notes/developer.json"), "{}").unwrap();
+    let (_, out, _) = run_in(&forms, &["--help"]);
+    assert!(out.contains("sources changed since"), "{out}");
+    assert!(out.contains("developer.json") && !out.contains("needs a developer key"), "{out}");
+}
+
+/// Inside a project with a `frontend`, the frontend tools show on its screen with
+/// the options its `lunar.project.json` sets, and take those options when run
+/// there without arguments; a project without one does not list them.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project", feature = "frontend"))]
+#[test]
+fn a_project_frontend_lists_its_tools_and_they_take_its_options() {
+    let dir = scratch("project-frontend");
+    let web = dir.join("web");
+    std::fs::create_dir_all(web.join("frontend/src")).unwrap();
+    let file = r#"{"schema":1,"name":"web","type":"app","frontend":{"root":"frontend","entry":"index.html","port":5199,"out":"dist-web"},"windows":[{"name":"Main"}]}"#;
+    std::fs::write(web.join("lunar.project.json"), file).unwrap();
+    std::fs::write(web.join("frontend/index.html"), "<!doctype html><html><body><script type=\"module\" src=\"./src/main.ts\"></script></body></html>").unwrap();
+    std::fs::write(web.join("frontend/src/main.ts"), "document.body.append('hi');\n").unwrap();
+    let inside = web.join("frontend/src");
+    let (status, out, stderr) = run_in(&inside, &["--help"]);
+    assert_eq!(status, 0, "{stderr}");
+    let frontend = out.find("\n  FRONTEND\n").unwrap_or_else(|| panic!("no FRONTEND section in {out}"));
+    assert!(frontend < out.find("RUNTIME").unwrap(), "{out}");
+    for part in ["lunar serve", "frontend/ on port 5199", "lunar bundle", "dist-web/", "lunar preview"] {
+        assert!(out[frontend..].contains(part), "missing {part:?} in {out}");
+    }
+    let (status, _, stderr) = run_in(&inside, &["bundle"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(web.join("dist-web/index.html").is_file(), "bundle took root and out from the project: {stderr}");
+
+    let (status, _, stderr) = run(&["create", "desktop", dir.join("forms").to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    let (_, out, _) = run_in(&dir.join("forms"), &["--help"]);
+    assert!(out.contains("THIS PROJECT") && !out.contains("FRONTEND"), "{out}");
 }
 
 #[cfg(all(feature = "runtime", feature = "build"))]
@@ -123,9 +281,9 @@ fn usage_errors_name_the_path_the_user_typed() {
     assert_eq!(status, 2);
     assert_eq!(err, "error: unknown command 'biuld'\n  hint: did you mean 'build'?\n  usage: lunar --help\n");
 
-    let (status, _, err) = run(&["build", "--projet", "x"], None);
+    let (status, _, err) = run(&["build", "--relase", "x"], None);
     assert_eq!(status, 2);
-    assert_eq!(err, "error: unknown option '--projet'\n  hint: did you mean '--project'?\n  usage: lunar build --help\n");
+    assert_eq!(err, "error: unknown option '--relase'\n  hint: did you mean '--release'?\n  usage: lunar build --help\n");
 
     let (status, _, err) = run(&["run"], None);
     assert_eq!(status, 2);
@@ -141,9 +299,11 @@ fn describe_prints_the_whole_tree() {
     let commands = tree["commands"].as_array().unwrap();
     let named = |name: &str| commands.iter().find(|command| command["name"] == name).unwrap_or_else(|| panic!("no {name}"));
     assert_eq!(named("run")["default"], true);
-    let children: Vec<&str> = named("build")["commands"].as_array().unwrap().iter().map(|child| child["name"].as_str().unwrap()).collect();
-    assert_eq!(children, ["types", "check"]);
-    assert_eq!(named("build")["args"][0]["global"], true);
+    let args: Vec<&str> = named("build")["args"].as_array().unwrap().iter().map(|arg| arg["name"].as_str().unwrap()).collect();
+    assert_eq!(args, ["dir", "release", "key"]);
+    assert_eq!((named("build")["args"][0]["kind"].as_str(), named("build")["args"][2]["env"].as_str()), (Some("positional"), Some("LUNARSTORM_DEVELOPER_KEY")));
+    assert!(named("build")["commands"].as_array().unwrap().is_empty());
+    assert!(commands.iter().any(|command| command["name"] == "dev"));
     assert_eq!(tree["options"][0]["choices"], serde_json::json!(["auto", "always", "never"]));
 }
 
@@ -156,10 +316,9 @@ fn completion_follows_the_tree() {
     assert!(script.starts_with("autoload -U +X bashcompinit"), "{script}");
 
     assert_eq!(run(&["__complete", "bui"], None).1, "build\n");
-    assert_eq!(run(&["__complete", "build", ""], None).1, "types\ncheck\n");
-    assert_eq!(run(&["__complete", "build", "types", "--pro"], None).1, "--project\n");
+    assert_eq!(run(&["__complete", "build", "--rel"], None).1, "--release\n");
     assert_eq!(run(&["__complete", "--color", ""], None).1, "auto\nalways\nnever\n");
-    assert_eq!(run(&["__complete", "build", "-p", ""], None).1, "");
+    assert_eq!(run(&["__complete", "build", "--release", ""], None).1, "");
 }
 
 /// `lunarstorm types` is listed, writes one file per layer, refuses a file as
@@ -168,16 +327,16 @@ fn completion_follows_the_tree() {
 #[test]
 fn types_writes_the_declaration_files() {
     let (_, help, _) = run(&["--help"], None);
-    assert!(help.contains("write the TypeScript declarations of every host"), "{help}");
+    assert!(help.contains("write the hosts' TypeScript declarations"), "{help}");
     let (status, help, _) = run(&["types", "--help"], None);
     assert_eq!((status, help.contains("--out <dir>")), (0, true), "{help}");
 
     let out = scratch("types").join("lunartypes");
     let (status, stdout, stderr) = run(&["types", "--out", out.to_str().unwrap()], None);
     assert_eq!(status, 0, "{stderr}");
-    assert_eq!(stdout, format!("wrote 4 files to {}\n", out.display()));
+    assert_eq!(stdout, format!("wrote 5 files to {}\n", out.display()));
     // Whether the files match the declarations is runtime/typescript-declarations/tests/generated.rs's check.
-    for file in ["index.d.ts", "cli.d.ts", "desktop.d.ts", "extensions/hostapi.d.ts"] {
+    for file in ["index.d.ts", "globals.d.ts", "cli.d.ts", "desktop.d.ts", "extensions/hostapi.d.ts"] {
         let written = std::fs::read_to_string(out.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
         assert!(written.starts_with("// Generated by `lunarstorm types`"), "{file}: {written}");
     }
@@ -535,4 +694,84 @@ fn debug_all_filter_stops_at_a_caught_throw_and_continues() {
     assert_eq!(stops.len(), 1, "{stops:?}");
     assert!(stops[0].contains(r#""reason":"exception""#), "{stops:?}");
     assert!(stderr.contains("caught handled") && stderr.contains("done"), "script output goes to stderr: {stderr}");
+}
+
+/// A `lunar.project.json` program goes through the shared compiler on the real
+/// binary: `lunar project compile` writes the package and its trust file, and
+/// `lunar run --trust` runs it.
+#[cfg(all(feature = "runtime", feature = "project"))]
+#[test]
+fn a_project_file_program_compiles_and_runs() {
+    let dir = scratch("project-file-program");
+    std::fs::create_dir_all(dir.join("src")).expect("src");
+    std::fs::write(dir.join("lunar.project.json"), r#"{ "schema": 1, "name": "twice", "type": "program", "backend": { "entry": "src/main.ts" } }"#).expect("project file");
+    std::fs::write(dir.join("src/main.ts"), "import { twice } from './twice.ts';\nconsole.log(`twice: ${twice(21)}`);\n").expect("main.ts");
+    std::fs::write(dir.join("src/twice.ts"), "export const twice = (n: number): number => n * 2;\n").expect("twice.ts");
+
+    let (status, _, stderr) = run(&["project", "compile", dir.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(stderr.contains("type check skipped: no tsconfig.json"), "{stderr}");
+    let (trust, package) = (dir.join("build/trust.json"), dir.join("build/twice.jbn"));
+    let (status, stdout, stderr) = run(&["run", "--trust", trust.to_str().unwrap(), package.to_str().unwrap()], None);
+    assert_eq!((status, stdout.trim()), (0, "twice: 42"), "{stderr}");
+}
+
+/// A project made by `lunar new` is one `lunar.project.json` holding the package
+/// fields, `compilerOptions` and, once jetpack has saved into it, `dependencies`.
+/// `run` and `build` inside it load that same file.
+///
+/// Defect: after main (jetpack, `lunar new`) was merged into the compiler branch,
+/// the schema refused every field `lunar new` and jetpack write, and a file without
+/// `"schema"`, so a new project could not run or build.
+#[cfg(all(feature = "runtime", feature = "build", feature = "project"))]
+#[test]
+fn a_project_from_lunar_new_runs_and_builds_with_dependencies() {
+    let dir = scratch("new-run-build");
+    std::fs::write(dir.join("package.json"), r#"{"type":"commonjs"}"#).expect("an enclosing package");
+    let app = dir.join("hello");
+    let (status, _, stderr) = run(&["new", app.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+
+    // What jetpack writes on `lunar add`.
+    let file = app.join("lunar.project.json");
+    let mut project: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    project["dependencies"] = serde_json::json!({ "left-pad": "^1.3.0" });
+    std::fs::write(&file, serde_json::to_vec_pretty(&project).unwrap()).unwrap();
+    // What `lunar install` then lays out: a declared package must be installed
+    // before `run` and `build` (packages.rs covers the not-installed error).
+    std::fs::create_dir_all(app.join("node_modules/left-pad")).unwrap();
+    std::fs::write(app.join("node_modules/left-pad/package.json"), r#"{"name":"left-pad","version":"1.3.0"}"#).unwrap();
+
+    let (status, stdout, stderr) = run_in(&app, &["run"]);
+    assert_eq!((status, stdout.trim()), (0, "Hello via Lunarstorm!"), "{stderr}");
+    let (status, _, stderr) = run_in(&app, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(app.join("build/hello.jbn").is_file(), "{stderr}");
+}
+
+/// `lunar build` type-checks a `lunar new` project with the `compilerOptions` in
+/// its project file and the runtime's declarations: the template passes, a type
+/// error fails the build with `tsc`'s diagnostic.
+///
+/// Decision: runs the `tsc` on `PATH`, as `lunar build` does; without one the
+/// test says so on stderr and passes.
+#[test]
+fn build_type_checks_a_lunar_new_project_with_its_compiler_options() {
+    if Command::new("tsc").arg("--version").output().map_or(true, |output| !output.status.success()) {
+        eprintln!("skipped: tsc is not on PATH");
+        return;
+    }
+    let dir = scratch("build-type-check");
+    let app = dir.join("hello");
+    let (status, _, stderr) = run(&["new", app.to_str().unwrap()], None);
+    assert_eq!(status, 0, "{stderr}");
+
+    let (status, _, stderr) = run_in(&app, &["build"]);
+    assert_eq!(status, 0, "{stderr}");
+    assert!(!stderr.contains("type check skipped"), "{stderr}");
+
+    std::fs::write(app.join("index.ts"), "const count: number = 'one';\nconsole.log(count);\n").unwrap();
+    let (status, _, stderr) = run_in(&app, &["build"]);
+    assert_eq!(status, 1, "{stderr}");
+    assert!(stderr.contains("TS2322"), "{stderr}");
 }

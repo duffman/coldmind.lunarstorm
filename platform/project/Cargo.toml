@@ -14,8 +14,12 @@ description = "Lunarstorm project commands: registered project types and their a
 lunarstorm-cli-contract = { path = "../../crates/cli-contract" }
 lunarstorm-host-command-line = { path = "../cli/host" }
 lunarstorm-jbn-package-format = { path = "../../runtime/jbn-package-format" }
-# Developer certificates: the same version and features `lunarstorm-jbn-package-format` uses.
-ed25519-dalek = { version = "2", features = ["pkcs8", "alloc"] }
+# Signing, the development key, `.jbn` + trust file writing and developer keys: the
+# code every host's compiler shares.
+lunarstorm-compiler = { path = "../development/crates/compiler" }
+# `lunar.project.json` projects: the schema, and the CLI host's compiler target.
+lunarstorm-project-file = { path = "../development/crates/project-file" }
+lunarstorm-cli-compiler = { path = "../development/crates/cli-compiler" }
 serde_json.workspace = true
 
 [dev-dependencies]

@@ -91,6 +91,9 @@ pub struct Application {
 pub struct FormConfig {
     /// Form name; also the window id on the wire.
     pub name: String,
+    /// The page the window shows, a frontend path (a project file window's `page`).
+    #[serde(default = "index_page")]
+    pub page: String,
     /// Form properties of 2.3, literal values from the view resource.
     #[serde(default)]
     pub props: Map<String, Value>,
@@ -280,6 +283,14 @@ impl Default for Limits {
 /// `true`.
 fn yes() -> bool {
     true
+}
+
+/// A form's page when it names none.
+///
+/// # Returns
+/// `index.html`, the one page every form showed before windows had their own.
+fn index_page() -> String {
+    String::from("index.html")
 }
 
 /// Default per-message budget.

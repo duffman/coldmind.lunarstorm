@@ -3,14 +3,15 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use lunarstorm_pipeline::{build, frontend};
 use tempfile::TempDir;
 
 /// # Returns
-/// The crate's dummy component theme (`mock/`).
+/// The crate's component assets.
 fn theme() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("mock")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("assets")
 }
 
 /// Writes a project to a temporary directory.
@@ -61,6 +62,46 @@ export default () =>\n\
 \x20   h(C.listview, {\"name\":\"Table\",\"align\":\"client\"},\n\
 \x20     h(C.column, {\"name\":\"NameColumn\",\"caption\":\"Name\",\"width\":120})));\n"
     );
+}
+
+#[test]
+fn the_compiler_emits_separate_frontend_and_backend_files_from_one_form() {
+    let app = r#"export default (<application id="split" mainForm="Main" />);"#;
+    let form = r#"
+import { action, Form, outlet, type Label } from '@desktop/forms';
+
+export class Main extends Form {
+  @outlet status!: Label;
+
+  @action save() {
+    this.status.caption = 'Saved on the backend';
+  }
+
+  content() {
+    return (
+      <form name="Main">
+        <label name="status" caption="Ready" />
+        <button name="submit" onClick={this.save} caption="Submit this form" />
+      </form>
+    );
+  }
+}
+"#;
+    let source = project(&[("src/app.tsx", app), ("src/forms/main.tsx", form)]);
+    let out = TempDir::new().expect("output dir");
+    let result = Command::new(env!("CARGO_BIN_EXE_lunarstorm-build"))
+        .args([source.path(), out.path()])
+        .output()
+        .expect("run the compiler");
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+
+    let frontend = fs::read_to_string(out.path().join("frontend/forms/Main.js")).expect("frontend form module");
+    assert!(frontend.contains("h(C.button") && frontend.contains("Submit this form"));
+    assert!(!frontend.contains("Saved on the backend"));
+
+    let backend = fs::read_to_string(out.path().join("backend.js")).expect("backend module");
+    assert!(backend.contains("Saved on the backend") && backend.contains("submit.onClick"));
+    assert!(!backend.contains("Submit this form") && !backend.contains("content()"));
 }
 
 #[test]

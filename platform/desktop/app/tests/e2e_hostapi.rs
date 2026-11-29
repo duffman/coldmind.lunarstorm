@@ -26,7 +26,9 @@ const CONFIG: &str = r#"{
 
 /// The page. In order: an escape attempt (its error code goes to `denied.txt`), a
 /// raw `call` to an area the host does not offer (its code goes to `refused.txt`),
-/// then `in.txt` read back into `out.txt`, last, as the signal that it is done.
+/// then `in.txt` read back into `out.txt`, through `hostapi.fs` and through
+/// `window.lunarstorm.call` (the transport of `@lunarstorm/api`), last, as the
+/// signal that it is done.
 const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>e2e</title><script>
 (async () => {
   const fs = window.lunarstorm.hostapi.fs;
@@ -43,7 +45,8 @@ const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>e2e</title><sc
   });
   const hidden = window.lunarstorm.hostapi.nope === undefined ? '' : 'visible:';
   await fs.writeText('refused.txt', hidden + await raw('nope.x'));
-  await fs.writeText('out.txt', 'got:' + await fs.readText('in.txt'));
+  const byName = await window.lunarstorm.call('fs.readText', ['in.txt']);
+  await fs.writeText('out.txt', 'got:' + await fs.readText('in.txt') + '|' + byName);
 })();
 </script>"#;
 
@@ -91,7 +94,7 @@ fn a_webview_call_reaches_the_fs_area_through_the_runtime_and_back() {
 
     let _app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
     let until = Instant::now() + Duration::from_secs(20);
-    assert_eq!(wait_for(&data.join("out.txt"), until), "got:hello from disk");
+    assert_eq!(wait_for(&data.join("out.txt"), until), "got:hello from disk|hello from disk");
     assert_eq!(wait_for(&data.join("denied.txt"), until), "EACCES");
     assert_eq!(wait_for(&data.join("refused.txt"), until), "EREFUSED");
     assert_eq!(std::fs::read_to_string(base.join("escape.txt")).expect("escape.txt"), "secret");

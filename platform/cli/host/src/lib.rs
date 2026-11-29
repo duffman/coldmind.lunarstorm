@@ -16,3 +16,13 @@ mod terminal_ui_area;
 mod terminal_ui_module;
 
 pub use lunar_runtime_commands::{compile, engine, package, type_files};
+
+/// The CLI host's whole API, every HostApi area it installs, as
+/// `lunar_extension_hostapi::HostApi::spec` describes it. The compilers check a
+/// project's `permissions.hostapi` against it.
+///
+/// # Returns
+/// The spec.
+pub fn spec() -> serde_json::Value {
+    lunar_extension_hostapi::HostApi::<lunarstorm_engine_quickjs_adapter::QuickJs, _>::new((terminal_ui_area::Ui,)).spec()
+}

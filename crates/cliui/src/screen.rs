@@ -87,8 +87,17 @@ pub fn brand(pen: Pen, brand: &Brand) -> String {
 /// The screen, newline-terminated.
 pub fn help(pen: Pen, identity: &Brand, parts: &[Part]) -> String {
     let rows = || parts.iter().filter_map(|part| if let Part::Table((_, rows)) = part { Some(*rows) } else { None }).flatten();
-    let name_width = rows().map(|(name, _, _)| name.chars().count()).max().unwrap_or(0);
-    let args_width = rows().map(|(_, args, _)| args.chars().count()).max().unwrap_or(0);
+    // Decision: two columns, not three. A row with a name is a command; a row
+    // without one is an item the command above takes, indented two spaces under
+    // it. One description column for all tables starts two spaces after the
+    // widest left part, so short commands do not push descriptions far right
+    // (the former separate arguments column did).
+    let left = |name: &str, args: &str| match (name.is_empty(), args.is_empty()) {
+        (true, _) => format!("  {args}"),
+        (false, true) => name.to_owned(),
+        (false, false) => format!("{name}  {args}"),
+    };
+    let width = rows().map(|(name, args, _)| left(name, args).chars().count()).max().unwrap_or(0);
     let mut out = format!("\n  {}\n  {}\n", brand(pen, identity), pen.sgr("2", identity.tagline));
     let mut tables = 0;
     for part in parts {
@@ -109,9 +118,16 @@ pub fn help(pen: Pen, identity: &Brand, parts: &[Part]) -> String {
                 tables += 1;
                 out.push_str(&format!("\n  {}\n", pen.sgr(&format!("1;{}", pen.fg(color)), title)));
                 for (name, args, about) in *rows {
-                    let name = pen.rgb(color, &format!("{name:<name_width$}"));
-                    let args = pen.sgr(&format!("2;{}", pen.fg(shade(color))), &format!("{args:<args_width$}"));
-                    out.push_str(&format!("    {name}  {args}  {about}\n"));
+                    // Padding is measured on the plain text; the command is in the
+                    // table's color, its items in a darker shade of it (not faint:
+                    // faint items were unreadable on translucent terminals).
+                    let pad = " ".repeat(width - left(name, args).chars().count());
+                    let text = match (name.is_empty(), args.is_empty()) {
+                        (true, _) => format!("  {}", pen.rgb(shade(color), args)),
+                        (false, true) => pen.rgb(color, name),
+                        (false, false) => format!("{}  {}", pen.rgb(color, name), pen.rgb(shade(color), args)),
+                    };
+                    out.push_str(&format!("    {text}{pad}  {about}\n"));
                 }
             }
         }
@@ -182,19 +198,20 @@ mod tests {
     use super::*;
     use crate::term::Depth;
 
-    /// Each table takes the next palette color for its title and commands, and its
-    /// arguments are faint in a darker shade of that color.
+    /// Each table takes the next palette color for its title and commands, and the
+    /// items under a command are in a darker shade of that color, not faint.
     #[test]
-    fn each_table_has_its_own_palette_color_and_faint_darker_arguments() {
+    fn each_table_has_its_own_palette_color_and_darker_items() {
         let identity = Brand { mark: "m", version: "1", tagline: "t" };
-        let first: &[Row] = &[("run", "<file>", "runs")];
-        let second: &[Row] = &[("build", "[options]", "builds")];
+        let first: &[Row] = &[("run", "", "runs"), ("", "<file>", "the file")];
+        let second: &[Row] = &[("build", "", "builds"), ("", "--key <k>", "the key")];
         let screen = help(Pen(Depth::True), &identity, &[Part::Table(("A", first)), Part::Table(("B", second))]);
         let fg = |(r, g, b): Rgb| format!("38;2;{r};{g};{b}");
         assert!(screen.contains(&format!("\x1b[1;{}mA\x1b[0m", fg(PALETTE[0]))), "{screen:?}");
         assert!(screen.contains(&format!("\x1b[1;{}mB\x1b[0m", fg(PALETTE[1]))), "{screen:?}");
-        assert!(screen.contains(&format!("\x1b[2;{}m<file>", fg(shade(PALETTE[0])))), "{screen:?}");
-        assert!(screen.contains(&format!("\x1b[2;{}m[options]", fg(shade(PALETTE[1])))), "{screen:?}");
+        assert!(screen.contains(&format!("\x1b[{}m<file>", fg(shade(PALETTE[0])))), "{screen:?}");
+        assert!(screen.contains(&format!("\x1b[{}m--key <k>", fg(shade(PALETTE[1])))), "{screen:?}");
+        assert!(!screen.contains("\x1b[2;"), "nothing is faint: {screen:?}");
     }
 
     /// A row label as wide as the left column or wider still has a gap before its
@@ -208,16 +225,20 @@ mod tests {
         assert!(screen.contains(&format!("{wide}  about")), "{screen}");
     }
 
-    /// The columns line up across tables, and a plain stream gets no escape codes.
+    /// Two columns: items sit two spaces under their command, and the descriptions
+    /// line up across tables two spaces after the widest left part. A plain stream
+    /// gets no escape codes.
     #[test]
-    fn table_columns_line_up_across_tables_on_a_plain_stream() {
+    fn items_sit_under_their_command_and_descriptions_line_up_on_a_plain_stream() {
         let identity = Brand { mark: "m", version: "1", tagline: "t" };
-        let first: &[Row] = &[("run", "<file>", "runs")];
-        let second: &[Row] = &[("transpile", "[options] <file>", "transpiles")];
+        let first: &[Row] = &[("run", "", "runs"), ("", "<file>", "the file")];
+        let second: &[Row] = &[("transpile", "", "transpiles"), ("", "-o, --out <file>", "output")];
         let screen = help(Pen(Depth::Plain), &identity, &[Part::Table(("A", first)), Part::Table(("B", second))]);
         assert!(!screen.contains('\x1b'), "{screen:?}");
         let column = |text: &str| screen.lines().find_map(|line| line.find(text)).unwrap();
         assert_eq!(column("runs"), column("transpiles"), "{screen}");
-        assert_eq!(column("<file>"), column("[options] <file>"), "{screen}");
+        assert_eq!(column("runs"), column("output"), "{screen}");
+        assert_eq!(column("<file>"), column("run") + 2, "{screen}");
+        assert_eq!(column("output"), column("-o, --out <file>") + "-o, --out <file>".len() + 2, "{screen}");
     }
 }

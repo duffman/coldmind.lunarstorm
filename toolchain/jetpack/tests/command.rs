@@ -114,7 +114,7 @@ fn add_list_ci_remove_on_a_lunar_project() {
     assert_eq!(project_json(project)["compilerOptions"]["strict"], true);
     assert!(!project.join("package.json").exists(), "add wrote a package.json beside lunar.project.json");
     assert!(project.join("node_modules/test-pkg/package.json").is_file());
-    assert!(project.join("rustnpm-lock.json").is_file());
+    assert!(project.join("lunar-lock.json").is_file());
 
     assert_eq!(lunar(&["list", "--dir", dir]), 0);
 
@@ -127,4 +127,49 @@ fn add_list_ci_remove_on_a_lunar_project() {
     assert!(!project.join("node_modules/test-pkg").exists());
 
     assert_eq!(lunar(&["remove", "test-pkg", "--dir", dir, "--registry", &url]), 1, "removing a package that is not listed");
+}
+
+/// A project with the lockfile under its earlier name, `rustnpm-lock.json`:
+/// `ci` installs from it, and the next command that writes the lockfile writes
+/// `lunar-lock.json` and removes the old one.
+#[test]
+fn an_old_rustnpm_lockfile_is_read_and_replaced_by_lunar_lock_json() {
+    let url = registry();
+    let tmp = tempfile::tempdir().unwrap();
+    let project = tmp.path();
+    let dir = project.to_str().unwrap();
+    fs::write(project.join("lunar.project.json"), r#"{"schema":1,"name":"hello","version":"0.1.0","type":"program","backend":{"entry":"index.ts"}}"#).unwrap();
+    assert_eq!(lunar(&["add", "test-pkg", "--dir", dir, "--registry", &url]), 0);
+    fs::rename(project.join("lunar-lock.json"), project.join("rustnpm-lock.json")).expect("add wrote lunar-lock.json");
+    fs::remove_dir_all(project.join("node_modules")).unwrap();
+
+    assert_eq!(lunar(&["ci", "--dir", dir, "--registry", &url]), 0, "ci reads rustnpm-lock.json");
+    assert!(project.join("node_modules/test-pkg/package.json").is_file());
+
+    assert_eq!(lunar(&["install", "--dir", dir, "--registry", &url]), 0);
+    assert!(project.join("lunar-lock.json").is_file());
+    assert!(!project.join("rustnpm-lock.json").exists(), "install left the old lockfile");
+}
+
+/// `add` on a project in the shape `lunar new` writes keeps the fields the
+/// compilers read (`schema`, `type`, `backend`) next to the dependency it saves,
+/// so the project still runs and builds afterwards.
+#[test]
+fn add_keeps_the_project_fields_of_a_lunar_new_project() {
+    let url = registry();
+    let tmp = tempfile::tempdir().unwrap();
+    let project = tmp.path();
+    let dir = project.to_str().unwrap();
+    fs::write(
+        project.join("lunar.project.json"),
+        r#"{"schema":1,"name":"hello","version":"0.1.0","type":"program","backend":{"entry":"index.ts"},"private":true,"main":"index.ts","compilerOptions":{"strict":true}}"#,
+    )
+    .unwrap();
+
+    assert_eq!(lunar(&["add", "test-pkg", "--dir", dir, "--registry", &url]), 0);
+    let saved = project_json(project);
+    assert_eq!(saved["dependencies"]["test-pkg"], "^1.0.0");
+    assert_eq!((saved["schema"].clone(), saved["type"].clone()), (serde_json::json!(1), serde_json::json!("program")));
+    assert_eq!(saved["backend"]["entry"], "index.ts");
+    assert_eq!(saved["compilerOptions"]["strict"], true);
 }

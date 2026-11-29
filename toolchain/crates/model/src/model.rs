@@ -94,6 +94,22 @@ pub struct Form {
     pub class: PathBuf,
     /// The `<form>` element.
     pub root: Element,
+    /// The unified form's backend module: its source with `content()` removed and
+    /// the markers lowered. `None` for a form written as a view resource and a
+    /// form class, where [`Form::class`] is the backend as it is on disk.
+    pub backend: Option<String>,
+    /// The `@outlet` members of a unified form: the controls whose props cross
+    /// the bridge. Empty for a split form, where every named control does.
+    pub outlets: Vec<String>,
+    /// The `@action` methods of a unified form: the handlers the UI may call.
+    pub actions: Vec<String>,
+}
+
+impl Form {
+    /// Whether the backend may read and write a named control's properties.
+    pub fn exposes(&self, control: &str) -> bool {
+        self.backend.is_none() || self.outlets.iter().any(|outlet| outlet == control)
+    }
 }
 
 /// The whole project.
