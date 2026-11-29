@@ -8,6 +8,11 @@ packages from the real npm registry, the real `tsc` and real desktop windows:
   cli      new, the project screen, add, run, build (type-checked), the built
            .jbn, a type error, uninstalled packages, ci, the old lockfile name,
            list, remove
+  desktop create
+           lunar create desktop: the files it writes; the untouched starter
+           builds type-checked, a type error in its form fails, lunar run opens
+           its window and the page reaches the backend, lunar debug shows a
+           source edit in the open window, the packed starter opens its window
   desktop  an app with a package: lunar run (release), lunar debug (from
            source) and the app packed by lunarstorm-pack with node_modules moved
            out of reach
@@ -69,6 +74,25 @@ serve((_message: unknown) => (pattern.length > 0 ? undefined : undefined));
 """
 DESKTOP_INPUT = "a.b"
 DESKTOP_OUTPUT = "a\\.b"
+
+# What `lunar create desktop` writes, besides generated node_modules/ and .lunar/.
+STARTER_FILES = {".gitignore", "README.md", "lunar.project.json", "src/app.tsx", "src/forms/main.tsx", "tsconfig.json"}
+# The starter form's caption, which is its window's title.
+STARTER_TITLE = "Lunarstorm"
+# The host's line once a window's page has run and reached its backend.
+CONNECTED = "Main: WebView connected over IPC (backend epoch 1, loaded"
+
+# Lists the titles of the on-screen windows owned by the given pids, one per line.
+# Decision: CoreGraphics through a Swift tool compiled once per run; a window's
+# title is what the starter shows of itself without UI scripting, which needs the
+# Accessibility permission. Titles need Screen Recording; without it they are empty.
+WINDOWS_SWIFT = """import CoreGraphics
+let pids = Set(CommandLine.arguments.dropFirst().compactMap { Int($0) })
+let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+for w in list where pids.contains(w[kCGWindowOwnerPID as String] as? Int ?? -1) && (w[kCGWindowLayer as String] as? Int) == 0 {
+  print(w[kCGWindowName as String] as? String ?? "")
+}
+"""
 
 
 class Failed(Exception):
@@ -164,6 +188,161 @@ def run_app(command, out, seconds=90):
             pass
         process.wait()
         log.close()
+
+
+class Window:
+    """A desktop app started in its own process group, seen through its windows and log."""
+
+    tool = None  # the compiled WINDOWS_SWIFT, built on first use
+
+    def __init__(self, command, log):
+        """Starts `command`, its output going to `log`."""
+        if Window.tool is None:
+            source, Window.tool = WORK / "windows.swift", WORK / "windows"
+            source.write_text(WINDOWS_SWIFT)
+            subprocess.run(["swiftc", "-O", "-o", str(Window.tool), str(source)], check=True, capture_output=True)
+        self.log_path = log
+        self.log = open(log, "w")
+        self.process = subprocess.Popen([str(part) for part in command], stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+
+    def titles(self):
+        """The titles of the group's on-screen windows (`lunar` starts lunarstorm-debug as a child)."""
+        pids = subprocess.run(["pgrep", "-g", str(self.process.pid)], capture_output=True, text=True).stdout.split()
+        listed = subprocess.run([str(Window.tool), *pids], capture_output=True, text=True).stdout
+        return [line for line in listed.splitlines()]
+
+    def output(self):
+        """What the app printed so far."""
+        self.log.flush()
+        return self.log_path.read_text()
+
+    def wait(self, what, seen, seconds=90):
+        """Polls `seen()` until it is truthy; fails with the titles and the app output."""
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            found = seen()
+            if found:
+                return found
+            if self.process.poll() is not None:
+                break
+            time.sleep(0.25)
+        titles = self.titles()
+        hint = "\n(windows without titles: grant Screen Recording to this terminal)" if titles and not any(titles) else ""
+        raise Failed(f"{what}: not seen within {seconds}s; windows {titles!r}{hint}\n--- app output ---\n{self.output()[-3000:]}")
+
+    def wait_title(self, title, seconds=90):
+        """Waits for a window titled `title`."""
+        return self.wait(f"a window titled {title!r}", lambda: title in self.titles(), seconds) and title
+
+    def wait_connected(self, seconds=90):
+        """Waits for the page to reach its backend; returns that log line."""
+        line = lambda: next((l.strip() for l in self.output().splitlines() if CONNECTED in l), None)
+        return self.wait("the page connected to its backend", line, seconds)
+
+    def stop(self):
+        """Kills the whole group."""
+        try:
+            os.killpg(self.process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        self.process.wait()
+        self.log.close()
+
+
+def pack_app(h, project, out):
+    """Packs a built app with lunarstorm-pack; returns (bundle, its executable)."""
+    done = subprocess.run([str(h.pack), str(project), "--runtime", str(h.release), "--out", str(out)], capture_output=True, text=True, timeout=600)
+    expect(done.returncode == 0, f"lunarstorm-pack exited {done.returncode}", done.stdout + done.stderr)
+    bundle = Path(done.stdout.strip().splitlines()[-1])
+    executables = list((bundle / "Contents" / "MacOS").iterdir()) if bundle.suffix == ".app" else [bundle]
+    return bundle, executables[0]
+
+
+def starter_checks(h):
+    """`lunar create desktop` and the starter it writes, untouched, in real windows."""
+    base = WORK / "starter"
+    project = base / "starter"
+    form = project / "src" / "forms" / "main.tsx"
+
+    def create():
+        base.mkdir(parents=True)
+        out = h.ok(base, "create", "desktop", "starter")
+        files = {str(p.relative_to(project)) for p in project.rglob("*") if p.is_file() and p.relative_to(project).parts[0] not in ("node_modules", ".lunar")}
+        expect(files == STARTER_FILES, f"lunar create desktop wrote {sorted(files)}, expected {sorted(STARTER_FILES)}", out)
+        written = project_file(project)
+        expected = {"name": "starter", "type": "app", "main": "src/app.tsx", "forms": True}
+        expect(all(written.get(key) == value for key, value in expected.items()), "lunar.project.json", json.dumps(written, indent=2))
+        expect(STARTER_TITLE in form.read_text(), f"the starter form has no caption {STARTER_TITLE!r}", form.read_text())
+        return f"{out.strip()}\n{json.dumps(written)}"
+
+    def screen():
+        out = h.ok(project, "--help")
+        expect("THIS PROJECT" in out and "starter" in out, "the project screen of the starter", out)
+        return "THIS PROJECT shown for starter"
+
+    def build():
+        status, out, err = h.run(project, "build")
+        expect(status == 0, f"lunar build exited {status}", out + err)
+        expect("type check skipped" not in err, "the type check was skipped", err)
+        expect((project / "build" / "starter.jbn").is_file(), "no build/starter.jbn", err)
+        expect((project / ".lunar" / "types" / "forms.d.ts").is_file(), "no .lunar/types/forms.d.ts for the form code")
+        return err.strip()
+
+    def type_error():
+        source = form.read_text()
+        broken = source.replace("this.greeting.caption = `Hello ×${this.#count}`;", "this.greeting.caption = this.#count;")
+        expect(broken != source, "the starter's greetClick changed; update the harness", source)
+        form.write_text(broken)
+        try:
+            status, out, err = h.run(project, "build")
+        finally:
+            form.write_text(source)
+        expect(status == 1 and "TS2322" in err and "main.tsx" in err, f"a type error in the form: lunar build exited {status}", out + err)
+        return next(line.strip() for line in err.splitlines() if "TS2322" in line)
+
+    def run_release():
+        window = Window([h.lunar, "run", project], base / "run.log")
+        try:
+            title = window.wait_title(STARTER_TITLE)
+            line = window.wait_connected()
+        finally:
+            window.stop()
+        return f"window {title!r}\n{line}"
+
+    def debug_edit():
+        source = form.read_text()
+        edited = source.replace(f'caption="{STARTER_TITLE}"', 'caption="Edited by the harness"')
+        window = Window([h.lunar, "debug", project], base / "debug.log")
+        try:
+            window.wait_title(STARTER_TITLE)
+            line = window.wait_connected()
+            form.write_text(edited)
+            window.wait_title("Edited by the harness", 60)
+        finally:
+            window.stop()
+            form.write_text(source)
+        return f"{line}\nwindow {STARTER_TITLE!r} → 'Edited by the harness' after the source edit"
+
+    def packed():
+        h.ok(project, "build")
+        bundle, executable = pack_app(h, project, base / "pack")
+        window = Window([executable], base / "packed.log")
+        try:
+            title = window.wait_title(STARTER_TITLE)
+            line = window.wait_connected()
+        finally:
+            window.stop()
+        return f"{bundle.name}: window {title!r}\n{line}"
+
+    return [
+        ("lunar create desktop starter: the files and lunar.project.json", create),
+        ("project screen of the starter", screen),
+        ("lunar build: the untouched starter, type-checked", build),
+        ("lunar build: a type error in the form fails with TS2322", type_error),
+        ("lunar run: the starter's window opens and its page reaches the backend", run_release),
+        ("lunar debug: a source edit reaches the open window", debug_edit),
+        ("lunarstorm-pack: the packed starter opens its window", packed),
+    ]
 
 
 def cli_checks(h):
@@ -308,13 +487,10 @@ def desktop_checks(h):
 
     def packed():
         h.ok(project, "build")
-        done = subprocess.run([str(h.pack), str(project), "--runtime", str(h.release), "--out", str(base / "pack")], capture_output=True, text=True, timeout=600)
-        expect(done.returncode == 0, f"lunarstorm-pack exited {done.returncode}", done.stdout + done.stderr)
-        bundle = Path(done.stdout.strip().splitlines()[-1])
-        executables = list((bundle / "Contents" / "MacOS").iterdir()) if bundle.suffix == ".app" else [bundle]
+        bundle, executable = pack_app(h, project, base / "pack")
         (project / "node_modules").rename(base / "node_modules.away")
         try:
-            text = run_app([executables[0]], out)
+            text = run_app([executable], out)
         finally:
             (base / "node_modules.away").rename(project / "node_modules")
         expect(text == DESKTOP_OUTPUT, f"out.txt is {text!r}")
@@ -357,9 +533,10 @@ def main():
         h.section("cli", cli_checks(h))
     if args.only in (None, "desktop"):
         if platform.system() == "Darwin":
+            h.section("desktop create", starter_checks(h))
             h.section("desktop", desktop_checks(h))
         else:
-            h.record("NOT RUN", "desktop", "desktop section", "it packs and launches a macOS app", None)
+            h.record("NOT RUN", "desktop", "desktop sections", "they pack and launch macOS apps", None)
 
     counts = {verdict: sum(1 for result in h.results if result[0] == verdict) for verdict in ("PASS", "FAIL", "NOT RUN")}
     print(f"\n{counts['PASS']} passed, {counts['FAIL']} failed, {counts['NOT RUN']} not run; scratch: {WORK}")

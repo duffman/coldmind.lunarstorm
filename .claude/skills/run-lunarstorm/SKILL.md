@@ -30,7 +30,9 @@ runtime's HTTP/1.1 framing). For where a change belongs and how to add a crate, 
 
 Builds `lunar`, `lunarstorm-debug`, `-release` and `-pack`, then does what a user does, with the
 real npm registry (`kleur`, `escape-string-regexp`), the real `tsc` and real windows, and prints
-PASS/FAIL per check with what it saw (16 checks; list in `doc/cli.md`, The feature harness).
+PASS/FAIL per check with what it saw (23 checks in three sections: `cli`, `desktop create` for
+`lunar create desktop` and its starter in real windows, `desktop`; list in `doc/cli.md`, The
+feature harness). Window titles need Screen Recording for the terminal.
 Exit 0 only when all pass. Scratch: `.scratch/harness/`. Needs network and `tsc`.
 
 ## Run everything else (example app, browser, window)
@@ -127,7 +129,7 @@ cargo test -q -p jetpack --all-features
   - Seen: `lunar --help` on `main` showed the `cli-package-help` worktree's RUNTIME/BUILD sections, and `top_help_lists_every_package_and_the_host_commands` failed with `missing "COMMANDS"`.
   - Fix: `driver.sh build --fresh` (16 s), which touches every crate root and rebuilds.
 - **`lunarstorm-web` takes output dirs, not source projects.** It needs a directory holding `zebra.json`; build an old forms project with `driver.sh pipeline` first. `lunarstorm-debug` takes either a `lunar.project.json` project or an output dir.
-- **Built projects render blank.** The pipeline embeds a dummy WebView runtime (`e59dce6`) whose `mount` is `_load => {}`. Drive the UI on `platform/desktop/examples/app`.
+- **No UI scripting of native windows.** The harness sees a desktop app through its window titles (CoreGraphics; needs Screen Recording) and the host's log (`Main: WebView connected over IPC (backend epoch 1, loaded…`); clicking needs the Accessibility permission. Drive controls in the browser on `platform/desktop/examples/app`.
 - **The CLI has no workers, IPC, `fetch` or `http.request`.** `lunarstorm:worker` and `lunarstorm:ipc` are "module not found" under `lunar`; use `driver.sh runtime-ipc`. See runtime.md for the builtins.
 - **Desktop capture needs Screen Recording permission** for the terminal (System Settings > Privacy & Security > Screen & System Audio Recording). Without it, `screencapture` says `could not create image from window`, even with the sandbox off. `driver.sh desktop` then exits 3 after confirming the window opened.
 - **In the browser the status bar reads `Ready · browser/web`.** The in-page host answers only `os.info`; every other `native.*` call is refused.

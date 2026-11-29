@@ -272,7 +272,7 @@ step-by-step procedure and checklist. In short:
 | `crates/cli-host/tests/host.rs` | parsing rules, context chain, value checks, env/defaults, statuses, mount validation (probe package) |
 | `platform/cli/app/tests/commands.rs` | real binary: help, `create`/`new`/`build`/`run`/`types` on projects, type errors, usage errors, `describe`, completion, externals |
 | `platform/cli/app/tests/packages.rs` | real binary with a local registry: `add`, `run`, `build` (package calls type-checked), the built `.jbn`, uninstalled packages named, `ci` on a fresh clone, the project screen's dependencies row |
-| `platform/cli/app/scripts/harness.py` | every project and package feature on the real `lunar`, `lunarstorm-debug`, `-release` and `-pack`, the npm registry, `tsc` and desktop windows (see below) |
+| `platform/cli/app/scripts/harness.py` | every project and package feature, desktop app creation included, on the real `lunar`, `lunarstorm-debug`, `-release` and `-pack`, the npm registry, `tsc` and desktop windows (see below) |
 | `platform/cli/app/tests/frontend_commands.rs`, `frontend_transpile.rs` | real binary: `serve`, `bundle`, `preview`, `transpile` (moved from `toolchain/crates/cli`, interface rewritten from `--serve`-style flags) |
 | `platform/cli/app/tests/cli.rs`, `ui.rs` | the runtime's `run`: event loop, net, fs, modules, exit codes, color, help, usage errors (moved unchanged from `platform/cli/host`) |
 
@@ -290,7 +290,10 @@ platform/cli/app/scripts/harness.py --bin-dir <dir>  # binaries already built
 | section | checks |
 |---|---|
 | `cli` | `new`; the project screen without and with packages; `add kleur escape-string-regexp`; `run`; `build` (type-checked) and the `.jbn` under `--trust`; a type error (TS2322); `run`/`build` refusing uninstalled packages; `ci`; the old `rustnpm-lock.json` replaced; `list`, `remove` |
-| `desktop` | `create desktop` plus `add`; `lunar run` (release); `lunar debug` (from source); the `lunarstorm-pack` app with `node_modules` out of reach |
+| `desktop create` | `lunar create desktop`: exactly the files it should write; the project screen; the untouched starter builds type-checked; a type error in its form fails (TS2322); `lunar run` opens the window titled `Lunarstorm` and its page reaches the backend; `lunar debug` shows a source edit in the open window's title; the packed starter opens its window |
+| `desktop` | a hand-written app plus `add`; `lunar run` (release); `lunar debug` (from source); the `lunarstorm-pack` app with `node_modules` out of reach |
 
-It needs the network (registry.npmjs.org) and `tsc` (`node_modules/.bin` is put first on
+Window titles are read through CoreGraphics (a Swift tool compiled into the scratch folder), so the
+terminal needs Screen Recording; without it a window check fails with that hint. It needs the
+network (registry.npmjs.org) and `tsc` (`node_modules/.bin` is put first on
 `PATH`). Scratch goes to `.scratch/harness/` and is kept. A failed check stops its own section.

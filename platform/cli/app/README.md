@@ -44,7 +44,7 @@ Tests (`tests/`) run the real binary through `CARGO_BIN_EXE_lunar`:
 - `frontend_commands.rs`, `frontend_transpile.rs`: `serve`, `bundle`, `preview`, `transpile`.
 - `ui.rs`: drives a pseudo-terminal via `libc`: color precedence (`--color`, `FORCE_COLOR`, `NO_COLOR`), exit 2 on usage errors, code frames on color streams, `lunarstorm:ui` animation and cursor restore.
 
-`scripts/harness.py` is the end-to-end check over everything a user does: it builds `lunar`, `lunarstorm-debug`, `lunarstorm-release` and `lunarstorm-pack`, then uses the real npm registry, the real `tsc` and real desktop windows. Options: `--bin-dir <dir>` (binaries already built), `--only cli|desktop`. Scratch: `.scratch/harness/`. The checks are listed in `doc/cli.md` (The feature harness).
+`scripts/harness.py` is the end-to-end check over everything a user does: it builds `lunar`, `lunarstorm-debug`, `lunarstorm-release` and `lunarstorm-pack`, then uses the real npm registry, the real `tsc` and real desktop windows. Its `desktop create` section creates a desktop app with `lunar create desktop` and checks the untouched starter: files, type-checked build, its window (by title) under `lunar run`, `lunar debug` and packed, and a live source edit. Options: `--bin-dir <dir>` (binaries already built), `--only cli|desktop`. Scratch: `.scratch/harness/`. The checks are listed in `doc/cli.md` (The feature harness).
 
 ## Decisions and hazards
 

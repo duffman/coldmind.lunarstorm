@@ -122,7 +122,7 @@ Not mounted on `lunar`. Its binary is `lunarstorm-build <project> <out>` (`drive
   - a copy of `package.json`.
 
   It writes nothing on error.
-- **Dummy runtimes (commit `e59dce6`).** The embedded `vcl.js` has `mount = _load => {}`, so built projects render **blank**. The embedded `forms.ts` wires no handlers.
+- **Embedded runtimes** (`toolchain/crates/pipeline/assets/`): `vcl.js` mounts the form as DOM controls and remounts it on a dev refresh; `forms.ts` serves the backend's events. (The blank dummies of `e59dce6` are gone.) A forms app (`lunar create desktop`, `"forms": true`) is compiled by the desktop compiler through this pipeline.
 - **`lunarstorm-build --types`** always writes `<project>/src/desktop.d.ts`. Don't run it on a tracked template.
 - **Example app.** `platform/desktop/examples/app` is hand-written output with a working `vcl.js`. It is the only thing that renders a real UI. Rust tests name its controls, so don't regenerate it.
 
