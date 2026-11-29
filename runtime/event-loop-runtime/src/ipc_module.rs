@@ -1,7 +1,7 @@
-//! `lunarstorm:ipc`: the program's byte channel to the application that embeds it.
+//! `lunar:ipc`: the program's byte channel to the application that embeds it.
 //!
 //! ```js
-//! import { send, onMessage } from 'lunarstorm:ipc';
+//! import { send, onMessage } from 'lunar:ipc';
 //! onMessage((bytes) => send(bytes)); // bytes: Uint8Array
 //! onMessage(null);                   // releases the channel
 //! ```
@@ -25,13 +25,13 @@
 use crate::cross_thread_message_channel::{Channel, Inbox, Nudge};
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
-use lunarstorm_engine_contract::{ErrorKind, Kind, Outcome, Scope, Vm};
+use lunar_engine_contract::{ErrorKind, Kind, Outcome, Scope, Vm};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
 /// The specifier scripts import.
-pub const MODULE: &str = "lunarstorm:ipc";
+pub const MODULE: &str = "lunar:ipc";
 
 /// The per-Runtime state of the channel: the queue the host fills and the script's
 /// receiver.
@@ -96,7 +96,7 @@ impl<V: Vm> Ipc<V> {
     /// The function.
     ///
     /// # Errors
-    /// [`lunarstorm_engine_contract::Thrown`] when the function cannot be created.
+    /// [`lunar_engine_contract::Thrown`] when the function cannot be created.
     pub fn on_message<'s, H: Host>(self: &Rc<Self>, scope: &V::Scope<'s>, shared: &Rc<Shared<H>>) -> Outcome<V::Value<'s>> {
         let (ipc, shared) = (self.clone(), shared.clone());
         scope.function("onMessage", move |call| {
@@ -129,7 +129,7 @@ impl<V: Vm> Ipc<V> {
     /// `(name, function)` for `send` and `onMessage`.
     ///
     /// # Errors
-    /// [`lunarstorm_engine_contract::Thrown`] when a function cannot be created.
+    /// [`lunar_engine_contract::Thrown`] when a function cannot be created.
     pub fn exports<'s, H: Host>(self: &Rc<Self>, scope: &V::Scope<'s>, shared: &Rc<Shared<H>>) -> Outcome<Vec<(&'static str, V::Value<'s>)>> {
         let host = shared.clone();
         let send = scope.function("send", move |call| {

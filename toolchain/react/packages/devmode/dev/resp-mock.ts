@@ -176,7 +176,7 @@ export class MockRedis {
         if (a1 && a1 !== "2" && a1 !== "3") return [err("NOPROTO unsupported protocol version")];
         if (a1) s.proto = Number(a1) as 2 | 3;
         return [{ t: "map", v: [
-          [bulk("server"), bulk("lunarstorm-mock")], [bulk("version"), bulk("0.1.0")], [bulk("proto"), int(s.proto)],
+          [bulk("server"), bulk("lunar-mock")], [bulk("version"), bulk("0.1.0")], [bulk("proto"), int(s.proto)],
           [bulk("mode"), bulk("standalone")], [bulk("role"), bulk("master")], [bulk("modules"), { t: "array", v: [] }],
         ] }];
       }

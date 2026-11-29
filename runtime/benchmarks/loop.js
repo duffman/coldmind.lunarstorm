@@ -1,5 +1,5 @@
 // Event-loop microbenchmarks: how fast each scheduling primitive turns over.
-// The same file runs on lunarstorm, node and bun. Prints `<name> <ops per second>`.
+// The same file runs on lunar, node and bun. Prints `<name> <ops per second>`.
 //
 // These numbers are dominated by the JS engine and the loop, with no I/O.
 const N = 1_000_000;

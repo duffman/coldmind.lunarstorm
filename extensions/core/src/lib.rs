@@ -6,7 +6,7 @@
 //! active. [`check`] compares the two before any script runs and reports every
 //! mismatch at once.
 //!
-//! The crate has no VM dependency: the runtime level (`lunarstorm-event-loop-runtime`) and the
+//! The crate has no VM dependency: the runtime level (`lunar-event-loop-runtime`) and the
 //! platform level apply the same rules and the same messages.
 
 use std::collections::BTreeMap;
@@ -14,14 +14,14 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 
 /// Core names an extension may not take: they are the Runtime's own
-/// `lunarstorm:` modules (`lunarstorm:ipc`, `lunarstorm:worker`,
-/// `lunarstorm:internal`).
+/// `lunar:` modules (`lunar:ipc`, `lunar:worker`,
+/// `lunar:internal`).
 pub const RESERVED: &[&str] = &["ipc", "worker", "internal"];
 
 /// Whether `name` is a valid extension, plugin host or plugin name.
 ///
 /// Decision: `[a-z][a-z0-9]{0,31}`. The name appears in module specifiers
-/// (`lunarstorm:<extension>/<plugin>`) and in permission strings
+/// (`lunar:<extension>/<plugin>`) and in permission strings
 /// (`<extension>.<command>`), so it carries no separator, no case and no
 /// punctuation.
 ///

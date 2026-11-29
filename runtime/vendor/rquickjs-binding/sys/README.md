@@ -9,9 +9,9 @@ This crate is a low level unsafe raw bindings for the [QuickJS](https://bellard.
 
 __NOTE:__ Usually you shouldn't use this crate directly, instead use [rquickjs](https://crates.io/crates/rquickjs) crate which provides high level safe bindings.
 
-## Lunarstorm
+## LunarStorm
 
-The engine is QuickJS-NG 0.17.0 with jetbunny's changes and Lunarstorm's, all edited
+The engine is QuickJS-NG 0.17.0 with jetbunny's changes and LunarStorm's, all edited
 in the sources in `quickjs/` (no patch files); `quickjs/PATCHES.md` lists every
 change, `quickjs/REVISION` the hash of every file and `quickjs/JETBUNNY-SHA256`
 the files still byte-identical to jetbunny `ced69b3`. Both are written by
@@ -21,10 +21,10 @@ the files still byte-identical to jetbunny `ced69b3`. Both are written by
   images, the debug API (`JS_SetDebugHook`, `JS_DebugGetFrame`,
   `JS_DebugEvalInFrame`, `JS_EVAL_FLAG_DEBUG` statement markers) and its C bridge
   `bridge.c` / `bridge.h` (`jbq_*`, compiled by `build.rs`), which
-  `lunarstorm-debug` drives.
-- Lunarstorm: the C parser removed as in jetbunny, with jetbunny's Rust compiler
+  `lunar-debug` drives.
+- LunarStorm: the C parser removed as in jetbunny, with jetbunny's Rust compiler
   installed as the base compiler of every rquickjs context, the
-  promise/module fixes marked `lunarstorm patch`, `jbq_context_wrap` (the bridge
+  promise/module fixes marked `lunar patch`, `jbq_context_wrap` (the bridge
   around a context rquickjs created), and the bindings regenerated for 0.17.0
   (`JS_ATOM_concat` is gone, so `PredefinedAtom::Concat` is too).
 

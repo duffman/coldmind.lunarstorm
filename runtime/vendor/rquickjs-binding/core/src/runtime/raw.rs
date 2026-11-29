@@ -433,7 +433,7 @@ impl RawRuntime {
     /// exception and return control flow to the caller.
     pub unsafe fn set_interrupt_handler(&mut self, handler: Option<InterruptHandler>) {
         unsafe extern "C" fn interrupt_handler_trampoline(
-            // lunarstorm patch: QuickJS-NG 0.17.0 passes the context, not the runtime.
+            // lunar patch: QuickJS-NG 0.17.0 passes the context, not the runtime.
             _ctx: *mut qjs::JSContext,
             opaque: *mut ::core::ffi::c_void,
         ) -> ::core::ffi::c_int {

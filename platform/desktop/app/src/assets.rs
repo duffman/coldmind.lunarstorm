@@ -216,7 +216,7 @@ pub const APP_MAGIC: &[u8; 8] = b"LUNARAPP";
 /// The package resource holding the host configuration (the `zebra.json` format),
 /// and the prefix of the frontend resources: the names the desktop compiler
 /// writes, taken from it so the two cannot drift.
-pub use lunarstorm_desktop_compiler::{FRONTEND, HOST_CONFIG};
+pub use lunar_desktop_compiler::{FRONTEND, HOST_CONFIG};
 
 /// Writes an app attachment.
 ///
@@ -255,9 +255,9 @@ pub fn write_app(trust: &[u8], package: &[u8]) -> Vec<u8> {
 /// trust file does not open (signature, signer, engine, limits), or a missing or
 /// invalid `host.json`.
 pub fn read_app(bytes: &[u8]) -> Result<BuildOutput, String> {
-    use lunarstorm_host_desktop_backend::jbn::{Limits, Package, TrustStore};
+    use lunar_host_desktop_backend::jbn::{Limits, Package, TrustStore};
     if bytes.len() < 16 || &bytes[..8] != APP_MAGIC {
-        return Err("not a lunarstorm app attachment".into());
+        return Err("not a lunar app attachment".into());
     }
     let len = u64::from_le_bytes(bytes[8..16].try_into().expect("8 bytes")) as usize;
     let trust_end = 16usize.checked_add(len).filter(|end| *end <= bytes.len()).ok_or("app trust file is truncated")?;

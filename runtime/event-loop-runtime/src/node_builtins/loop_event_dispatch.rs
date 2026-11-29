@@ -5,7 +5,7 @@
 
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
-use lunarstorm_engine_contract::{Kind, Outcome, Scope, Vm};
+use lunar_engine_contract::{Kind, Outcome, Scope, Vm};
 use std::rc::Rc;
 use super::*;
 
@@ -21,12 +21,12 @@ use super::*;
 /// * `scope` - the context handle.
 /// * `shared` - loop state.
 /// * `node` - the kept builtins.
-/// * `ops` - the `ops` object, exported by `lunarstorm:internal`.
+/// * `ops` - the `ops` object, exported by `lunar:internal`.
 /// * `native` - where the hooks are set.
 /// * `modules` - the builtin registry.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn hooks<'s, V: Vm, H: Host>(
     scope: &V::Scope<'s>,
     shared: &Rc<Shared<H>>,
@@ -35,7 +35,7 @@ pub(crate) fn hooks<'s, V: Vm, H: Host>(
     native: &V::Value<'s>,
     modules: &V::Value<'s>,
 ) -> Outcome<()> {
-    // What `lunarstorm:internal` exports, for host modules only: the natives plus
+    // What `lunar:internal` exports, for host modules only: the natives plus
     // the host's (`ops`) and the console's live-region slot (`live`).
     let internal = scope.object()?;
     scope.set(&internal, "ops", ops.clone())?;
@@ -43,7 +43,7 @@ pub(crate) fn hooks<'s, V: Vm, H: Host>(
     scope.set(native, "internal", internal)?;
     node.keep(scope, Slot::Modules, modules);
     let n = node.clone();
-    let exports_of = scope.function("exportsOf", move |call: &lunarstorm_engine_contract::Call<'_, V>| {
+    let exports_of = scope.function("exportsOf", move |call: &lunar_engine_contract::Call<'_, V>| {
         let scope = call.scope();
         let modules = n.get(scope, Slot::Modules);
         let name = n.text(scope, &arg::<V>(scope, call.args(), 0))?;
@@ -53,16 +53,16 @@ pub(crate) fn hooks<'s, V: Vm, H: Host>(
     })?;
     scope.set(native, "exportsOf", exports_of)?;
     let n = node.clone();
-    let dispatch_fn = scope.function("dispatch", move |call: &lunarstorm_engine_contract::Call<'_, V>| dispatch(&n, call.scope(), call.args()))?;
+    let dispatch_fn = scope.function("dispatch", move |call: &lunar_engine_contract::Call<'_, V>| dispatch(&n, call.scope(), call.args()))?;
     scope.set(native, "dispatch", dispatch_fn)?;
     let n = node.clone();
-    let describe = scope.function("describe", move |call: &lunarstorm_engine_contract::Call<'_, V>| {
+    let describe = scope.function("describe", move |call: &lunar_engine_contract::Call<'_, V>| {
         let scope = call.scope();
         scope.string(&console_and_value_inspector::inspect(&n, scope, &arg::<V>(scope, call.args(), 0))?)
     })?;
     scope.set(native, "describe", describe)?;
     let n = node.clone();
-    let exit_code = scope.function("exitCode", move |call: &lunarstorm_engine_contract::Call<'_, V>| {
+    let exit_code = scope.function("exitCode", move |call: &lunar_engine_contract::Call<'_, V>| {
         let scope = call.scope();
         let code = scope.get(&n.get(scope, Slot::Process), "exitCode")?;
         let code = scope.as_number(&n.call(scope, Slot::Number, &[code])?).unwrap_or(0.0);
@@ -70,7 +70,7 @@ pub(crate) fn hooks<'s, V: Vm, H: Host>(
     })?;
     scope.set(native, "exitCode", exit_code)?;
     let (s, n) = (shared.clone(), node.clone());
-    let invoke = scope.function("invoke", move |call: &lunarstorm_engine_contract::Call<'_, V>| invoke(&n, &s, call.scope(), call.args()))?;
+    let invoke = scope.function("invoke", move |call: &lunar_engine_contract::Call<'_, V>| invoke(&n, &s, call.scope(), call.args()))?;
     scope.set(native, "invoke", invoke)?;
     Ok(())
 }
@@ -117,7 +117,7 @@ pub(crate) fn plain<'s, V: Vm>(node: &Node<V>, scope: &V::Scope<'s>, value: &V::
 /// `undefined`.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when the promise cannot be made.
+/// [`lunar_engine_contract::Thrown`] when the promise cannot be made.
 pub(crate) fn invoke<'s, V: Vm, H: Host>(node: &Rc<Node<V>>, shared: &Rc<Shared<H>>, scope: &V::Scope<'s>, args: &[V::Value<'s>]) -> Outcome<V::Value<'s>> {
     let function = arg::<V>(scope, args, 0);
     let id = scope.as_number(&arg::<V>(scope, args, 1)).unwrap_or(0.0) as u32;
@@ -125,14 +125,14 @@ pub(crate) fn invoke<'s, V: Vm, H: Host>(node: &Rc<Node<V>>, shared: &Rc<Shared<
     let (promise, resolver) = scope.promise()?;
     scope.settle(&resolver, outcome)?;
     let (s, n) = (shared.clone(), node.clone());
-    let fulfilled = scope.function("fulfilled", move |call: &lunarstorm_engine_contract::Call<'_, V>| {
+    let fulfilled = scope.function("fulfilled", move |call: &lunar_engine_contract::Call<'_, V>| {
         let scope = call.scope();
         let value = plain(&n, scope, &arg::<V>(scope, call.args(), 0));
         s.calls.borrow_mut().push((id, Ok(value)));
         Ok(scope.undefined())
     })?;
     let (s, n) = (shared.clone(), node.clone());
-    let rejected = scope.function("rejected", move |call: &lunarstorm_engine_contract::Call<'_, V>| {
+    let rejected = scope.function("rejected", move |call: &lunar_engine_contract::Call<'_, V>| {
         let scope = call.scope();
         let text = console_and_value_inspector::inspect(&n, scope, &arg::<V>(scope, call.args(), 0)).unwrap_or_default();
         s.calls.borrow_mut().push((id, Err(text)));

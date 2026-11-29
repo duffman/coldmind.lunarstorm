@@ -17,35 +17,35 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::thread;
 
-use lunarstorm_platform::assets::mime;
-use lunarstorm_platform::pipeline::BuildOutput;
+use lunar_platform::assets::mime;
+use lunar_platform::pipeline::BuildOutput;
 
 /// The in-page host; `__ZEBRA_CONFIG__` is replaced with the host configuration.
 const HOST: &str = include_str!("host.js");
 /// The backend Worker.
 const WORKER: &str = include_str!("worker.js");
 /// The shell every WebView gets (`__ZEBRA_BOOT__` is replaced).
-const SHELL: &str = lunarstorm_platform::ui::SHELL;
+const SHELL: &str = lunar_platform::ui::SHELL;
 
 /// The bridge modules the Worker serves to the backend, with their URLs.
 const WORKER_MODULES: [(&str, &str); 2] = [("@desktop/bridge", "/__zebra/bridge.js"), ("@desktop/api", "/__zebra/api.js")];
 
-/// The prefix of the host's HostApi modules (`lunarstorm:hostapi/fs`).
-const HOSTAPI: &str = "lunarstorm:hostapi/";
+/// The prefix of the host's HostApi modules (`lunar:hostapi/fs`).
+const HOSTAPI: &str = "lunar:hostapi/";
 
 /// A module the Worker imports, generated from the desktop host's declaration of it.
 ///
 /// - `@desktop/bridge`, `@desktop/api`: each declared export is read from
 ///   `globalThis.__zebra.modules[<specifier>]`, the table `worker.js` sets up before
 ///   importing the backend; the module throws at import when the table lacks one.
-/// - `lunarstorm:hostapi/<area>`: each declared function is `native.<area>.<fn>`, the
+/// - `lunar:hostapi/<area>`: each declared function is `native.<area>.<fn>`, the
 ///   Worker's call transport; the page host answers what a browser can serve and
 ///   refuses the rest, as for every native call.
 ///
 /// Fix (plan desktop, phase 5): the browser bridge was a hand-written copy of the
 /// desktop bridge, so an export added to `bridge_decl()`/`api_decl()` was missing in
 /// the browser without any test failing. Decision: the export list comes from
-/// `lunarstorm_host_desktop_backend::declarations()`, the same list `lunar types`
+/// `lunar_host_desktop_backend::declarations()`, the same list `lunar types`
 /// prints; only the transport in `worker.js` stays hand-written.
 ///
 /// # Arguments
@@ -54,7 +54,7 @@ const HOSTAPI: &str = "lunarstorm:hostapi/";
 /// # Returns
 /// The module source, or `None` when the host declares no such module.
 pub fn worker_module(specifier: &str) -> Option<String> {
-    let declarations = lunarstorm_host_desktop_backend::declarations().ok()?;
+    let declarations = lunar_host_desktop_backend::declarations().ok()?;
     let module = declarations.into_iter().find(|module| module.specifier == specifier)?;
     let names: Vec<&str> = module.items.iter().map(|item| item.name()).collect();
     let quoted = serde_json::to_string(specifier).ok()?;
@@ -80,14 +80,14 @@ pub fn worker_module(specifier: &str) -> Option<String> {
 /// (declarations need a Runtime).
 ///
 /// # Returns
-/// The bridge modules, then one `lunarstorm:hostapi/<area>` per declared area at
+/// The bridge modules, then one `lunar:hostapi/<area>` per declared area at
 /// `/__zebra/hostapi/<area>.js`.
 fn served_modules() -> &'static [(String, String, Option<String>)] {
     /// The generated table.
     static MODULES: std::sync::OnceLock<Vec<(String, String, Option<String>)>> = std::sync::OnceLock::new();
     MODULES.get_or_init(|| {
         let mut modules: Vec<(String, String)> = WORKER_MODULES.iter().map(|(name, url)| (name.to_string(), url.to_string())).collect();
-        for module in lunarstorm_host_desktop_backend::declarations().unwrap_or_default() {
+        for module in lunar_host_desktop_backend::declarations().unwrap_or_default() {
             if let Some(area) = module.specifier.strip_prefix(HOSTAPI) {
                 modules.push((module.specifier.to_string(), format!("/__zebra/hostapi/{area}.js")));
             }
@@ -148,14 +148,14 @@ pub fn backend_module(backend: &str) -> String {
 /// The build output.
 ///
 /// # Errors
-/// The desktop compiler's refusal or error ([`lunarstorm_desktop_compiler::browser`]),
+/// The desktop compiler's refusal or error ([`lunar_desktop_compiler::browser`]),
 /// or a host configuration the platform does not accept.
 pub fn project_build(root: &std::path::Path) -> Result<BuildOutput, String> {
-    let app = lunarstorm_desktop_compiler::browser(root)?;
+    let app = lunar_desktop_compiler::browser(root)?;
     let config = serde_json::to_vec(&app.config).map_err(|error| error.to_string())?;
-    let config = lunarstorm_platform::manifest::HostConfig::parse(&config)?;
+    let config = lunar_platform::manifest::HostConfig::parse(&config)?;
     let files = app.frontend.into_iter().map(|(path, text)| (path, std::sync::Arc::from(text.into_bytes().into_boxed_slice()))).collect();
-    Ok(BuildOutput { config, files, backend: lunarstorm_host_desktop_backend::Code::Text(app.backend.into()), package_hash: String::new() })
+    Ok(BuildOutput { config, files, backend: lunar_host_desktop_backend::Code::Text(app.backend.into()), package_hash: String::new() })
 }
 
 /// Resolves one request path.
@@ -199,7 +199,7 @@ pub fn serve(build: BuildOutput, listener: TcpListener) -> io::Result<()> {
         let build = Arc::clone(&build);
         thread::spawn(move || {
             if let Err(error) = respond(&build, stream) {
-                eprintln!("lunarstorm-web: {error}");
+                eprintln!("lunar-web: {error}");
             }
         });
     }
@@ -245,7 +245,7 @@ fn respond(build: &BuildOutput, mut stream: TcpStream) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lunarstorm_platform::pipeline::{OutputDirPipeline, Pipeline};
+    use lunar_platform::pipeline::{OutputDirPipeline, Pipeline};
 
     /// The example app in `platform/desktop/examples/app`, built through the real pipeline.
     fn sample_build() -> BuildOutput {
@@ -278,7 +278,7 @@ mod tests {
     /// defined in `worker.js`'s module table, so the browser host cannot fall behind.
     #[test]
     fn the_worker_has_every_export_the_desktop_host_declares() {
-        let declarations = lunarstorm_host_desktop_backend::declarations().unwrap();
+        let declarations = lunar_host_desktop_backend::declarations().unwrap();
         let start = WORKER.find("// modules:begin").expect("worker.js marks its module table");
         let table = &WORKER[start..WORKER[start..].find("// modules:end").expect("table end") + start];
         for (specifier, _) in WORKER_MODULES {
@@ -330,7 +330,7 @@ mod tests {
         assert!(resolve(&build, "/__zebra/bridge.js").is_some() && resolve(&build, "/__zebra/api.js").is_some());
         let fs = String::from_utf8(resolve(&build, "/__zebra/hostapi/fs.js").expect("the fs area is served").0.into_owned()).unwrap();
         assert!(fs.contains("globalThis.__zebra.hostapi(\"fs\")") && fs.contains("export const readText = m.readText;"), "{fs}");
-        assert!(backend_module("import { readText } from 'lunarstorm:hostapi/fs';").contains("'/__zebra/hostapi/fs.js'"));
+        assert!(backend_module("import { readText } from 'lunar:hostapi/fs';").contains("'/__zebra/hostapi/fs.js'"));
         assert!(!String::from_utf8_lossy(&resolve(&build, "/__zebra/backend.js").unwrap().0).contains("'@desktop/"));
         assert!(resolve(&build, "/vcl.css").unwrap().1.starts_with("text/css"));
         assert!(resolve(&build, "/missing.js").is_none());

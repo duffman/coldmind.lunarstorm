@@ -695,12 +695,12 @@ unsafe extern "C" fn interrupted(opaque: *mut c_void) -> std::ffi::c_int {
 #[path = "../../tests/unit/quickjs_ng_lifecycle_coverage.rs"]
 mod tests;
 
-// lunarstorm patch: jetbunny ran its public acceptance tests (quickjs_ng_data, _vm,
+// lunar patch: jetbunny ran its public acceptance tests (quickjs_ng_data, _vm,
 // _module_vm, _modules, _jbn) through this build here. They drive jetbunny's
-// `VirtualMachine`, which Lunarstorm does not take, and are archived in
+// `VirtualMachine`, which LunarStorm does not take, and are archived in
 // `.archive/2026-11-24/runtime/debugger/tests/`.
 
-// lunarstorm patch: jetbunny's integration test, verbatim. jetbunny builds it as a
+// lunar patch: jetbunny's integration test, verbatim. jetbunny builds it as a
 // test target of its own crate; here it is a unit-test module, as the other jetbunny
 // files in tests/ are, so its `use coldmind_runtime::...` resolves through the
 // crate's `extern crate self as coldmind_runtime`.

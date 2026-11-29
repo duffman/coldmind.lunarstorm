@@ -1,6 +1,6 @@
 # The `lunar` command line
 
-One binary, `lunar`, fronts every Lunarstorm tool. The tools are **packages**:
+One binary, `lunar`, fronts every LunarStorm tool. The tools are **packages**:
 each crate that wants commands exports a description of them (a command tree with its
 arguments) and the handlers to run them. The binary decides which packages it mounts;
 the **host** parses the command line against their descriptions, renders help and
@@ -8,15 +8,15 @@ errors, and calls the handlers.
 
 ```text
 platform/cli/app                 the binary: picks packages (one Cargo feature each)
-  ├─ crates/cli-host            lunarstorm-cli-host: parse, help, describe, completions, dispatch
-  │    └─ crates/cliui          lunarstorm-cliui: colors, help layout, error frames
-  ├─ platform/cli/host          lunarstorm-host-command-line: package "runtime" → `run`, `debug`, `jbn key`, `jbn build`, `types`
-  ├─ platform/development       lunarstorm-development: package "build" → `build`, `publish`, `dev`, the project screen
+  ├─ crates/cli-host            lunar-cli-host: parse, help, describe, completions, dispatch
+  │    └─ crates/cliui          lunar-cliui: colors, help layout, error frames
+  ├─ platform/cli/host          lunar-host-command-line: package "runtime" → `run`, `debug`, `jbn key`, `jbn build`, `types`
+  ├─ platform/development       lunar-development: package "build" → `build`, `publish`, `dev`, the project screen
   ├─ toolchain/crates/cli       devtools-cli: package "frontend" → `serve`, `bundle`, `preview`, `transpile` (hidden from the top help)
-  ├─ platform/project           lunarstorm-project: package "project" → `create`, `init`, `new`, `project types/insight/compile/sign`
+  ├─ platform/project           lunar-project: package "project" → `create`, `init`, `new`, `project types/insight/compile/sign`
   └─ toolchain/jetpack          jetpack: package "packages" → `install`, `ci`, `add`, `remove`, `list`
            all packages depend on
-       crates/cli-contract      lunarstorm-cli-contract: Package, Command, Arg, Invocation, Context, Failure
+       crates/cli-contract      lunar-cli-contract: Package, Command, Arg, Invocation, Context, Failure
 ```
 
 The contract crate has no dependencies, so a package pulls in no parser, no terminal
@@ -33,7 +33,7 @@ lunar app.js --port 8080                   # = lunar run app.js --port 8080
 lunar -e 'console.log(1)'                  # = lunar run -e '...'
 lunar jbn key signing.der > trust.json     # new signing key, and a trust file for it
 lunar jbn build src/main.ts -o app.jbn --key signing.der
-lunar run --trust trust.json app.jbn       # run a signed package (or LUNARSTORM_TRUST)
+lunar run --trust trust.json app.jbn       # run a signed package (or LUNAR_TRUST)
 lunar debug app.ts --port 8080             # Debug Adapter Protocol on stdin/stdout; script stdout → stderr
 lunar types                                # regenerate runtime/typescript-declarations/dist (the lunartypes .d.ts), run at the repo root
 lunar types --out <dir>                    # write index.d.ts, globals.d.ts, cli.d.ts, desktop.d.ts, extensions/*.d.ts to <dir>; a file there is a usage error (2)
@@ -47,7 +47,7 @@ lunar build hello                          # hello/build/hello.jbn and build/tru
 lunar publish hello --key developer.json   # a release signed with your issued developer key; desktop: also packed into build/publish/
 lunar dev hello                            # = lunar debug hello
 lunar project app create x                 # = lunar create desktop x
-lunarstorm-build <project> <out>           # the old forms pipeline alone (not mounted on lunar): zebra.json, backend.js, frontend/ (--types: src/desktop.d.ts)
+lunar-build <project> <out>           # the old forms pipeline alone (not mounted on lunar): zebra.json, backend.js, frontend/ (--types: src/desktop.d.ts)
 lunar serve ./app --port 5173              # frontend dev server with hot updates
 lunar bundle ./app -o dist                 # production frontend bundle
 lunar preview ./app --port 4173            # serve an existing bundle
@@ -55,7 +55,7 @@ lunar transpile src/main.ts                # one TS/TSX/JS/JSX module to JavaScr
 lunar help create desktop                  # = lunar create desktop --help
 lunar describe                             # the whole command tree as JSON
 source <(lunar completions zsh)            # completion (also: bash)
-lunar pack ...                             # runs `lunarstorm-pack ...` from PATH
+lunar pack ...                             # runs `lunar-pack ...` from PATH
 ```
 
 Every command has `--help`, and `lunar help <command>...` prints the same screen. The host adds these options at every level:
@@ -68,7 +68,7 @@ Every command has `--help`, and `lunar help <command>...` prints the same screen
 | 70 | broken mount: two packages claim one name (`EX_SOFTWARE`) |
 | other | what the handler returned (`run`: the script's exit code) |
 
-## The contract (`lunarstorm-cli-contract`)
+## The contract (`lunar-cli-contract`)
 
 ### `Package`
 
@@ -147,7 +147,7 @@ Command::new("build", "…")
     .enter(|inv| { inv.context.insert(Target { project: inv.values.path("project").unwrap() }); Ok(()) })
     .child(Command::new("types", "…").run(|inv| {
         let target = inv.context.require::<Target>()?;   // Failure if a parent did not provide it
-        Ok(write_types("lunarstorm", &target.project))
+        Ok(write_types("lunar", &target.project))
     }))
 ```
 
@@ -167,7 +167,7 @@ Command::new("build", "…")
 A handler that already reported its own problem (for example compiler diagnostics)
 returns `Ok(1)`.
 
-## Parsing rules (`lunarstorm-cli-host`, `parse.rs`)
+## Parsing rules (`lunar-cli-host`, `parse.rs`)
 
 1. While options are open, `--` closes them and is dropped.
 2. While options are open, a word starting with `-` is an option. The options in scope
@@ -177,7 +177,7 @@ returns `Ok(1)`.
    has taken no positional. Otherwise it fills the next positional, and a `Rest`
    argument takes all the words that remain.
 4. At the top level, a word that names nothing is handled in this order:
-   - an external `lunarstorm-<word>` on `PATH`;
+   - an external `lunar-<word>` on `PATH`;
    - an unknown command, with a hint, when it is a near-miss of a command name and not
      an existing file (so `lunar biuld` gives a hint instead of a "module not found");
    - otherwise it goes to the default command, where it is read again.
@@ -234,10 +234,10 @@ dynamic, mounting a package never requires regenerating the script.
 
 ## External commands
 
-`lunar foo args…` runs the first executable `lunarstorm-foo` on `PATH` when no
+`lunar foo args…` runs the first executable `lunar-foo` on `PATH` when no
 mounted command is named `foo`, and returns its exit status. The top-level help lists
 the externals it finds. Externals own their own `--help`. With `_build/` on `PATH`,
-the platform binaries (`lunarstorm-pack`, `lunarstorm-web`, `lunarstorm-debug`, …) show
+the platform binaries (`lunar-pack`, `lunar-web`, `lunar-debug`, …) show
 up as `lunar pack`, `lunar web`, ….
 
 ## Choosing packages
@@ -246,8 +246,8 @@ up as `lunar pack`, `lunar web`, ….
 `project`, `packages`), all on by default:
 
 ```sh
-cargo build -p lunarstorm                                            # all five packages
-cargo build -p lunarstorm --no-default-features --features build     # build only
+cargo build -p lunar                                            # all five packages
+cargo build -p lunar --no-default-features --features build     # build only
 ```
 
 `run` and `debug` hand a project directory to the `build` package (`command::projects()`), so
@@ -257,9 +257,9 @@ running a project needs both `runtime` and `build`.
 
 ## Adding a package
 
-The `lunarstorm-cli` skill in `.claude/skills/lunarstorm-cli/SKILL.md` has the
+The `lunar-cli` skill in `.claude/skills/lunar-cli/SKILL.md` has the
 step-by-step procedure and checklist. In short:
-1. Depend on `lunarstorm-cli-contract`. Add a `command` module (or `cli.rs`) with a
+1. Depend on `lunar-cli-contract`. Add a `command` module (or `cli.rs`) with a
    `Package` impl and `pub fn package()`.
 2. Add the crate to `platform/cli/app` as an optional dependency with a feature, and
    add one `.package(...)` line to `main.rs`.
@@ -272,7 +272,7 @@ step-by-step procedure and checklist. In short:
 | `crates/cli-host/tests/host.rs` | parsing rules, context chain, value checks, env/defaults, statuses, mount validation (probe package) |
 | `platform/cli/app/tests/commands.rs` | real binary: help, `create`/`new`/`build`/`run`/`types` on projects, type errors, usage errors, `describe`, completion, externals |
 | `platform/cli/app/tests/packages.rs` | real binary with a local registry: `add`, `run`, `build` (package calls type-checked), the built `.jbn`, uninstalled packages named, `ci` on a fresh clone, the project screen's dependencies row |
-| `platform/cli/app/scripts/harness.py` | every project and package feature, desktop app creation included, on the real `lunar`, `lunarstorm-debug`, `-release` and `-pack`, the npm registry, `tsc` and desktop windows (see below) |
+| `platform/cli/app/scripts/harness.py` | every project and package feature, desktop app creation included, on the real `lunar`, `lunar-debug`, `-release` and `-pack`, the npm registry, `tsc` and desktop windows (see below) |
 | `platform/cli/app/tests/frontend_commands.rs`, `frontend_transpile.rs` | real binary: `serve`, `bundle`, `preview`, `transpile` (moved from `toolchain/crates/cli`, interface rewritten from `--serve`-style flags) |
 | `platform/cli/app/tests/cli.rs`, `ui.rs` | the runtime's `run`: event loop, net, fs, modules, exit codes, color, help, usage errors (moved unchanged from `platform/cli/host`) |
 
@@ -290,8 +290,8 @@ platform/cli/app/scripts/harness.py --bin-dir <dir>  # binaries already built
 | section | checks |
 |---|---|
 | `cli` | `new`; the project screen without and with packages; `add kleur escape-string-regexp`; `run`; `build` (type-checked) and the `.jbn` under `--trust`; a type error (TS2322); `run`/`build` refusing uninstalled packages; `ci`; the old `rustnpm-lock.json` replaced; `list`, `remove` |
-| `desktop create` | `lunar create desktop`: exactly the files it should write; the project screen; the untouched starter builds type-checked; a type error in its form fails (TS2322); `lunar run` opens the window titled `Lunarstorm` and its page reaches the backend; `lunar debug` shows a source edit in the open window's title; the packed starter opens its window |
-| `desktop` | a hand-written app plus `add`; `lunar run` (release); `lunar debug` (from source); the `lunarstorm-pack` app with `node_modules` out of reach |
+| `desktop create` | `lunar create desktop`: exactly the files it should write; the project screen; the untouched starter builds type-checked; a type error in its form fails (TS2322); `lunar run` opens the window titled `LunarStorm` and its page reaches the backend; `lunar debug` shows a source edit in the open window's title; the packed starter opens its window |
+| `desktop` | a hand-written app plus `add`; `lunar run` (release); `lunar debug` (from source); the `lunar-pack` app with `node_modules` out of reach |
 
 Window titles are read through CoreGraphics (a Swift tool compiled into the scratch folder), so the
 terminal needs Screen Recording; without it a window check fails with that hint. It needs the

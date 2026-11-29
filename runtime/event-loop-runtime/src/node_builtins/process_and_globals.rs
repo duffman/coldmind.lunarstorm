@@ -15,7 +15,7 @@ use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
 use crate::internal_natives::{arch, platform, print, ENTROPY_MAX};
 use crate::node_builtins::timers_and_ticks::NEXT_TICK;
-use lunarstorm_engine_contract::{Call, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Ty, Vm};
+use lunar_engine_contract::{Call, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Ty, Vm};
 use std::rc::Rc;
 
 const CWD: FnDecl = f("cwd", &[], None, Ty::String, "The host's working directory.");
@@ -51,7 +51,7 @@ const MEMBERS: [Item; 16] = [
     Item::Value(Field { name: "platform", ty: Ty::String, about: "The OS, spelled as Node spells it." }),
     Item::Value(Field { name: "arch", ty: Ty::String, about: "The CPU, spelled as Node spells it." }),
     Item::Value(Field { name: "version", ty: Ty::String, about: "'v' and the Runtime's version." }),
-    Item::Value(Field { name: "versions", ty: Ty::Object(&[Field { name: "lunarstorm", ty: Ty::String, about: "The Runtime's version." }]), about: "Component versions." }),
+    Item::Value(Field { name: "versions", ty: Ty::Object(&[Field { name: "lunar", ty: Ty::String, about: "The Runtime's version." }]), about: "Component versions." }),
     Item::Value(Field { name: "exitCode", ty: Ty::Optional(&Ty::Any), about: "The exit status when the loop ends, as `exitCode | 0`." }),
     Item::Function(CWD),
     Item::Function(NEXT_TICK),
@@ -117,7 +117,7 @@ fn now<H: Host>(shared: &Shared<H>) -> f64 {
 /// The stream object.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 fn stream<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>, fd: i32) -> Outcome<V::Value<'s>> {
     let (s, n) = (shared.clone(), node.clone());
     let write = declared(scope, WRITE.name, WRITE.sig, move |call: &Call<'_, V>| {
@@ -143,7 +143,7 @@ fn stream<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node
 /// `process`, which is also the `node:process` module object.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>, native: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let global = scope.global();
     let process = node.construct(scope, &node.get(scope, Slot::EventEmitter), &[])?;
@@ -157,7 +157,7 @@ pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shar
     let version = env!("CARGO_PKG_VERSION");
     scope.set(&process, "version", scope.string(&format!("v{version}"))?)?;
     let versions = scope.object()?;
-    scope.set(&versions, "lunarstorm", scope.string(version)?)?;
+    scope.set(&versions, "lunar", scope.string(version)?)?;
     scope.set(&process, "versions", versions)?;
     scope.set(&process, "exitCode", scope.undefined())?;
 

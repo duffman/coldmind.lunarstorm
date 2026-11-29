@@ -3,7 +3,7 @@
 //! build (`EventEmitter`, `Buffer.prototype`, `process`), the timer queues and
 //! the open handles; plus the small value helpers the builtins share.
 
-use lunarstorm_engine_contract::{Kind, Outcome, Scope, Vm};
+use lunar_engine_contract::{Kind, Outcome, Scope, Vm};
 use std::cell::RefCell;
 use std::rc::Rc;
 use super::*;
@@ -71,7 +71,7 @@ pub(crate) enum Slot {
     BufferProto,
     /// The `process` object.
     Process,
-    /// The console's live-region slot (`{ wrap }`), shared with `lunarstorm:ui`.
+    /// The console's live-region slot (`{ wrap }`), shared with `lunar:ui`.
     Live,
     /// `JSON.parse`
     Parse,

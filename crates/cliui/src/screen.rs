@@ -1,7 +1,7 @@
 //! Static screens: the brand mark, help, and usage errors with a suggestion.
 //!
 //! Decision: the tool supplies its name, version and help rows as data
-//! ([`Brand`], [`Section`]); layout and color live here, so every Lunarstorm tool
+//! ([`Brand`], [`Section`]); layout and color live here, so every LunarStorm tool
 //! gets the same look.
 
 use crate::term::{Pen, Rgb, CYAN, RED, VIOLET};
@@ -13,7 +13,7 @@ const MAX_EDITS: usize = 2;
 
 /// Identity of the tool, shown at the top of its screens.
 pub struct Brand<'a> {
-    /// The mark, drawn in the brand gradient, e.g. `☾ lunarstorm`.
+    /// The mark, drawn in the brand gradient, e.g. `☾ lunar`.
     pub mark: &'a str,
     /// The version, without a `v` prefix.
     pub version: &'a str,

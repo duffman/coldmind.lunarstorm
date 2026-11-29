@@ -1,4 +1,4 @@
-//! The Lunarstorm platform's native desktop process (spec section 6).
+//! The LunarStorm platform's native desktop process (spec section 6).
 //!
 //! | module     | role                                                                 |
 //! |------------|----------------------------------------------------------------------|
@@ -10,11 +10,11 @@
 //! | `native`   | native services and their thread routing                             |
 //! | `ui`       | UI thread: TAO loop, windows, WRY WebViews, menus, tray, timers      |
 //! | `dev`      | debug runtime: file watcher and compiler thread                      |
-//! | `runtime`  | AppRuntime interface, build-time selection (`build.rs`), the Lunarstorm |
+//! | `runtime`  | AppRuntime interface, build-time selection (`build.rs`), the LunarStorm |
 //! |            | Runtime adapter and MockRuntime                                       |
 //! | `automation` | feature `automation`: the socket that drives a running app (debug) |
 //!
-//! Packaging is the `lunarstorm-pack` crate and the browser host the `lunarstorm-web`
+//! Packaging is the `lunar-pack` crate and the browser host the `lunar-web`
 //! crate, both in `platform/`; the shipped process links neither.
 
 pub mod assets;

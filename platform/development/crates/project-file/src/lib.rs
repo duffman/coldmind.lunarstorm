@@ -1,4 +1,4 @@
-//! `lunar.project.json`: what a Lunarstorm project is, for every host's compiler.
+//! `lunar.project.json`: what a LunarStorm project is, for every host's compiler.
 //!
 //! ```json
 //! {
@@ -195,7 +195,7 @@ impl Default for Limits {
     }
 }
 
-/// A Lunarstorm project, as `lunar.project.json` describes it.
+/// A LunarStorm project, as `lunar.project.json` describes it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Project {
@@ -545,7 +545,7 @@ pub fn migrate(dir: &Path) -> Result<Project, Problems> {
         Some("library") => Kind::Library,
         Some("app") => return Err(one("lunar.type", String::from("an app is not migrated: create it again with `lunar project app create`"))),
         Some(other) => return Err(one("lunar.type", format!("unknown type '{other}'"))),
-        None => return Err(one("lunar.type", String::from("missing; this is not a Lunarstorm project"))),
+        None => return Err(one("lunar.type", String::from("missing; this is not a LunarStorm project"))),
     };
     let name = text("name").ok_or_else(|| one("name", String::from("missing")))?;
     let entry = text("main").ok_or_else(|| one("main", String::from("missing")))?;

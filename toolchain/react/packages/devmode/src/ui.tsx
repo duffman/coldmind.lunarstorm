@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 /** Prefix of every localStorage key the dev mode writes. */
-export const STORAGE_PREFIX = "lunarstorm.devmode.";
+export const STORAGE_PREFIX = "lunar.devmode.";
 
 /**
  * `useState` mirrored to localStorage as JSON. Unreadable or missing values fall back to `initial`.

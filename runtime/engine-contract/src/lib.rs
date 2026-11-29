@@ -53,7 +53,7 @@ pub use native_declarations::{ClassDecl, Field, FnDecl, Item, ModuleDecl, Param,
 pub use value_and_error_kinds::*;
 
 /// The debugger crate, whose protocol types [`Instance::debug`] hands out.
-pub use lunarstorm_debugger;
+pub use lunar_debugger;
 
 
 /// Version of this contract. An adapter reports the version it implements in its

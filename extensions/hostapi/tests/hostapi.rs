@@ -4,14 +4,14 @@
 use std::sync::{Arc, Mutex};
 
 use lunar_extension_hostapi::{Arg, Area, Function, HostApi};
-use lunarstorm_event_loop_runtime::vm::{Call, Scope, Sig, Ty, Vm};
-use lunarstorm_event_loop_runtime::{Access, Bindings, Host, Log, Manifest, Runtime, Source, Stream, Use};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::vm::{Call, Scope, Sig, Ty, Vm};
+use lunar_event_loop_runtime::{Access, Bindings, Host, Log, Manifest, Runtime, Source, Stream, Use};
+use lunar_engine_quickjs_adapter::QuickJs;
 
 /// The declaration of `ops.alpha_name`.
 const NAME: Sig = Sig { params: &[], rest: None, returns: Ty::String, about: "The area's name." };
 
-/// An area whose module `lunarstorm:hostapi/alpha` exports `name()`, `"alpha"`.
+/// An area whose module `lunar:hostapi/alpha` exports `name()`, `"alpha"`.
 struct Alpha;
 
 impl<V: Vm> Area<V> for Alpha {
@@ -26,11 +26,11 @@ impl<V: Vm> Area<V> for Alpha {
     fn bindings(&self, _using: &Use<'_>) -> Result<Bindings<V>, String> {
         Ok(Bindings::new()
             .function("alpha_name", NAME, |call: &Call<'_, V>| call.scope().string("alpha"))
-            .module("lunarstorm:hostapi/alpha", "import { ops } from 'lunarstorm:internal'; export const name = () => ops.alpha_name();"))
+            .module("lunar:hostapi/alpha", "import { ops } from 'lunar:internal'; export const name = () => ops.alpha_name();"))
     }
 }
 
-/// An area whose module `lunarstorm:hostapi/beta` exports `name`, `"beta"`.
+/// An area whose module `lunar:hostapi/beta` exports `name`, `"beta"`.
 struct Beta;
 
 impl<V: Vm> Area<V> for Beta {
@@ -39,20 +39,20 @@ impl<V: Vm> Area<V> for Beta {
     /// # Returns
     /// The module.
     fn bindings(&self, _using: &Use<'_>) -> Result<Bindings<V>, String> {
-        Ok(Bindings::new().module("lunarstorm:hostapi/beta", "export const name = 'beta';"))
+        Ok(Bindings::new().module("lunar:hostapi/beta", "export const name = 'beta';"))
     }
 }
 
-/// An area that serves `lunarstorm:hostapi/alpha`, which is not its own.
+/// An area that serves `lunar:hostapi/alpha`, which is not its own.
 struct Stray;
 
 impl<V: Vm> Area<V> for Stray {
     const NAME: &'static str = "stray";
 
     /// # Returns
-    /// A module outside `lunarstorm:hostapi/stray`.
+    /// A module outside `lunar:hostapi/stray`.
     fn bindings(&self, _using: &Use<'_>) -> Result<Bindings<V>, String> {
-        Ok(Bindings::new().module("lunarstorm:hostapi/alpha", "export {};"))
+        Ok(Bindings::new().module("lunar:hostapi/alpha", "export {};"))
     }
 }
 
@@ -184,23 +184,23 @@ fn run(areas: &str, main: &str) -> Run {
 
 #[test]
 fn areas_lists_active_areas_in_manifest_order() {
-    let run = run(r#"["beta", "alpha"]"#, "import { areas } from 'lunarstorm:hostapi'; console.log(areas.join(), Object.isFrozen(areas));");
+    let run = run(r#"["beta", "alpha"]"#, "import { areas } from 'lunar:hostapi'; console.log(areas.join(), Object.isFrozen(areas));");
     assert_eq!(run.errors, Vec::<String>::new());
     assert_eq!(run.out, "beta,alpha true\n");
 }
 
 #[test]
 fn inactive_area_does_not_resolve() {
-    let run = run(r#"["alpha"]"#, "import { name } from 'lunarstorm:hostapi/beta';");
+    let run = run(r#"["alpha"]"#, "import { name } from 'lunar:hostapi/beta';");
     assert_eq!(run.out, "");
-    assert!(run.errors.iter().any(|e| e.contains("lunarstorm:hostapi/beta")), "{:?}", run.errors);
+    assert!(run.errors.iter().any(|e| e.contains("lunar:hostapi/beta")), "{:?}", run.errors);
 }
 
 #[test]
 fn area_modules_work() {
     let run = run(
         r#"["alpha", "beta"]"#,
-        "import { name } from 'lunarstorm:hostapi/alpha'; import { name as beta } from 'lunarstorm:hostapi/beta'; console.log(name(), beta);",
+        "import { name } from 'lunar:hostapi/alpha'; import { name as beta } from 'lunar:hostapi/beta'; console.log(name(), beta);",
     );
     assert_eq!(run.errors, Vec::<String>::new());
     assert_eq!(run.out, "alpha beta\n");
@@ -208,7 +208,7 @@ fn area_modules_work() {
 
 #[test]
 fn no_areas_is_valid() {
-    let run = run("[]", "import { areas } from 'lunarstorm:hostapi'; console.log(areas.length);");
+    let run = run("[]", "import { areas } from 'lunar:hostapi'; console.log(areas.length);");
     assert_eq!(run.errors, Vec::<String>::new());
     assert_eq!(run.out, "0\n");
 }
@@ -222,7 +222,7 @@ fn unknown_area_is_a_load_error() {
 #[test]
 fn an_area_outside_its_path_is_refused() {
     let run = run(r#"["stray"]"#, "");
-    assert_eq!(run.start.as_deref(), Some("extension hostapi: area stray: module lunarstorm:hostapi/alpha is outside lunarstorm:hostapi/stray"));
+    assert_eq!(run.start.as_deref(), Some("extension hostapi: area stray: module lunar:hostapi/alpha is outside lunar:hostapi/stray"));
 }
 
 #[test]
@@ -231,11 +231,11 @@ fn spec_describes_every_offered_area() {
     assert_eq!(
         spec,
         serde_json::json!({"version": 1, "areas": [
-            {"name": "alpha", "module": "lunarstorm:hostapi/alpha", "functions": [
+            {"name": "alpha", "module": "lunar:hostapi/alpha", "functions": [
                 {"name": "name", "summary": "The area's name.", "args": [{"name": "suffix", "optional": true, "multiple": true}]}
             ]},
-            {"name": "beta", "module": "lunarstorm:hostapi/beta", "functions": []},
-            {"name": "stray", "module": "lunarstorm:hostapi/stray", "functions": []}
+            {"name": "beta", "module": "lunar:hostapi/beta", "functions": []},
+            {"name": "stray", "module": "lunar:hostapi/stray", "functions": []}
         ]})
     );
 }

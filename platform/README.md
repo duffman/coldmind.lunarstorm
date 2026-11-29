@@ -1,4 +1,4 @@
-# Lunarstorm platform: the native desktop process (spec §6)
+# LunarStorm platform: the native desktop process (spec §6)
 
 Implements `doc/plans/main.md` §6 (build-order steps 6–7): debug and release runtimes,
 UI and backend threads, IPC envelope, native services, asset store + custom protocol,
@@ -22,35 +22,35 @@ Each product owns its host, its binaries and the project types it registers.
 
 | product | crate | path | binaries / role |
 |---|---|---|---|
-| cli | `lunarstorm-host-cli` | `cli/host/` | CLI app host; the `run`, `debug`, `jbn` commands |
-| cli | `lunarstorm` | `cli/app/` | `lunar` |
+| cli | `lunar-host-cli` | `cli/host/` | CLI app host; the `run`, `debug`, `jbn` commands |
+| cli | `lunar` | `cli/app/` | `lunar` |
 | cli | `lunarstation` | `cli/lunarstation/` | `lunarstation` |
-| cli | `lunarstorm-cli-types` | `cli/types/` | project types `program`, `module` |
-| desktop | `lunarstorm-host-desktop` | `desktop/host/` | desktop app host (backend thread, epochs) |
-| desktop | `lunarstorm-platform` | `desktop/app/` | `lunarstorm-debug`, `lunarstorm-release` |
-| desktop | `lunarstorm-pack` | `desktop/pack/` | `lunarstorm-pack` |
-| desktop | `lunarstorm-web` | `desktop/web/` | `lunarstorm-web` |
-| desktop | `lunarstorm-desktop-types` | `desktop/types/` | project type `app` (`app/` is also the desktop starter) |
-| both | `lunarstorm-project` | `project/` | `lunar project`: registered types and their actions, insight, compile, sign |
+| cli | `lunar-cli-types` | `cli/types/` | project types `program`, `module` |
+| desktop | `lunar-host-desktop` | `desktop/host/` | desktop app host (backend thread, epochs) |
+| desktop | `lunar-platform` | `desktop/app/` | `lunar-debug`, `lunar-release` |
+| desktop | `lunar-pack` | `desktop/pack/` | `lunar-pack` |
+| desktop | `lunar-web` | `desktop/web/` | `lunar-web` |
+| desktop | `lunar-desktop-types` | `desktop/types/` | project type `app` (`app/` is also the desktop starter) |
+| both | `lunar-project` | `project/` | `lunar project`: registered types and their actions, insight, compile, sign |
 
 | binary               | use                                                                                   |
 |----------------------|---------------------------------------------------------------------------------------|
-| `lunarstorm-debug`   | `lunarstorm-debug <project>`: watches the project and applies changes per the 6.1 table; devtools on |
-| `lunarstorm-release` | runs the archive attached to its own executable; no watcher, no devtools              |
-| `lunarstorm-pack`    | `lunarstorm-pack <project> --runtime <lunarstorm-release> --out <dir> [--target macos\|windows\|linux] [--sign <identity>]` |
-| `lunarstorm-web`     | `lunarstorm-web <project> [--port 7878]`: the project in a browser tab, backend in a Worker |
+| `lunar-debug`   | `lunar-debug <project>`: watches the project and applies changes per the 6.1 table; devtools on |
+| `lunar-release` | runs the archive attached to its own executable; no watcher, no devtools              |
+| `lunar-pack`    | `lunar-pack <project> --runtime <lunar-release> --out <dir> [--target macos\|windows\|linux] [--sign <identity>]` |
+| `lunar-web`     | `lunar-web <project> [--port 7878]`: the project in a browser tab, backend in a Worker |
 
 Run from the repo root:
 
 ```bash
-cargo run --bin lunarstorm-debug -- platform/desktop/examples/app
-cargo run --bin lunarstorm-web -- platform/desktop/examples/app
+cargo run --bin lunar-debug -- platform/desktop/examples/app
+cargo run --bin lunar-web -- platform/desktop/examples/app
 ```
 
 Release builds use the `platform` profile (`release` aborts on panic; the platform catches panics):
 
 ```bash
-cargo build --profile platform --no-default-features --bin lunarstorm-release --bin lunarstorm-pack
+cargo build --profile platform --no-default-features --bin lunar-release --bin lunar-pack
 ```
 
 ## AppRuntime (provisional)
@@ -61,16 +61,16 @@ validated `event`/`request`/`cancel` envelopes, `Stop`); the runtime answers wit
 `RuntimeMessage` through `RuntimeContext::out`. It must report `Loaded` for every `Load`
 and answer every `request`.
 
-`build.rs` embeds the runtime named by `LUNARSTORM_APP_RUNTIME` at build time:
+`build.rs` embeds the runtime named by `LUNAR_APP_RUNTIME` at build time:
 
 | value         | runtime                                                              |
 |---------------|----------------------------------------------------------------------|
-| `lunarstorm`  | default: the backend on the Lunarstorm Runtime, through the desktop app host (`platform/desktop/host`) |
+| `lunar`  | default: the backend on the LunarStorm Runtime, through the desktop app host (`platform/desktop/host`) |
 | `mock`        | `MockRuntime`: logs every IPC message to stderr as `[mock-runtime] {…}` |
 | `<path>.rs`   | that file; it defines `pub fn create(ctx: crate::runtime::RuntimeContext) -> Box<dyn crate::runtime::AppRuntime>` |
 
 ```bash
-LUNARSTORM_APP_RUNTIME=mock cargo run --bin lunarstorm-debug -- platform/desktop/examples/app
+LUNAR_APP_RUNTIME=mock cargo run --bin lunar-debug -- platform/desktop/examples/app
 ```
 
 ## Layout
@@ -86,8 +86,8 @@ LUNARSTORM_APP_RUNTIME=mock cargo run --bin lunarstorm-debug -- platform/desktop
 | `desktop/app/src/ui/`          | UI thread: tao loop, wry WebViews, muda menus, tray, dialogs, routing    |
 | `desktop/app/src/shell/`       | shell injected into every WebView (IPC client, update queue, overlay)    |
 | `desktop/app/src/dev.rs`       | watcher + compiler thread, 80 ms debounce                                |
-| `desktop/app/src/runtime/`     | AppRuntime interface, build-time selection, Lunarstorm adapter, MockRuntime |
-| `desktop/build.rs`         | generates the selected runtime's `create` from `LUNARSTORM_APP_RUNTIME`  |
+| `desktop/app/src/runtime/`     | AppRuntime interface, build-time selection, LunarStorm adapter, MockRuntime |
+| `desktop/build.rs`         | generates the selected runtime's `create` from `LUNAR_APP_RUNTIME`  |
 | `desktop/pack/src/package.rs` | macOS bundle + codesign, Windows overlay + signtool, Linux dir + .desktop |
 | `desktop/web/src/`         | loopback server, in-page host, backend Worker                            |
 

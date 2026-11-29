@@ -6,7 +6,7 @@ use crate::worker_threads_module::WorkerEvent;
 use crate::host_services_trait::Host;
 use crate::internal_natives;
 use crate::blocking_work_pool::ResultMsg;
-use lunarstorm_engine_contract::{
+use lunar_engine_contract::{
     Scope, Thrown, Vm,
 };
 use std::sync::atomic::Ordering;

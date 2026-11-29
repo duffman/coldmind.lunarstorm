@@ -1,7 +1,7 @@
 // Calls the types must reject: each line after `@ts-expect-error` is an error, and
 // `tsc` fails if one is not (plan AC6).
-import { ops } from "lunarstorm:internal";
-import { progress, spinner } from "lunarstorm:hostapi/ui";
+import { ops } from "lunar:internal";
+import { progress, spinner } from "lunar:hostapi/ui";
 import { setProperty } from "@desktop/bridge";
 
 // @ts-expect-error: fd is a number

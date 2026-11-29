@@ -23,8 +23,8 @@ JSValue JS_JetbunnyModuleImport(JSContext *ctx, JSValueConst value, int index) {
     if (!m) return JS_EXCEPTION;
     if (index < 0 || index >= m->req_module_entries_count)
         return JS_ThrowRangeError(ctx, "module import index");
-    /* lunarstorm patch: import attributes now reach the module (rquickjs
-       loaders receive them). Lunarstorm's host picks a module's kind from
+    /* lunar patch: import attributes now reach the module (rquickjs
+       loaders receive them). LunarStorm's host picks a module's kind from
        its file, so they are ignored here, as they were when jetbunny's
        compiler dropped them; jetbunny's "import attributes unsupported"
        rejection was unreachable then and would break such imports now. */

@@ -1,4 +1,4 @@
-# lunarstorm-http1 (crates/http1)
+# lunar-http1 (crates/http1)
 
 HTTP/1.1 on bytes: request framing and response-head serialization, with no sockets, no event loop and no JS. It sits in `crates/` rather than inside the Runtime so any other server in the monorepo can reuse it; today only `runtime/event-loop-runtime` does (its `http` module). Parsing wraps `httparse` and records byte offsets, never slices, so one code path serves both a request parsed in place from the reactor's 64 KiB scratch buffer and one that spans reads in a connection's own buffer.
 
@@ -24,11 +24,11 @@ The caller owns the window: it must always start at the first byte of the curren
 ## Build and test
 
 ```text
-cargo build -p lunarstorm-http1
-cargo test -p lunarstorm-http1
+cargo build -p lunar-http1
+cargo test -p lunar-http1
 ```
 
-The crate has no unit tests; the framing, keep-alive, pipelining and smuggling rejections are exercised through the real binary in `platform/cli/app/tests/cli.rs` (`http_keep_alive_pipelining_bodies_and_streaming`, `http_rejects_malformed_and_smuggling_requests`: `cargo test -p lunarstorm --test cli http_`).
+The crate has no unit tests; the framing, keep-alive, pipelining and smuggling rejections are exercised through the real binary in `platform/cli/app/tests/cli.rs` (`http_keep_alive_pipelining_bodies_and_streaming`, `http_rejects_malformed_and_smuggling_requests`: `cargo test -p lunar --test cli http_`).
 
 ## Decisions and hazards
 

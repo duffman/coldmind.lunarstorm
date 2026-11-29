@@ -177,7 +177,7 @@ pub enum PredefinedAtom {
     Apply = qjs::JS_ATOM_apply as u32,
     /// "join"
     Join = qjs::JS_ATOM_join as u32,
-    // lunarstorm patch: QuickJS-NG 0.17.0 no longer predefines "concat"
+    // lunar patch: QuickJS-NG 0.17.0 no longer predefines "concat"
     // (`JS_ATOM_concat` is gone and every later atom moved down by one), so the
     // `Concat` variant is removed; `Atom::from_str(ctx, "concat")` still works.
     /// "split"

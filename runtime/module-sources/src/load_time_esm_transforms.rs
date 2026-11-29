@@ -2,7 +2,7 @@
 //! stripping, JSON modules and the CommonJS wrapper.
 //!
 //! Ported from jetbunny (`src/platform/package/transform.rs`); the wrapper's
-//! internal names carry the `lunarstorm` prefix instead.
+//! internal names carry the `lunar` prefix instead.
 //!
 //! Decisions:
 //! - TypeScript is stripped, never type-checked: types removed, enums and
@@ -28,7 +28,7 @@ use std::path::Path;
 
 /// The import prefix of a `require()` request inside a CommonJS body: the loader
 /// resolves what follows with `require` rules from the requiring file.
-pub const REQUIRE: &str = "lunarstorm-require:";
+pub const REQUIRE: &str = "lunar-require:";
 
 /// The name suffix of a CommonJS file's facade module, the one an `import` reaches.
 pub const FACADE: &str = "#esm";
@@ -413,7 +413,7 @@ pub enum Required {
 
 /// The body module that runs `text` as CommonJS when first required.
 ///
-/// It exports only its loader, `__lunarstorm_cjs()`, which returns
+/// It exports only its loader, `__lunar_cjs()`, which returns
 /// `module.exports`. `requires` are the specifiers that resolved, each imported
 /// under its own import text; any other throws `MODULE_NOT_FOUND` when required.
 /// The prefix is on the first line, so the body keeps its line numbers.
@@ -430,14 +430,14 @@ pub fn commonjs_body(text: &str, filename: &str, requires: &[(String, String, Re
     for (index, (specifier, import, required)) in requires.iter().enumerate() {
         out.push_str(&format!("import * as __ls_r{index} from {};", quote(import)));
         let value = match required {
-            Required::CommonJs => format!("__ls_r{index}.__lunarstorm_cjs()"),
+            Required::CommonJs => format!("__ls_r{index}.__lunar_cjs()"),
             Required::Json => format!("__ls_r{index}.default"),
             Required::Namespace => format!("__ls_r{index}"),
         };
         cases.push_str(&format!("case {}:return {value};", quote(specifier)));
     }
     out.push_str(&format!(
-        "var __ls_m;export function __lunarstorm_cjs(){{if(__ls_m!==undefined)return __ls_m.exports;\
+        "var __ls_m;export function __lunar_cjs(){{if(__ls_m!==undefined)return __ls_m.exports;\
          __ls_m={{exports:{{}},id:{f},filename:{f},loaded:false}};\
          var __ls_req=function require(s){{switch(s){{{cases}}}\
          var e=new Error(\"Cannot find module '\"+s+\"'\");e.code=\"MODULE_NOT_FOUND\";throw e}};\
@@ -466,7 +466,7 @@ pub fn commonjs_body(text: &str, filename: &str, requires: &[(String, String, Re
 pub fn commonjs_facade(body: &str, exports: &[String]) -> String {
     let quote = serde_json::to_string(body).expect("strings serialize");
     let mut out =
-        format!("import * as __ls_b from {quote};var __ls_e=__ls_b.__lunarstorm_cjs();export default __ls_e;\n");
+        format!("import * as __ls_b from {quote};var __ls_e=__ls_b.__lunar_cjs();export default __ls_e;\n");
     // `export { local as name }` takes any identifier name, reserved words included.
     for (index, name) in exports.iter().enumerate() {
         out.push_str(&format!(

@@ -1,4 +1,4 @@
-# lunarstorm-module-sources
+# lunar-module-sources
 
 What the Runtime's module loader can import, beyond host modules and builtins:
 every file becomes an ES module the VM compiles, and every specifier resolves to
@@ -10,7 +10,7 @@ callbacks, and anything else (a bundler, a CLI check) can resolve the same way.
 - `Modules::new(read)`: one per Runtime. `read` reads a file under the host's
   policy; module files and `package.json` files both go through it.
 - `Modules::resolve(base, specifier)`: a canonical absolute path. A
-  `lunarstorm-require:` prefix asks for `require()` rules; an `import` of a
+  `lunar-require:` prefix asks for `require()` rules; an `import` of a
   CommonJS file answers `<file>#esm` (its facade).
 - `Modules::load(name, builtin)`: the file as an ES module. `builtin` maps a
   `require()` specifier to a builtin or host module name.
@@ -34,7 +34,7 @@ callbacks, and anything else (a bundler, a CLI check) can resolve the same way.
 - Ported from jetbunny's source packages (`src/platform/package/`), adapted to
   real paths under the host policy and Node's `node_modules` lookup (works with
   pnpm's symlinks: resolved files are canonicalized).
-- Conditions: `lunarstorm`, `node`, then `import` or `require`, then `default`,
+- Conditions: `lunar`, `node`, then `import` or `require`, then `default`,
   chosen in the mapping's key order as Node does; an unmatched condition falls
   through, `null` excludes.
 - TypeScript is stripped, never type-checked. Printed lines are padded or joined
@@ -55,6 +55,6 @@ callbacks, and anything else (a bundler, a CLI check) can resolve the same way.
 ## Build and test
 
 ```sh
-cargo test -p lunarstorm-module-sources
-cargo test -p lunarstorm-event-loop-runtime --test modules   # real files on QuickJS
+cargo test -p lunar-module-sources
+cargo test -p lunar-event-loop-runtime --test modules   # real files on QuickJS
 ```

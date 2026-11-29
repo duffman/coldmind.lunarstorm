@@ -606,7 +606,7 @@ struct JSContext {
     JSShape *mapped_arguments_shape;  /* shape for mapped arguments objects */
     JSShape *regexp_shape;  /* shape for regexp objects */
     JSShape *regexp_result_shape;  /* shape for regexp result objects */
-    /* lunarstorm patch: shape for promise resolving functions, with their
+    /* lunar patch: shape for promise resolving functions, with their
        'length' and 'name' properties already in place */
     JSShape *promise_resolve_shape;
 
@@ -654,7 +654,7 @@ struct JSContext {
     void *jetbunny_owner;
     JSJetbunnyCompiler *jetbunny_compiler;
     void *jetbunny_compiler_opaque;
-    /* lunarstorm patch: the context's base compiler (JS_JetbunnySetBaseCompiler):
+    /* lunar patch: the context's base compiler (JS_JetbunnySetBaseCompiler):
        what a compiler reset falls back to, released with the context. */
     JSJetbunnyCompiler *jetbunny_base_compiler;
     void *jetbunny_base_opaque;
@@ -952,7 +952,7 @@ typedef struct JSFunctionBytecode {
        first breakpoint; not serialized */
     uint8_t *debug_bp;
     uint32_t debug_bp_len; /* bytes */
-    /* lunarstorm patch: handler targets (byte offsets) of user `catch` clauses,
+    /* lunar patch: handler targets (byte offsets) of user `catch` clauses,
        sorted ascending; every other `catch` target is finally/cleanup.
        Replaces jetbunny's `debug_catch` opcode flag. Debug information: written
        and read with pc2line, absent when debug info is stripped.
@@ -3146,7 +3146,7 @@ static void JS_MarkContext(JSRuntime *rt, JSContext *ctx,
     if (ctx->regexp_shape)
         mark_func(rt, &ctx->regexp_shape->header);
 
-    /* lunarstorm patch: the promise resolving functions' shape (see JSContext). */
+    /* lunar patch: the promise resolving functions' shape (see JSContext). */
     if (ctx->promise_resolve_shape)
         mark_func(rt, &ctx->promise_resolve_shape->header);
 
@@ -3162,7 +3162,7 @@ void JS_FreeContext(JSContext *ctx)
     if (--JS_REF_COUNT(ctx) > 0)
         return;
     assert(JS_REF_COUNT(ctx) == 0);
-    /* lunarstorm patch: the base compiler's state belongs to the context.
+    /* lunar patch: the base compiler's state belongs to the context.
        Released first, so nothing below can compile through it. */
     ctx->eval_internal = NULL;
     ctx->jetbunny_compiler = NULL;
@@ -3235,7 +3235,7 @@ void JS_FreeContext(JSContext *ctx)
     js_free_shape_null(ctx->rt, ctx->mapped_arguments_shape);
     js_free_shape_null(ctx->rt, ctx->regexp_shape);
     js_free_shape_null(ctx->rt, ctx->regexp_result_shape);
-    js_free_shape_null(ctx->rt, ctx->promise_resolve_shape); /* lunarstorm patch: see JSContext */
+    js_free_shape_null(ctx->rt, ctx->promise_resolve_shape); /* lunar patch: see JSContext */
 
     list_del(&ctx->link);
     remove_gc_object(&ctx->header);
@@ -18368,7 +18368,7 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
 #define DEF(id, size, n_pop, n_push, f) && case_OP_ ## id,
 #define def(id, size, n_pop, n_push, f)
 #include "quickjs-opcode.h"
-        /* lunarstorm patch: upstream's default range, which jetbunny dropped
+        /* lunar patch: upstream's default range, which jetbunny dropped
            when `debug_catch` took the last id. With it removed, id 255 is
            unassigned again and must reach `case_default` (an "invalid opcode"
            error) rather than a null jump. */
@@ -19592,7 +19592,7 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
                     goto exception;
             }
             BREAK;
-        /* lunarstorm patch: jetbunny's OP_debug_catch case is removed; the
+        /* lunar patch: jetbunny's OP_debug_catch case is removed; the
            user-catch table carries its flag (see quickjs-opcode.h). */
         CASE(OP_catch):
             {
@@ -26281,7 +26281,7 @@ static void free_function_bytecode(JSRuntime *rt, JSFunctionBytecode *b)
     js_free_rt(rt, b->pc2line_buf);
     js_free_rt(rt, b->source);
     js_free_rt(rt, b->debug_bp);
-    js_free_rt(rt, b->user_catch); /* lunarstorm patch: user-catch table */
+    js_free_rt(rt, b->user_catch); /* lunar patch: user-catch table */
 
     remove_gc_object(&b->header);
     if (rt->gc_phase == JS_GC_PHASE_REMOVE_CYCLES && JS_REF_COUNT(b) != 0) {
@@ -26586,7 +26586,7 @@ typedef enum BCTagEnum {
 } BCTagEnum;
 
 /* jetbunny-debugger-v1: OP_debug_stmt renumbers later opcodes */
-/* lunarstorm patch: 30 (was 29) for the user-catch table in the debug
+/* lunar patch: 30 (was 29) for the user-catch table in the debug
    section and the removal of `debug_catch`; images of version 29 are refused. */
 #define BC_VERSION (30 | 0x40)
 
@@ -26731,7 +26731,7 @@ static int bc_put_atom(BCWriterState *s, JSAtom atom)
         v = (__JS_AtomToUInt32(atom) << 1) | 1;
     } else {
         if (bc_atom_to_idx(s, &v, atom)) {
-            /* lunarstorm patch: 13 callers (upstream's and jetbunny's) ignore
+            /* lunar patch: 13 callers (upstream's and jetbunny's) ignore
                this -1, so the atom was left out of the stream and the image
                still returned as written. Marking the buffer failed makes
                JS_WriteObject2 refuse the image whichever caller dropped it. */
@@ -26951,7 +26951,7 @@ static int JS_WriteFunctionTag(BCWriterState *s, JSValueConst obj)
         goto fail;
 
     if (s->allow_debug) {
-        /* lunarstorm patch: user-catch table first in the debug section,
+        /* lunar patch: user-catch table first in the debug section,
            count + 1 (0 = no table), then each handler offset as a delta from
            the previous one (ascending). */
         bc_put_leb128(s, b->user_catch_count + 1);
@@ -26974,7 +26974,7 @@ static int JS_WriteFunctionTag(BCWriterState *s, JSValueConst obj)
     return -1;
 }
 
-/* lunarstorm patch: write import attributes (a null-prototype object of
+/* lunar patch: write import attributes (a null-prototype object of
    string values, or undefined) as a pair count and key/value atoms. */
 static int js_write_module_attributes(BCWriterState *s, JSValueConst attributes)
 {
@@ -27023,7 +27023,7 @@ static int JS_WriteModule(BCWriterState *s, JSValueConst obj)
     for(i = 0; i < m->req_module_entries_count; i++) {
         JSReqModuleEntry *rme = &m->req_module_entries[i];
         bc_put_atom(s, rme->module_name);
-        /* lunarstorm patch: each request's import attributes follow its
+        /* lunar patch: each request's import attributes follow its
            name as a pair count and key/value atoms, so the loader receives
            them (jetbunny's compiler dropped them). */
         if (js_write_module_attributes(s, rme->attributes))
@@ -27445,7 +27445,7 @@ uint8_t *JS_WriteObject2(JSContext *ctx, size_t *psize, JSValueConst obj,
         goto fail;
     if (JS_WriteObjectAtoms(s))
         goto fail;
-    /* lunarstorm patch: the writer never read the buffer's allocation flag, so
+    /* lunar patch: the writer never read the buffer's allocation flag, so
        an out-of-memory growth (or a dropped atom, see bc_put_atom) returned a
        truncated image as success. Refuse it; the growth path throws nothing,
        so throw out-of-memory unless an allocation already did. */
@@ -27868,7 +27868,7 @@ static JSValue JS_ReadFunctionTag(BCReaderState *s)
 
     memset(&bc, 0, sizeof(bc));
     //bc.gc_header.mark = 0;
-    bc.user_catch_count = -1; /* lunarstorm patch: no table unless the debug section has one */
+    bc.user_catch_count = -1; /* lunar patch: no table unless the debug section has one */
 
     if (bc_get_u16(s, &v16))
         goto fail;
@@ -28046,7 +28046,7 @@ static JSValue JS_ReadFunctionTag(BCReaderState *s)
 
     /* read optional debug information */
     bc_read_trace(s, "debug {\n");
-    /* lunarstorm patch: user-catch table (see JS_WriteFunctionTag). Entries
+    /* lunar patch: user-catch table (see JS_WriteFunctionTag). Entries
        must be strictly ascending offsets inside the code, so a malformed image
        cannot make the lookup read out of order or past the table. */
     {
@@ -28122,10 +28122,10 @@ static JSValue JS_ReadFunctionTag(BCReaderState *s)
     return JS_EXCEPTION;
 }
 
-/* lunarstorm patch: read the attributes js_write_module_attributes wrote;
+/* lunar patch: read the attributes js_write_module_attributes wrote;
    *pattributes is undefined for none, else the null-prototype object the
    removed C parser built. The runtime's attribute check runs here, where the
-   parser ran it. Lunarstorm's own graph ignores them in
+   parser ran it. LunarStorm's own graph ignores them in
    JS_JetbunnyModuleImport. */
 static int js_read_module_attributes(BCReaderState *s, JSValue *pattributes)
 {
@@ -28198,7 +28198,7 @@ static JSValue JS_ReadModule(BCReaderState *s)
             rme->attributes = JS_UNDEFINED;
             if (bc_get_atom(s, &rme->module_name))
                 goto fail;
-            /* lunarstorm patch: the request's import attributes. */
+            /* lunar patch: the request's import attributes. */
             if (js_read_module_attributes(s, &rme->attributes))
                 goto fail;
             // Resolves a module either from the cache or by requesting
@@ -44062,7 +44062,7 @@ static int js_create_resolving_functions(JSContext *ctx,
     sr->already_resolved = false; /* must be shared between the two functions */
     ret = 0;
     for(i = 0; i < 2; i++) {
-        /* lunarstorm patch: every promise creates two of these functions.
+        /* lunar patch: every promise creates two of these functions.
            They used to get 'length' and 'name' through two
            JS_DefinePropertyValue() calls each, which walk the shape
            transitions every time; they are now created directly in a
@@ -44242,7 +44242,7 @@ static JSValue js_promise_new(JSContext *ctx, JSValueConst new_target,
     init_list_head(&s->promise_reactions[1]);
     s->promise_result = JS_UNDEFINED;
     JS_SetOpaqueInternal(obj, s);
-    /* lunarstorm patch: resolving_funcs may be NULL when the caller settles
+    /* lunar patch: resolving_funcs may be NULL when the caller settles
        the promise itself (see js_promise_resolve) */
     if (resolving_funcs &&
         js_create_resolving_functions(ctx, resolving_funcs, obj)) {
@@ -44412,7 +44412,7 @@ static JSValue js_promise_resolve(JSContext *ctx, JSValueConst this_val,
         if (is_same)
             return js_dup(argv[0]);
     }
-    /* lunarstorm patch: PromiseResolve(%Promise%, primitive), which is what
+    /* lunar patch: PromiseResolve(%Promise%, primitive), which is what
        every 'await' of a non-object and every Promise.resolve(primitive)
        does. The general path below builds two resolving functions, calls one
        and frees both; for a value that is not an object that call does
@@ -47186,7 +47186,7 @@ static int JS_AddIntrinsicBasicObjects(JSContext *ctx)
                           countof(mapped_arguments_props), mapped_arguments_props)) {
         return -1;
     }
-    /* lunarstorm patch: the same two properties, with the same flags and in
+    /* lunar patch: the same two properties, with the same flags and in
        the same order, that js_function_set_properties() defines */
     static const JSShapeProperty promise_resolve_props[] = {
         {.atom=JS_ATOM_length,          .flags=JS_PROP_CONFIGURABLE},
@@ -53382,7 +53382,7 @@ int JS_GetDebugFlags(JSContext *ctx)
 }
 
 /**
- * lunarstorm patch: whether `target` is listed in the user-catch table.
+ * lunar patch: whether `target` is listed in the user-catch table.
  * Binary search over the sorted table replaces jetbunny's linear decode of the
  * whole function to find the `debug_catch` whose label is `target`.
  * @param b function bytecode holding a table (user_catch_count >= 0)
@@ -53403,7 +53403,7 @@ static bool js_debug_user_catch_listed(JSFunctionBytecode *b, int target)
 
 /**
  * Whether the handler at `target` is a user catch.
- * lunarstorm patch: reads the user-catch table instead of `debug_catch`
+ * lunar patch: reads the user-catch table instead of `debug_catch`
  * operands. Without a table (no debug markers) every handler counts as user
  * code, as jetbunny treated a plain `catch`.
  * @param b function bytecode
@@ -53866,7 +53866,7 @@ static bool js_debug_frame_catches(JSStackFrame *sf, JSValue *end)
         if (JS_VALUE_GET_TAG(*slot) != JS_TAG_CATCH_OFFSET) continue;
         int target = JS_VALUE_GET_INT(*slot);
         if (target <= 0) continue;
-        /* lunarstorm patch: table lookup replaces the per-slot bytecode scan.
+        /* lunar patch: table lookup replaces the per-slot bytecode scan.
            Without a table no handler counts, as jetbunny counted only a
            `debug_catch` flagged as user. */
         if (b->user_catch_count >= 0 && js_debug_user_catch_listed(b, target))

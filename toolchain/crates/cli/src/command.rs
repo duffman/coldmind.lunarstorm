@@ -3,14 +3,14 @@
 //!
 //! Every crate that adds commands to `lunar` exposes them from `src/command.rs` as
 //! `command::package()`; `platform/cli/app/src/main.rs` mounts this one behind the
-//! `frontend` feature. The host (`lunarstorm-cli-host`) parses the command line,
+//! `frontend` feature. The host (`lunar-cli-host`) parses the command line,
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! ```text
-//! lunarstorm serve [root] [--host H] [--port P] [--define K=V]... [--no-watch]
-//! lunarstorm bundle [root] [-o DIR] [--no-minify]
-//! lunarstorm preview [root] [-o DIR] [--port P]
-//! lunarstorm transpile <file|-> [-o FILE] [--sourcemap] [--loader ts|tsx|js|jsx]
+//! lunar serve [root] [--host H] [--port P] [--define K=V]... [--no-watch]
+//! lunar bundle [root] [-o DIR] [--no-minify]
+//! lunar preview [root] [-o DIR] [--port P]
+//! lunar transpile <file|-> [-o FILE] [--sourcemap] [--loader ts|tsx|js|jsx]
 //! ```
 //!
 //! The host parses, checks value types and choices, and renders help and usage errors.
@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 
 use devtools_bundler::BuildOptions;
 use devtools_server::Config;
-use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
+use lunar_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
 
 use crate::{execute, transpile, Task};
 
@@ -99,7 +99,7 @@ impl Package for FrontendPackage {
                 .arg(Arg::option("loader").placeholder("<loader>").choices(&["ts", "tsx", "js", "jsx"]).about("stdin syntax"))
                 .example("lunar transpile src/main.ts")
                 .example("lunar transpile src/App.tsx --out dist/App.js --sourcemap")
-                .example("cat src/main.ts | lunarstorm transpile - --loader ts")
+                .example("cat src/main.ts | lunar transpile - --loader ts")
                 .run(transpile_command),
         ]
     }
@@ -209,14 +209,14 @@ fn transpile_command(invocation: &mut Invocation) -> Result<i32, Failure> {
 ///
 /// # Errors
 /// The enclosing project file does not load.
-fn project(invocation: &Invocation) -> Result<Option<(PathBuf, lunarstorm_project_file::Frontend)>, Failure> {
+fn project(invocation: &Invocation) -> Result<Option<(PathBuf, lunar_project_file::Frontend)>, Failure> {
     if invocation.values.path("root").is_some() {
         return Ok(None);
     }
-    let Some(dir) = std::env::current_dir().ok().and_then(|here| lunarstorm_project_file::find(&here)) else {
+    let Some(dir) = std::env::current_dir().ok().and_then(|here| lunar_project_file::find(&here)) else {
         return Ok(None);
     };
-    let project = lunarstorm_project_file::load(&dir).map_err(|problems| Failure::failed(problems.to_string()))?;
+    let project = lunar_project_file::load(&dir).map_err(|problems| Failure::failed(problems.to_string()))?;
     Ok(project.frontend.map(|frontend| (dir, frontend)))
 }
 
@@ -228,7 +228,7 @@ fn project(invocation: &Invocation) -> Result<Option<(PathBuf, lunarstorm_projec
 ///
 /// # Returns
 /// `root`, else the project's `frontend.root`, else the current directory.
-fn root(invocation: &Invocation, project: Option<&(PathBuf, lunarstorm_project_file::Frontend)>) -> PathBuf {
+fn root(invocation: &Invocation, project: Option<&(PathBuf, lunar_project_file::Frontend)>) -> PathBuf {
     match (invocation.values.path("root"), project) {
         (Some(root), _) => root,
         (None, Some((dir, frontend))) => dir.join(&frontend.root),
@@ -245,7 +245,7 @@ fn root(invocation: &Invocation, project: Option<&(PathBuf, lunarstorm_project_f
 /// # Returns
 /// `--out`, else the project's `frontend.out` (relative to the project), else
 /// `None` (the bundler's own default).
-fn out(invocation: &Invocation, project: Option<&(PathBuf, lunarstorm_project_file::Frontend)>) -> Option<PathBuf> {
+fn out(invocation: &Invocation, project: Option<&(PathBuf, lunar_project_file::Frontend)>) -> Option<PathBuf> {
     invocation.values.path("out").or_else(|| project.and_then(|(dir, frontend)| frontend.out.as_ref().map(|out| dir.join(out))))
 }
 

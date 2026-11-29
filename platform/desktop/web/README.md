@@ -1,4 +1,4 @@
-# lunarstorm-web
+# lunar-web
 
 The browser host of spec 6.3: serves a project to a browser tab with its own in-page host,
 so forms can be worked on without the native process. The backend runs in a module Worker
@@ -6,7 +6,7 @@ in the tab. A developer tool; the shipped desktop process never links it.
 
 ## Public surface
 
-Binary `lunarstorm-web <project> [--port <n>]`: builds the project once (a
+Binary `lunar-web <project> [--port <n>]`: builds the project once (a
 `lunar.project.json` forms app through `browser::project_build`, which takes the desktop
 compiler's generated source; any other directory with `run_guarded(OutputDirPipeline)`) and
 serves it on `http://127.0.0.1:<port>` (default 7878;
@@ -21,15 +21,15 @@ generated from the desktop host's declarations (`worker_module`).
 
 ## How it fits
 
-Depends on `lunarstorm-platform` (`platform/desktop/app`, `default-features = false`) for
+Depends on `lunar-platform` (`platform/desktop/app`, `default-features = false`) for
 `BuildOutput`, `OutputDirPipeline`, `run_guarded`, `assets::mime` and `ui::SHELL`, so the
 tab runs the unchanged desktop shell. Spec: section 6.3 (Browser).
 
 ## Build, test, run
 
 ```bash
-cargo run --bin lunarstorm-web -- platform/desktop/examples/app
-cargo test -p lunarstorm-web
+cargo run --bin lunar-web -- platform/desktop/examples/app
+cargo test -p lunar-web
 ```
 
 Three unit tests in `src/browser.rs` (page injection, import rewriting, route resolution).
@@ -48,7 +48,7 @@ The in-page host (`src/host.js`) and Worker (`src/worker.js`) have no automated 
 - The config is inlined into a `<script>`; `</` is escaped as `<\/` so a `</script>` in a
   JSON string cannot close it.
 - `bridge.js`, `api.js` and `hostapi/<area>.js` are generated from
-  `lunarstorm_host_desktop_backend::declarations()`, so they export what the desktop host
+  `lunar_host_desktop_backend::declarations()`, so they export what the desktop host
   declares; `worker.js` holds only the transport and its module table, and the test
   `the_worker_has_every_export_the_desktop_host_declares` fails when the table lacks one.
   HostApi calls go to the page host as native calls, which refuses them (no browser `fs`).

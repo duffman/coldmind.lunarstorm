@@ -2,8 +2,8 @@
 //! project each become a package their trust file opens; the app's holds the
 //! bundled frontend and the host configuration.
 
-use lunarstorm_cli_host::Cli;
-use lunarstorm_jbn_package_format::{Limits, Package, TrustStore};
+use lunar_cli_host::Cli;
+use lunar_jbn_package_format::{Limits, Package, TrustStore};
 use std::path::Path;
 
 /// Runs `lunar <words>`.
@@ -14,7 +14,7 @@ use std::path::Path;
 /// # Returns
 /// The exit status.
 fn lunar(words: &[&str]) -> i32 {
-    Cli::new("lunar", "lunar", "0", "test").package(lunarstorm_development::command::package()).run(words.iter().map(|w| (*w).to_owned()).collect())
+    Cli::new("lunar", "lunar", "0", "test").package(lunar_development::command::package()).run(words.iter().map(|w| (*w).to_owned()).collect())
 }
 
 /// Writes files into a fresh directory.
@@ -67,7 +67,7 @@ fn an_app_builds_for_the_desktop_host_with_its_frontend_and_host_config() {
         ),
         ("src/backend/main.ts", "import { serve } from '@desktop/bridge';\nserve(() => undefined);\n"),
         ("frontend/index.html", "<!doctype html><script type=\"module\" src=\"./src/main.ts\"></script>\n"),
-        ("frontend/src/main.ts", "import { api } from '@lunarstorm/api';\nvoid api.fs.list('.');\n"),
+        ("frontend/src/main.ts", "import { api } from '@lunar/api';\nvoid api.fs.list('.');\n"),
     ]);
     assert_eq!(lunar(&["build", dir.path().to_str().unwrap()]), 0);
     let package = built(dir.path(), "notes");

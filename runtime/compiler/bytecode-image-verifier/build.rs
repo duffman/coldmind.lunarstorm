@@ -91,7 +91,7 @@ fn main() {
     }
     hash.update(env::var("TARGET").unwrap());
     hash.update(env::var("CARGO_CFG_TARGET_ENDIAN").unwrap());
-    // lunarstorm patch: bc94 (was bc93), the native format version.
+    // lunar patch: bc94 (was bc93), the native format version.
     hash.update("bc94;no-parser;short-opcodes;rust-native-locations-v3");
     println!(
         "cargo:rustc-env=QJS_PRODUCTION_FINGERPRINT=7b5f588e0f9b643e2996f291bfc861abeaceddc2:{:x}",

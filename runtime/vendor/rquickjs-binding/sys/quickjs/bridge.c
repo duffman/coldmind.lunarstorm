@@ -29,7 +29,7 @@ struct jbq_context {
  int rejection_fault;
  /* Set once the platform has stored an async context; until then jobs skip the swap. */
  int async_context_used;
- /* lunarstorm patch: set by jbq_context_wrap; the runtime's handlers belong to
+ /* lunar patch: set by jbq_context_wrap; the runtime's handlers belong to
   * the context's owner and are not reset by jbq_context_free. */
  int borrowed;
 };
@@ -37,7 +37,7 @@ struct jbq_keys { JSPropertyEnum *items; uint32_t length; };
 typedef struct { jbq_host call; jbq_drop drop; void *opaque; } host_data;
 static jbq_value pack(JSValue v) { jbq_value out={{0,0}}; memcpy(&out,&v,sizeof(v)); return out; }
 static JSValue unpack(jbq_value v) { JSValue out; memcpy(&out,&v,sizeof(out)); return out; }
-/* lunarstorm patch: the debugger half of `interrupted`, shared with the
+/* lunar patch: the debugger half of `interrupted`, shared with the
  * owner's interrupt handler of a wrapped context (jbq_debug_poll). */
 static int debug_poll(jbq_context *c) {
  int control=c->debug_hook?c->debug_hook(c->debug_opaque,c,-1):0;
@@ -184,14 +184,14 @@ fail:
  free(c); return NULL;
 }
 /**
- * lunarstorm patch: the bridge ABI revision this library was built with.
+ * lunar patch: the bridge ABI revision this library was built with.
  *
  * @return JBQ_ABI.
  */
 uint32_t jbq_abi(void) { return JBQ_ABI; }
 
 /**
- * lunarstorm patch: the bridge around a context rquickjs created, for the debugger.
+ * lunar patch: the bridge around a context rquickjs created, for the debugger.
  *
  * Decision: everything jbq_context_new sets on the runtime (limits, interrupt
  * handler, rejection tracker, dynamic import) stays the owner's; only the
@@ -246,7 +246,7 @@ void jbq_context_free(jbq_context *c) { if(c) {
  } }
 
  /* Values held outside the heap are released before the context frees its objects. */
- if(!c->borrowed) { /* lunarstorm patch: a wrapped context's runtime handlers are its owner's */
+ if(!c->borrowed) { /* lunar patch: a wrapped context's runtime handlers are its owner's */
   JS_SetHostPromiseRejectionTracker(c->rt,NULL,NULL); JS_SetInterruptHandler(c->rt,NULL,NULL);
   JS_JetbunnySetDynamicImportFunc(c->rt,NULL,NULL);
  } else {
@@ -781,7 +781,7 @@ static JSValue compiler_callback(JSContext *ctx,uint64_t lease,const uint16_t *s
    flags|((c->debug_enabled&&!lease)?JS_EVAL_FLAG_DEBUG:0)));
 }
 /**
- * lunarstorm patch: install `compiler` as the base compiler of a context the
+ * lunar patch: install `compiler` as the base compiler of a context the
  * bridge does not own (one rquickjs created).
  *
  * The callback still receives a bridge context, so a minimal one is allocated:
@@ -1027,7 +1027,7 @@ int jbq_debug_frame_metadata(jbq_context *c,int level,jbq_debug_frame *out) {
 void jbq_debug_rejection_install(jbq_context *c,jbq_debug_rejection_hook hook,void *opaque) {
  c->debug_rejection_hook=hook;c->debug_rejection_opaque=opaque;
 }
-/* lunarstorm patch: the debugger half of track_rejection, for a wrapped context
+/* lunar patch: the debugger half of track_rejection, for a wrapped context
  * whose owner installed its own rejection tracker (jbq_context_wrap); the owner
  * calls it from that tracker with the engine's arguments. */
 void jbq_debug_rejection(jbq_context *c,void *promise,void *reason,int handled) {

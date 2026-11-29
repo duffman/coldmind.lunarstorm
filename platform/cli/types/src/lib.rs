@@ -1,4 +1,4 @@
-//! The cli product's project types, registered with `lunarstorm-project`.
+//! The cli product's project types, registered with `lunar-project`.
 //!
 //! | type | actions | `create` writes |
 //! |------|---------|-----------------|
@@ -13,12 +13,12 @@
 //! Each type's files live in the folder named after it; `build.rs` embeds them, so
 //! editing a type's files needs no Rust change.
 
-use lunarstorm_project::{create, Type};
+use lunar_project::{create, Type};
 
 include!(concat!(env!("OUT_DIR"), "/files.rs"));
 
 /// Registers the cli types; the binary passes this function to
-/// `lunarstorm_project::package`.
+/// `lunar_project::package`.
 ///
 /// # Returns
 /// `cli`, `module` and `library`, each targeting `lunar` or `node`.

@@ -1,31 +1,31 @@
 #!/bin/sh
-# Builds, launches and drives the Lunarstorm binaries. Run from anywhere in the repo.
+# Builds, launches and drives the LunarStorm binaries. Run from anywhere in the repo.
 #
-#   driver.sh build [--fresh]           debug build of lunar, lunarstorm-web, lunarstorm-debug,
-#                                       lunarstorm-release, lunarstorm-pack, lunarstorm-build;
+#   driver.sh build [--fresh]           debug build of lunar, lunar-web, lunar-debug,
+#                                       lunar-release, lunar-pack, lunar-build;
 #                                       --fresh rebuilds every workspace crate from this checkout
 #   driver.sh cli                       lunar smoke: --version, -e, a script file using node:fs
-#   driver.sh pipeline <project> [out]  the old forms pipeline: lunarstorm-build <project> <out>
-#                                       (default .scratch/run-lunarstorm/dist)
-#   driver.sh runtime-ipc               workers + lunarstorm:ipc through runtime/event-loop-runtime/examples/ipc-demo.rs
+#   driver.sh pipeline <project> [out]  the old forms pipeline: lunar-build <project> <out>
+#                                       (default .scratch/run-lunar/dist)
+#   driver.sh runtime-ipc               workers + lunar:ipc through runtime/event-loop-runtime/examples/ipc-demo.rs
 #   driver.sh project                   lunar create cli -> lunar build (.jbn) -> run --trust
 #   driver.sh harness [args...]         platform/cli/app/scripts/harness.py: every project and
 #                                       package feature on the real binaries (--only cli|desktop)
-#   driver.sh web <dir> [steps...]     serve a built dir (zebra.json) or a lunar.project.json forms app with lunarstorm-web, keep it
+#   driver.sh web <dir> [steps...]     serve a built dir (zebra.json) or a lunar.project.json forms app with lunar-web, keep it
 #                                       running, and run driver.mjs steps against it (open is implied)
-#   driver.sh desktop <dir> [png]       open <dir> in lunarstorm-debug, wait for its window, capture it
+#   driver.sh desktop <dir> [png]       open <dir> in lunar-debug, wait for its window, capture it
 #   driver.sh smoke                     all of the above on the example app, screenshots included
 #   driver.sh stop                      stop what web/desktop started
 #
-# State (pids, url, logs, screenshots) lives in <repo>/.scratch/run-lunarstorm/.
+# State (pids, url, logs, screenshots) lives in <repo>/.scratch/run-lunar/.
 set -eu
 
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$repo"
-state=.scratch/run-lunarstorm
+state=.scratch/run-lunar
 mkdir -p "$state"
 bin="$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug"
-here=.claude/skills/run-lunarstorm
+here=.claude/skills/run-lunar
 
 # Prints the on-screen window ids of a process, one per line (CoreGraphics, layer 0).
 window_ids() {
@@ -58,7 +58,7 @@ case "$cmd" in
     if [ "${1:-}" = --fresh ]; then
       git ls-files '*/src/lib.rs' '*/src/main.rs' '*/src/bin/*.rs' | grep -v '^\(_trash\|\.archive\)/' | xargs touch
     fi
-    cargo build --bin lunar --bin lunarstorm-web --bin lunarstorm-debug --bin lunarstorm-release --bin lunarstorm-pack --bin lunarstorm-build
+    cargo build --bin lunar --bin lunar-web --bin lunar-debug --bin lunar-release --bin lunar-pack --bin lunar-build
     ;;
   cli)
     "$bin/lunar" --version
@@ -68,14 +68,14 @@ case "$cmd" in
     ;;
   pipeline)
     # Fix: `lunar build` builds lunar.project.json projects and has no -p/-o since
-    # lunarstorm-development replaced the pipeline package ("unknown option '-p'");
+    # lunar-development replaced the pipeline package ("unknown option '-p'");
     # the old forms pipeline is its own binary now.
-    "$bin/lunarstorm-build" "$1" "${2:-$state/dist}"
+    "$bin/lunar-build" "$1" "${2:-$state/dist}"
     ;;
   runtime-ipc)
-    # Workers and lunarstorm:ipc are off in the CLI host (IPC = WORKERS = false); this
+    # Workers and lunar:ipc are off in the CLI host (IPC = WORKERS = false); this
     # example host turns both on.
-    cargo run -q -p lunarstorm-event-loop-runtime --example ipc-demo
+    cargo run -q -p lunar-event-loop-runtime --example ipc-demo
     ;;
   project)
     # create -> build (type check, signed .jbn with a per-project dev key) -> run it trusted.
@@ -87,7 +87,7 @@ case "$cmd" in
   web)
     dir=$1; shift
     stop_pid "$state/web.pid"
-    "$bin/lunarstorm-web" "$dir" --port 0 > "$state/web.url" 2> "$state/web.log" &
+    "$bin/lunar-web" "$dir" --port 0 > "$state/web.url" 2> "$state/web.log" &
     echo $! > "$state/web.pid"
     i=0; while [ ! -s "$state/web.url" ] && [ $i -lt 40 ]; do sleep 0.25; i=$((i + 1)); done
     [ -s "$state/web.url" ] || { cat "$state/web.log"; stop_pid "$state/web.pid"; exit 1; }
@@ -98,7 +98,7 @@ case "$cmd" in
   desktop)
     dir=$1; png=${2:-$state/desktop.png}
     stop_pid "$state/desktop.pid"
-    "$bin/lunarstorm-debug" "$dir" > "$state/desktop.log" 2>&1 &
+    "$bin/lunar-debug" "$dir" > "$state/desktop.log" 2>&1 &
     echo $! > "$state/desktop.pid"
     id=; i=0
     while [ -z "$id" ] && [ $i -lt 30 ]; do sleep 0.5; id=$(window_ids "$(cat "$state/desktop.pid")" | head -1); i=$((i + 1)); done

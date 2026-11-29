@@ -390,7 +390,7 @@ DEF(   for_of_skip, 2, 3, 4, u8) /* IteratorStep without Get(value) */
    effects are selector-dependent and checked by the Rust image verifier. */
 DEF(     strict_op, 6, 0, 0, atom_u8)
 
-/* lunarstorm patch: jetbunny's `debug_catch` (a `catch` plus a u16 user/cleanup
+/* lunar patch: jetbunny's `debug_catch` (a `catch` plus a u16 user/cleanup
    flag) is removed. It took id 255, the last free one-byte id, while executing
    exactly like `catch`. The flag is debugger metadata, so it now lives in
    `JSFunctionBytecode.user_catch`, the function's debug section. */

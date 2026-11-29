@@ -25,7 +25,7 @@ pub(super) enum Output {
 impl Output {
     /// The output's file name in `project` and in its staging directory.
     ///
-    /// Fix: the manifest was always `package.json`, so saving a Lunarstorm project
+    /// Fix: the manifest was always `package.json`, so saving a LunarStorm project
     /// wrote a `package.json` beside its `lunar.project.json` and left that file
     /// stale. Decision: the manifest takes the name the project already uses
     /// ([`crate::manifest::file_name`]).

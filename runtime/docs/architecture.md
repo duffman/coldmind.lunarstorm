@@ -3,21 +3,21 @@
 ## Layers and crates
 
 ```
-                        platform/cli/app (lunar)     platform/desktop/app (lunarstorm-debug/-release)
+                        platform/cli/app (lunar)     platform/desktop/app (lunar-debug/-release)
                                │                                 │
-HOSTS        platform/cli/host  lunarstorm-host-command-line      platform/desktop/host  lunarstorm-host-desktop-backend
+HOSTS        platform/cli/host  lunar-host-command-line      platform/desktop/host  lunar-host-desktop-backend
                  │  CliHost, lunar_runtime_commands.rs (run, debug, jbn)          │  DesktopHost, Backend<S: Shell>, watchdog
                  └───────────────┬─────────────────────────────┘
-RUNTIME      runtime/event-loop-runtime  lunarstorm-event-loop-runtime     Runtime<V, H>: loop, ops, Node builtins, loader, ipc, workers
+RUNTIME      runtime/event-loop-runtime  lunar-event-loop-runtime     Runtime<V, H>: loop, ops, Node builtins, loader, ipc, workers
                  │ uses                  │ uses                      │ uses
              runtime/module-sources         runtime/jbn-package-format                 extensions/core (lunar-extension)
-             lunarstorm-module-sources      lunarstorm-jbn-package-format              crates/http1 (lunarstorm-http1)
+             lunar-module-sources      lunar-jbn-package-format              crates/http1 (lunar-http1)
                  │ (oxc)
-VM CONTRACT  runtime/engine-contract  lunarstorm-engine-contract  ──depends on──▶ runtime/debugger (protocol types), runtime/jbn-package-format (Image)
-ENGINE       runtime/engine-quickjs-adapter  lunarstorm-engine-quickjs-adapter
+VM CONTRACT  runtime/engine-contract  lunar-engine-contract  ──depends on──▶ runtime/debugger (protocol types), runtime/jbn-package-format (Image)
+ENGINE       runtime/engine-quickjs-adapter  lunar-engine-quickjs-adapter
              runtime/vendor/rquickjs-binding  rquickjs + rquickjs-sys (patched quickjs-ng 0.17.0, C)
 COMPILER     runtime/compiler/*             the only JS → bytecode compiler, called from C through rquickjs_core::compiler
-DEBUGGER     runtime/debugger  lunarstorm-debug  DAP adapter + engine bridge (QuickJS-ng FFI)
+DEBUGGER     runtime/debugger  lunar-debug  DAP adapter + engine bridge (QuickJS-ng FFI)
 BENCH        runtime/benchmarks   http/tcp/loop benchmarks against node and bun
 ```
 
@@ -34,11 +34,11 @@ came from".
 ## Flow 1: `lunar run app.ts`
 
 ```
-platform/cli/app main → cli-host parses argv → package lunarstorm-host-command-line, command run (lunar_runtime_commands.rs)
+platform/cli/app main → cli-host parses argv → package lunar-host-command-line, command run (lunar_runtime_commands.rs)
   execute(Source::File, argv)
     Runtime::<QuickJs, CliHost>::new(host)       mio Poll + Waker, Shared{io, host, refs...}, Ipc, Workers,
                                                  Modules (reads gated by Host::allow)
-    register(host::bindings())                   ops.color, ops.tty, module lunarstorm:ui
+    register(host::bindings())                   ops.color, ops.tty, module lunar:ui
     start()                                      runtime_instance.rs
       extensions: check manifest → merge HostApi bindings
       QuickInstance::new(limits, Loader)         loader/rejection/interrupt hooks share one Rc<Loader>
@@ -97,7 +97,7 @@ lunar run --trust trust.json app.jbn
 ## Flow 5: `lunar debug app.js` (DAP over stdio)
 
 ```
-lunar_runtime_commands.rs debug → lunarstorm_debugger::debug::host::run(owner closure on its own thread)
+lunar_runtime_commands.rs debug → lunar_debugger::debug::host::run(owner closure on its own thread)
   Runtime::new(CliHost::for_debugger)       script stdout → stderr (stdout is the DAP channel)
   start → runtime.debug(break_on_start: true) → VmDebugHandle to the DAP adapter
   load → loop poll(Block): phase 0 serves debugger requests; entry() holds the first JS entry

@@ -40,12 +40,12 @@ pub(crate) fn explain(description: &str) -> String {
 
 impl<S: Shell> Host for DesktopHost<S> {
     /// HostApi with the areas this host offers.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = (HostApi<V, Areas>,);
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = (HostApi<V, Areas>,);
 
     /// # Returns
     /// A fresh set for one Runtime. `fs` has no scope of its own: its jobs run in
     /// `ops.desktopWork`, which holds the area roots.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {
         (HostApi::new((Fs,)),)
     }
 

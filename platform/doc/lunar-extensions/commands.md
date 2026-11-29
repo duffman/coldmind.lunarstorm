@@ -19,7 +19,7 @@ backend JS   native.store.set("theme", "dark")
   host         Settler::settle(epoch, id, result)  ->  the promise settles
 ```
 
-Steps up to the router exist today (`platform/desktop/app/src/runtime/lunarstorm.rs`, `native.rs`). The router
+Steps up to the router exist today (`platform/desktop/app/src/runtime/lunar.rs`, `native.rs`). The router
 checks `commands()` itself, so `Extension::call` never sees an undeclared method and never has to guard the
 thread.
 
@@ -46,7 +46,7 @@ own thread, was dropped because the UI-thread hand-off (`NativeServices::ui`) is
 - Arguments are `Vec<serde_json::Value>`, the same as the built-ins. A helper per type keeps the errors uniform:
   `call.str(0)?`, `call.u64(1)?`, `call.scope::<T>()` (see `permissions.md`). A wrong argument is
   `argument 1 must be a string`, the wording `arg_str` already uses in `native.rs`.
-- The result is a JSON value; `null` reaches the backend as `undefined` (existing rule in `runtime/lunarstorm.rs`).
+- The result is a JSON value; `null` reaches the backend as `undefined` (existing rule in `runtime/lunar.rs`).
 - An `Err(message)` rejects the promise with `message`.
 - A panic in `call` is caught by the router and rejects with `extension <name>: panicked`; the process goes on.
   Decision: the router catches it, because the platform already catches panics and an extension must not take the

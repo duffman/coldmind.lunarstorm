@@ -8,11 +8,11 @@
 
 use super::{arg, f, p, Node, Slot};
 use crate::host_bindings_registry::declared;
-use lunarstorm_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Ty, Vm};
 use std::rc::Rc;
 
 /// An encoding argument: only UTF-8 spellings are accepted.
-const ENCODING: lunarstorm_engine_contract::Param = p("encoding", Ty::Optional(&Ty::String), "'utf8' or 'utf-8', any case");
+const ENCODING: lunar_engine_contract::Param = p("encoding", Ty::Optional(&Ty::String), "'utf8' or 'utf-8', any case");
 
 const TO_STRING: FnDecl = f("toString", &[ENCODING], None, Ty::String, "Decodes the buffer as UTF-8; invalid sequences become U+FFFD.");
 /// `Buffer.from`.
@@ -163,7 +163,7 @@ pub(crate) fn utf8<'s, V: Vm>(scope: &V::Scope<'s>, value: &V::Value<'s>) -> Out
 /// The string.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when the value has no bytes or allocation fails.
+/// [`lunar_engine_contract::Thrown`] when the value has no bytes or allocation fails.
 fn decode_utf8<'s, V: Vm>(scope: &V::Scope<'s>, bytes: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let text = scope.with_bytes(bytes, |bytes| String::from_utf8_lossy(bytes).into_owned())?;
     scope.string(&text)
@@ -218,7 +218,7 @@ pub(crate) fn as_buffer<'s, V: Vm>(node: &Node<V>, scope: &V::Scope<'s>, bytes: 
 /// The `node:buffer` module object, `{ Buffer }`.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm>(scope: &V::Scope<'s>, node: &Rc<Node<V>>, native: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let global = scope.global();
 

@@ -3,12 +3,12 @@
 # with the engine types it speaks in. Engine-neutral: an engine adapter implements
 # `DebugBackend` on its native hooks.
 [package]
-name = "lunarstorm-debugger"
+name = "lunar-debugger"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
 license.workspace = true
-description = "Debugger for the Lunarstorm Runtime: DAP, breakpoints, stepping, inspection, source maps"
+description = "Debugger for the LunarStorm Runtime: DAP, breakpoints, stepping, inspection, source maps"
 # The files in tests/ are jetbunny's, compiled into the library's unit tests through
 # `#[path]` (as in jetbunny); they are not standalone integration tests.
 autotests = false
@@ -19,7 +19,7 @@ serde_json = { workspace = true, features = ["raw_value"] }
 sha2 = "0.10.9"
 url = "2"
 rquickjs-sys = { path = "../vendor/rquickjs-binding/sys", optional = true }
-# lunarstorm patch: `std` carries `rquickjs_core::compiler`, the Rust compiler.
+# lunar patch: `std` carries `rquickjs_core::compiler`, the Rust compiler.
 rquickjs-core = { path = "../vendor/rquickjs-binding/core", optional = true, features = ["std", "loader", "dyn-load", "futures"] }
 # jetbunny's Rust compiler: `engines::quickjs_ng::compiler` registers it on every context.
 qjs-bytecode-emitter = { path = "../compiler/bytecode-emitter", optional = true }
@@ -38,7 +38,7 @@ default = ["quickjs-ng"]
 quickjs-ng = ["dep:rquickjs-sys", "dep:rquickjs-core", "dep:qjs-bytecode-emitter", "dep:qjs-js-parser-frontend", "dep:qjs-bytecode-image-verifier"]
 # jetbunny's builtin facades; not taken, declared so its cfg names stay known.
 builtin-facades = []
-# jetbunny's `.jbn` packaging hooks in the adapter; Lunarstorm packages live in `lunarstorm-jbn-package-format`.
+# jetbunny's `.jbn` packaging hooks in the adapter; LunarStorm packages live in `lunar-jbn-package-format`.
 jbn = []
 
 # jetbunny's VM and its tests (unit-test build only; see src/lib.rs `vm`), with

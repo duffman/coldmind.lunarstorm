@@ -17,7 +17,7 @@
 
 use crate::manifest::HostConfig;
 /// The backend artifact: source (dev builds, `.zebra`) or a verified `.jbn`.
-pub use lunarstorm_host_desktop_backend::Code;
+pub use lunar_host_desktop_backend::Code;
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
@@ -108,7 +108,7 @@ impl OutputDirPipeline {
 /// Builds a `lunar.project.json` project with the desktop compiler.
 ///
 /// Decision: the dev build is the release artifact (a signed `.jbn`) read back by
-/// [`crate::assets::read_app`], the path `lunarstorm-release` takes, so dev runs
+/// [`crate::assets::read_app`], the path `lunar-release` takes, so dev runs
 /// exactly what ships; only the signing key (made per process) and the
 /// minification differ.
 pub struct ProjectPipeline {
@@ -136,8 +136,8 @@ impl Pipeline for ProjectPipeline {
     /// # Errors
     /// One diagnostic per project-file problem, or the compiler's error.
     fn build(&mut self) -> Result<BuildOutput, Vec<Diagnostic>> {
-        let (package, trust) = lunarstorm_desktop_compiler::dev(&self.root).map_err(|error| match error {
-            lunarstorm_compiler::Error::Project(problems) => {
+        let (package, trust) = lunar_desktop_compiler::dev(&self.root).map_err(|error| match error {
+            lunar_compiler::Error::Project(problems) => {
                 problems.0.into_iter().map(|p| Diagnostic { message: format!("{}: {}", p.field, p.message), file: Some(p.file.display().to_string()) }).collect()
             }
             other => vec![Diagnostic { message: other.to_string(), file: None }],

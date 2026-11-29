@@ -1,13 +1,13 @@
 //! The CLI host's compiler: [`Cli`], the [`Target`] for `program` and `module`
 //! projects.
 //!
-//! Decision: the backend is compiled by `lunarstorm_host_command_line::compile`,
+//! Decision: the backend is compiled by `lunar_host_command_line::compile`,
 //! the path `lunar jbn build` uses, so a package links against exactly the host
 //! modules `lunar run` gives it. No frontend, no resources.
 
-use lunarstorm_compiler::Target;
-use lunarstorm_jbn_package_format::Builder;
-use lunarstorm_project_file::{Kind, Project};
+use lunar_compiler::Target;
+use lunar_jbn_package_format::Builder;
+use lunar_project_file::{Kind, Project};
 use std::path::Path;
 
 /// The CLI host as a build target.
@@ -30,7 +30,7 @@ impl Target for Cli {
     /// # Returns
     /// The areas of the CLI host's HostApi spec.
     fn areas(&self) -> Vec<String> {
-        lunarstorm_compiler::spec_areas(&lunarstorm_host_command_line::spec())
+        lunar_compiler::spec_areas(&lunar_host_command_line::spec())
     }
 
     /// Writes the runtime's declarations (`globals.d.ts`, `node:*`, `cli.d.ts`)
@@ -44,7 +44,7 @@ impl Target for Cli {
     /// # Errors
     /// The declarations cannot be collected or written.
     fn prepare(&self, root: &Path, _project: &Project) -> Result<(), String> {
-        lunarstorm_compiler::write_types(root, lunarstorm_host_command_line::type_files()?)
+        lunar_compiler::write_types(root, lunar_host_command_line::type_files()?)
     }
 
     /// Compiles with a CLI host Runtime.
@@ -62,6 +62,6 @@ impl Target for Cli {
     /// # Errors
     /// A module that does not resolve or compile.
     fn compile_backend(&self, _root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String> {
-        lunarstorm_host_command_line::compile(entry, name, version, release)
+        lunar_host_command_line::compile(entry, name, version, release)
     }
 }

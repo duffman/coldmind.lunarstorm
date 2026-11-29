@@ -25,16 +25,16 @@
 //! Limits of this engine, reported by [`QuickJs::capabilities`]:
 //! - Modules load synchronously: `Load::Later` is refused.
 //! - No JIT and no snapshots. Module bytecode is written and loaded
-//!   (`bytecode_cache`); the debugger is jetbunny's, from `lunarstorm-debug`
+//!   (`bytecode_cache`); the debugger is jetbunny's, from `lunar-debug`
 //!   (`debug_hooks`; [`Instance::debug`] and the `debug_*` hooks).
 
-use lunarstorm_engine_contract::{
+use lunar_engine_contract::{
     Call, Callbacks, Capabilities, ClassSpec, Context, Descriptor, ErrorKind, Heap, Instance, Interrupt, Kind, Limits, Load,
     ModuleSource, Outcome, Scope, Thrown, Vm, CONTRACT_VERSION,
 };
 use rquickjs::class::{JsClass, Readable, Trace, Tracer};
 
-// lunarstorm patch: jetbunny leaves its own engine additions unbound in rquickjs-sys
+// lunar patch: jetbunny leaves its own engine additions unbound in rquickjs-sys
 // (its binding files are upstream's) and declares the ones it calls next to the
 // caller; this is the one this adapter calls (`quickjs.h`, jetbunny-sticky-oom-v1).
 unsafe extern "C" {
@@ -68,8 +68,8 @@ use rquickjs::{
     qjs, Array, Atom, Class, Ctx, Error, Exception, Function, JsLifetime, Module, Object, Persistent,
     String as JsString, Type, TypedArray, Value, WriteOptions,
 };
-use lunarstorm_debugger::debug::{DebugLimits, DebugSessionOptions, VmDebugHandle};
-use lunarstorm_debugger::engines::quickjs_ng::Debugger;
+use lunar_debugger::debug::{DebugLimits, DebugSessionOptions, VmDebugHandle};
+use lunar_debugger::engines::quickjs_ng::Debugger;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -101,14 +101,14 @@ impl Vm for QuickJs {
     ///
     /// Decision: the engine version names the vendored engine source
     /// (`rquickjs/sys/quickjs/REVISION`), not the binding, because packaged
-    /// bytecode is only valid for the engine that wrote it. Bump the `lunarstorm.N`
+    /// bytecode is only valid for the engine that wrote it. Bump the `lunar.N`
     /// suffix whenever an edit to the vendored engine changes its bytecode or
     /// opcodes, so old packages are refused instead of misread.
     fn descriptor() -> Descriptor {
         Descriptor {
             adapter: "quickjs",
             engine: "quickjs-ng",
-            engine_version: "0.17.0+lunarstorm.1",
+            engine_version: "0.17.0+lunar.1",
             contract: CONTRACT_VERSION,
         }
     }

@@ -3,7 +3,7 @@
 //!
 //! Every crate that adds commands to `lunar` exposes them from `src/command.rs` as
 //! `command::package()`; `platform/cli/app/src/main.rs` mounts this one behind the
-//! `project` feature. The host (`lunarstorm-cli-host`) parses the command line,
+//! `project` feature. The host (`lunar-cli-host`) parses the command line,
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! ```text
@@ -19,7 +19,7 @@
 //!
 //! Decisions:
 //! - The project description is `lunar.project.json` and nothing else: only
-//!   Lunarstorm builds a project, so it needs no `package.json` or `tsconfig.json`.
+//!   LunarStorm builds a project, so it needs no `package.json` or `tsconfig.json`.
 //!   The file holds the schema's fields, the package fields (`main`, `scripts`,
 //!   `dependencies`, which jetpack saves there) and `compilerOptions`. `insight`,
 //!   `compile` and `sign` read only it; an old `package.json` project (`lunar.type`)
@@ -39,18 +39,18 @@
 //!   Each type's `create` is also mounted as `lunar create <type>`, the short form
 //!   (`lunar create cli|module|desktop|library`); a type's aliases (its former
 //!   names, `program` and `app`) are accepted in both places.
-//! - `compile` and `sign` build through `lunarstorm-compiler` for the CLI host, so
+//! - `compile` and `sign` build through `lunar-compiler` for the CLI host, so
 //!   an `app` is refused there and built by `lunar build`.
 //! - `compile` signs with a per-project development key (`.lunar/dev.der`, made on
 //!   first use, owner-only) and writes `build/trust.json` naming it, so
 //!   `lunar run --trust build/trust.json build/<name>.jbn` runs the build. A `.jbn`
 //!   cannot be unsigned, so there is no unsigned build.
-//! - `sign` compiles again and signs with a developer key issued by Lunarstorm
+//! - `sign` compiles again and signs with a developer key issued by LunarStorm
 //!   (see [`crate::developer`]); builds are deterministic, so this equals re-signing the
 //!   compiled package. It refuses any key whose certificate does not verify
 //!   against [`crate::developer::ROOT`].
 
-use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
+use lunar_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fs;
@@ -197,9 +197,9 @@ impl Package for ProjectPackage {
                 Command::new("sign", "compile with your developer key")
                     .arg(directory())
                     .arg(release())
-                    .arg(Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNARSTORM_DEVELOPER_KEY").required().about("your issued developer key"))
+                    .arg(Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNAR_DEVELOPER_KEY").required().about("your issued developer key"))
                     .run(sign)
-                    .example("lunar project sign --key ~/.lunarstorm/developer.json"),
+                    .example("lunar project sign --key ~/.lunar/developer.json"),
             ),
         ]
     }
@@ -299,9 +299,9 @@ fn compiler_options() -> Value {
 ///
 /// # Returns
 /// The project file's JSON.
-fn cli_project(name: &str, kind: lunarstorm_project_file::Kind, main: &str, start: Option<&str>) -> Value {
+fn cli_project(name: &str, kind: lunar_project_file::Kind, main: &str, start: Option<&str>) -> Value {
     let mut project = json!({
-        "schema": lunarstorm_project_file::SCHEMA,
+        "schema": lunar_project_file::SCHEMA,
         "name": name,
         "version": "0.1.0",
         "type": kind.name(),
@@ -339,13 +339,13 @@ fn scaffold(invocation: &mut Invocation, layout: Layout) -> Result<i32, Failure>
     // `type` as the project kind, so run and build refused the project. Decision:
     // `init` and `new` both write one schema-1 `program` file whose backend is
     // `index.ts`, with the package fields and `compilerOptions` beside it
-    // (`lunarstorm_project_file::PACKAGE_FIELDS`); no `package.json` or
-    // `tsconfig.json`, since only Lunarstorm builds the project.
-    let mut project = cli_project(&name, lunarstorm_project_file::Kind::Program, "index.ts", Some("lunar index.ts"));
+    // (`lunar_project_file::PACKAGE_FIELDS`); no `package.json` or
+    // `tsconfig.json`, since only LunarStorm builds the project.
+    let mut project = cli_project(&name, lunar_project_file::Kind::Program, "index.ts", Some("lunar index.ts"));
     project["private"] = json!(true);
     project["compilerOptions"] = compiler_options();
     let mut files: Vec<(&str, Vec<u8>)> = vec![(PROJECT_FILE, (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes())];
-    files.push(("index.ts", b"console.log('Hello via Lunarstorm!');\n".to_vec()));
+    files.push(("index.ts", b"console.log('Hello via LunarStorm!');\n".to_vec()));
     files.push(("README.md", format!("# {name}\n\nRun it:\n\n```text\nlunar index.ts\n```\n").into_bytes()));
     files.push((".gitignore", b"node_modules/\nbuild/\n.lunar/\ndist/\n".to_vec()));
     for (file, bytes) in files {
@@ -474,7 +474,7 @@ fn write(invocation: &mut Invocation, kind: &str, folder: &str, main: &str, file
         description["engines"] = json!({ "node": ">=22.18" });
     }
     // Decision: `lunar.project.json` is the project's only description, since only
-    // Lunarstorm builds it; `main` and `scripts` go into it. `--mode node` also
+    // LunarStorm builds it; `main` and `scripts` go into it. `--mode node` also
     // writes `package.json` (with `lunar.type` and `lunar.mode`), because Node needs
     // one to run the project.
     let mut out: Vec<(String, Vec<u8>)> = Vec::new();
@@ -496,13 +496,13 @@ fn write(invocation: &mut Invocation, kind: &str, folder: &str, main: &str, file
     // templated, so the name is the project's and the template has no
     // placeholder outside its README.
     let kind_of = match kind {
-        "program" => Some(lunarstorm_project_file::Kind::Program),
-        "module" => Some(lunarstorm_project_file::Kind::Module),
-        "library" => Some(lunarstorm_project_file::Kind::Library),
-        "app" => Some(lunarstorm_project_file::Kind::App),
+        "program" => Some(lunar_project_file::Kind::Program),
+        "module" => Some(lunar_project_file::Kind::Module),
+        "library" => Some(lunar_project_file::Kind::Library),
+        "app" => Some(lunar_project_file::Kind::App),
         _ => None,
     };
-    if let (Some(kind), false) = (kind_of, out.iter().any(|(path, _)| path == lunarstorm_project_file::FILE)) {
+    if let (Some(kind), false) = (kind_of, out.iter().any(|(path, _)| path == lunar_project_file::FILE)) {
         let start = description["scripts"]["start"].as_str().filter(|_| mode == "lunar");
         let project = if kind.is_cli() {
             cli_project(&name, kind, main, start)
@@ -511,10 +511,10 @@ fn write(invocation: &mut Invocation, kind: &str, folder: &str, main: &str, file
             // keeps its window size through the host's `fs` area, so the app is
             // permitted `fs` under `~/Documents`, a root every desktop has (the host
             // drops a root that does not exist).
-            json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "main": main, "forms": true,
+            json!({ "schema": lunar_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "main": main, "forms": true,
                     "permissions": { "fs": ["~/Documents"], "hostapi": ["fs"] } })
         };
-        out.push((String::from(lunarstorm_project_file::FILE), (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes()));
+        out.push((String::from(lunar_project_file::FILE), (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes()));
     }
     if !out.iter().any(|(path, _)| path == ".gitignore") {
         out.push((String::from(".gitignore"), b"build/\n.lunar/\nnode_modules/\n".to_vec()));
@@ -570,11 +570,11 @@ fn count(directory: &Path, counts: &mut BTreeMap<String, (usize, usize)>) {
 /// No `lunar.project.json`, or one that does not load (every problem listed).
 fn insight(invocation: &mut Invocation) -> Result<i32, Failure> {
     let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
-    let project = lunarstorm_project_file::load(&root).map_err(|problems| Failure::failed(problems.to_string()))?;
+    let project = lunar_project_file::load(&root).map_err(|problems| Failure::failed(problems.to_string()))?;
     let names = |key: &str| -> Vec<String> { project.package.get(key).and_then(Value::as_object).map(|o| o.keys().cloned().collect()).unwrap_or_default() };
     let list = |names: &[String]| if names.is_empty() { String::from("0") } else { format!("{} ({})", names.len(), names.join(", ")) };
     println!("{:<14}{} {}", "name", project.name, project.version);
-    println!("{:<14}{} ({})", "type", project.kind.name(), lunarstorm_project_file::FILE);
+    println!("{:<14}{} ({})", "type", project.kind.name(), lunar_project_file::FILE);
     println!("{:<14}{}", "entry", project.backend.as_ref().map_or("-", |backend| backend.entry.as_str()));
     if !project.windows.is_empty() {
         println!("{:<14}{}", "windows", list(&project.windows.iter().map(|w| w.name.clone()).collect::<Vec<_>>()));
@@ -609,7 +609,7 @@ fn release(invocation: &Invocation) -> Result<u64, Failure> {
     invocation.values.int("release").and_then(|n| u64::try_from(n).ok()).ok_or_else(|| Failure::usage("--release must be a non-negative number"))
 }
 
-/// Builds a `lunar.project.json` project with `lunarstorm-compiler` for the CLI host.
+/// Builds a `lunar.project.json` project with `lunar-compiler` for the CLI host.
 ///
 /// Decision: `lunar.project.json` is the only project description; a folder
 /// without one is refused by the project file's loader, which points an old
@@ -625,8 +625,8 @@ fn release(invocation: &Invocation) -> Result<u64, Failure> {
 ///
 /// # Errors
 /// The build's error, every line of it.
-fn compiled(root: &Path, key: &lunarstorm_compiler::Key, release: u64) -> Result<i32, Failure> {
-    let built = lunarstorm_compiler::build(root, &lunarstorm_cli_compiler::Cli, key, release).map_err(|e| Failure::failed(e.to_string()))?;
+fn compiled(root: &Path, key: &lunar_compiler::Key, release: u64) -> Result<i32, Failure> {
+    let built = lunar_compiler::build(root, &lunar_cli_compiler::Cli, key, release).map_err(|e| Failure::failed(e.to_string()))?;
     if let Some(reason) = &built.skipped_check {
         eprintln!("warning: type check skipped: {reason}");
     }
@@ -640,16 +640,16 @@ fn compiled(root: &Path, key: &lunarstorm_compiler::Key, release: u64) -> Result
 /// See [`pack`] and [`development_key`].
 fn compile(invocation: &mut Invocation) -> Result<i32, Failure> {
     let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
-    compiled(&root, &lunarstorm_compiler::Key::Development, release(invocation)?)
+    compiled(&root, &lunar_compiler::Key::Development, release(invocation)?)
 }
 
 /// The `sign` handler: `build/<name>.jbn` signed with an issued developer key,
 /// its certificate in the manifest metadata.
 ///
 /// # Errors
-/// A key not issued by Lunarstorm, an expired key, or see [`pack`].
+/// A key not issued by LunarStorm, an expired key, or see [`pack`].
 fn sign(invocation: &mut Invocation) -> Result<i32, Failure> {
     let root = invocation.values.path("dir").unwrap_or_else(|| PathBuf::from("."));
     let key_file = invocation.values.path("key").ok_or_else(|| Failure::usage("sign needs --key <developer.json>"))?;
-    compiled(&root, &lunarstorm_compiler::Key::Developer(key_file), release(invocation)?)
+    compiled(&root, &lunar_compiler::Key::Developer(key_file), release(invocation)?)
 }

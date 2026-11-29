@@ -1,8 +1,8 @@
-//! lunarstorm patch: jetbunny's QuickJS debug backend on a context another owner
+//! lunar patch: jetbunny's QuickJS debug backend on a context another owner
 //! created.
 //!
 //! jetbunny's engine creates every context itself (`jbq_context_new`) and keeps its
-//! `RawContext` and `QuickJsDebug` in a `ContextState`. A Lunarstorm Runtime's
+//! `RawContext` and `QuickJsDebug` in a `ContextState`. A LunarStorm Runtime's
 //! context is created by rquickjs, which keeps the runtime's interrupt handler,
 //! rejection tracker, module loader and job queue. [`Debugger::wrap`] builds the
 //! same `RawContext` and `QuickJsDebug` around that context with
@@ -310,7 +310,7 @@ impl Drop for Debugger {
     }
 }
 
-/// lunarstorm patch: refuses a native bridge built from another revision of
+/// lunar patch: refuses a native bridge built from another revision of
 /// bridge.h, whose declarations the Rust side would call with the wrong layout.
 ///
 /// # Arguments

@@ -4,7 +4,7 @@
  */
 export default (
   <application
-    id="dev.lunarstorm.starter"
+    id="dev.lunar.starter"
     name="Project Register"
     version="0.1.0"
     mainForm="MainForm"

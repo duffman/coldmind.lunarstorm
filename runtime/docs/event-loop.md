@@ -16,7 +16,7 @@ step
  ├─ 1. timers       every due timer, one JS entry each (run_timers)
  ├─ 2. poll         sleep until: next timer | I/O | waker   (or Idle if nothing can wake us)
  ├─ 3. I/O          accepts, reads, write flushes, pool results (on_event)
- ├─ 4. posted       Poster tasks, then lunarstorm:ipc messages, then worker messages/exits
+ ├─ 4. posted       Poster tasks, then lunar:ipc messages, then worker messages/exits
  └─ 5. immediates   setImmediate callbacks queued before this phase
 ```
 
@@ -51,7 +51,7 @@ Phase 2 decides (event_loop/loop_turn.rs):
 Three things keep a loop alive besides sockets and timers:
 - **`hold(true)`**. A host whose events arrive as posted tasks sets this, so the loop sleeps in
   the kernel instead of reporting idle. The desktop host does.
-- **`Shared::refs`**. Native references: an `onMessage` receiver of `lunarstorm:ipc`, and one per
+- **`Shared::refs`**. Native references: an `onMessage` receiver of `lunar:ipc`, and one per
   worker until its exit is delivered.
 - **`pool.pending`**. An fs or DNS job in flight.
 
@@ -78,7 +78,7 @@ All of these are written next to the code; the numbers come from the comments.
 ## HTTP inside the loop
 
 HTTP/1.1 is not built on `net` in JS. The reactor parses requests in Rust
-(`lunarstorm-http1`, `crates/http1`). An HTTP connection has no JS object until a request
+(`lunar-http1`, `crates/http1`). An HTTP connection has no JS object until a request
 arrives. Then `dispatch(HTTP, listener, conn, method, url, fields, body)` builds
 `IncomingMessage`/`ServerResponse` in JS, and the response goes out through `ops.httpRespond`,
 or through `httpHead`, `httpChunk` and `httpEnd` when streamed.
@@ -102,9 +102,9 @@ or through `httpHead`, `httpChunk` and `httpEnd` when streamed.
 
 ## Blocking work: the pool (`blocking_work_pool.rs`)
 
-- Threads start lazily, up to the core count, named `lunarstorm-worker-N`.
+- Threads start lazily, up to the core count, named `lunar-worker-N`.
 
-  > Not to be confused with `lunarstorm:worker`, which is JS on its own VM; see hosts.md.
+  > Not to be confused with `lunar:worker`, which is JS on its own VM; see hosts.md.
 
 - `ops.fs(op, path, data, req)`. With `req == 0` it runs inline (the `*Sync` API). Otherwise it
   queues `Work::Fs`, and the result arrives later as `dispatch(FS, req, value | undefined, message, code)`.
@@ -126,7 +126,7 @@ or through `httpHead`, `httpChunk` and `httpEnd` when streamed.
 
 ## Measured (runtime/benchmarks/results.txt, Apple M1)
 
-| | lunarstorm | node 24 | bun 1.4 |
+| | lunar | node 24 | bun 1.4 |
 |---|---|---|---|
 | http req/s | 91–93 k | 83–91 k | 101 k |
 | http pipelined req/s | 234–236 k | 163 k | 145 k |

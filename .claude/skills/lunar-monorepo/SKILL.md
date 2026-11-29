@@ -1,27 +1,27 @@
 ---
-name: lunarstorm-monorepo
-description: Navigate and maintain the Lunarstorm monorepo (folder `hippo`): where a change belongs, how to add or move a crate or pnpm package, which files are embedded across the Rust/JS boundary, the build and test commands per area, and the hazards that look safe but are not. Use whenever someone adds, renames, moves or removes a package, touches the root Cargo.toml, pnpm-workspace.yaml, .gitignore or .cargo/config.toml, edits framework/desktop/forms.js, templates/zebra.framework or framework/vcl/react, touches lunar.project.json projects, jetpack, the development compilers or lunartypes, asks "where does X live" or "how do I build/test X", or writes a package README.
+name: lunar-monorepo
+description: Navigate and maintain the LunarStorm monorepo (folder `hippo`): where a change belongs, how to add or move a crate or pnpm package, which files are embedded across the Rust/JS boundary, the build and test commands per area, and the hazards that look safe but are not. Use whenever someone adds, renames, moves or removes a package, touches the root Cargo.toml, pnpm-workspace.yaml, .gitignore or .cargo/config.toml, edits framework/desktop/forms.js, templates/zebra.framework or framework/vcl/react, touches lunar.project.json projects, jetpack, the development compilers or lunartypes, asks "where does X live" or "how do I build/test X", or writes a package README.
 ---
 
-# Lunarstorm monorepo
+# LunarStorm monorepo
 
 One Cargo workspace (root `Cargo.toml`, members listed explicitly) and one pnpm workspace
-(`pnpm-workspace.yaml`, explicit globs). Name everything `lunarstorm`; binaries land in
+(`pnpm-workspace.yaml`, explicit globs). Name everything `lunar`; binaries land in
 `_build/`; Cargo output goes to `~/.cargo-target` (never pass `--target-dir`).
 Spec: `doc/plans/main.md`; command line `doc/cli.md`. Understanding notes, if present: `.omx/understanding/` (MAP, HAZARDS).
 
 ## Where a change belongs
 | change | package |
 |---|---|
-| new CLI command | the crate that owns the function; see skill `lunarstorm-cli` |
-| `lunar.project.json` schema, load, validation | `platform/development/crates/project-file` (`lunarstorm-project-file`) |
+| new CLI command | the crate that owns the function; see skill `lunar-cli` |
+| `lunar.project.json` schema, load, validation | `platform/development/crates/project-file` (`lunar-project-file`) |
 | build a project: compile, sign, type check, `.lunar/types` | `platform/development/crates/compiler`; per host `crates/cli-compiler`, `crates/desktop-compiler` |
 | `lunar build/publish/dev`, the project screen, `run`/`debug` of a project dir, the "not installed" stop | `platform/development` (`src/command.rs`, `src/overview.rs`) |
 | `create`, `init`, `new`, project templates | `platform/project`; templates in `platform/cli/types`, `platform/desktop/types` |
 | npm packages: `install/ci/add/remove/list`, `lunar-lock.json` | `toolchain/jetpack` |
-| the frontend's generated `@lunarstorm/api` | `platform/development/crates/hostapi-client` |
+| the frontend's generated `@lunar/api` | `platform/development/crates/hostapi-client` |
 | `.d.ts` emitter, the `lunartypes` package, `lunar types` | `runtime/typescript-declarations`; collection in `platform/cli/host/src/lunar_runtime_commands.rs` (`type_files`); plan `doc/plans/lunar-types.md` |
-| old forms model and pipeline (not mounted on `lunar`; binary `lunarstorm-build`) | `toolchain/crates/model`, `toolchain/crates/pipeline` |
+| old forms model and pipeline (not mounted on `lunar`; binary `lunar-build`) | `toolchain/crates/model`, `toolchain/crates/pipeline` |
 | event loop, timers, modules, fs/net, Node builtins | `runtime/event-loop-runtime` (see Runtime layout); engine contract `runtime/engine-contract`; QuickJS `runtime/engine-quickjs-adapter` |
 | desktop backend host | `platform/desktop/host`; CLI host `platform/cli/host` |
 | windows, IPC, assets, dev change table | `platform/desktop/app` (`changes.rs`, `envelope.rs`, `manifest.rs`) |
@@ -32,23 +32,23 @@ Spec: `doc/plans/main.md`; command line `doc/cli.md`. Understanding notes, if pr
 ## Commands
 - All Rust: `cargo build --workspace`, `cargo test --workspace`, `cargo clippy --workspace --all-targets`.
   One crate: `-p <name>` (names differ from folders: `cargo metadata --no-deps --offline`).
-  `platform/cli/app` (package `lunarstorm`, binary `lunar`) has one Cargo feature per package; test every feature set (`runtime`, `build`, `frontend`, `project`, `packages`, all, none). Several give 0 tests alone (`required-features`): say so, never count them as passes.
+  `platform/cli/app` (package `lunar`, binary `lunar`) has one Cargo feature per package; test every feature set (`runtime`, `build`, `frontend`, `project`, `packages`, all, none). Several give 0 tests alone (`required-features`): say so, never count them as passes.
 - Every user-facing feature end to end: `platform/cli/app/scripts/harness.py [--only cli|desktop] [--bin-dir <dir>]` (real binaries, npm registry, `tsc`, desktop windows; needs network).
 - JS: `pnpm install`, `pnpm typecheck`, `pnpm --filter <name> test`. `pnpm test:js` skips packages without a `test` script.
 - Rebuild the WebView runtime: `cd templates/zebra.framework && bun run build`.
-- Run a project: `lunar create cli|desktop <dir>`, `lunar add <pkg> --dir <dir>`, `lunar run <dir>`, `lunar debug <dir>`, `lunar build <dir>` (`build/<name>.jbn`, `build/trust.json`). Binaries: `cargo build --bin lunar --bin lunarstorm-debug --bin lunarstorm-release --bin lunarstorm-pack`; `lunar` finds the desktop binaries next to itself.
+- Run a project: `lunar create cli|desktop <dir>`, `lunar add <pkg> --dir <dir>`, `lunar run <dir>`, `lunar debug <dir>`, `lunar build <dir>` (`build/<name>.jbn`, `build/trust.json`). Binaries: `cargo build --bin lunar --bin lunar-debug --bin lunar-release --bin lunar-pack`; `lunar` finds the desktop binaries next to itself.
 - Builds sharing `~/.cargo-target` run one at a time; `touch` differing sources after building elsewhere.
 - Long runs (full workspace test) go in the background.
 
 ## Runtime layout and naming (`runtime/`)
 | folder | crate | holds |
 |---|---|---|
-| `engine-contract` | `lunarstorm-engine-contract` | the VM contract: `engine_traits.rs`, `native_declarations.rs`, `engine_conformance_suite.rs` |
-| `engine-quickjs-adapter` | `lunarstorm-engine-quickjs-adapter` | the QuickJS adapter: `quickjs_scope_operations.rs`, `quickjs_module_loading.rs`, ... |
-| `event-loop-runtime` | `lunarstorm-event-loop-runtime` | `runtime_instance.rs` (the `Runtime`), `event_loop/` (one step), `node_builtins/` (the Node surface, native), `internal_natives.rs` (`ops`) |
-| `module-sources`, `jbn-package-format`, `typescript-declarations` | same names prefixed `lunarstorm-` | resolution and transforms, `.jbn` packages, the `.d.ts` emitter |
-| `host-command-line`, `host-desktop-backend` | `lunarstorm-host-command-line`, `lunarstorm-host-desktop-backend` | the CLI host (`lunar_runtime_commands.rs`) and the desktop backend (bin `lunarstorm-desktop`) |
-| `debugger`, `compiler/*` | `lunarstorm-debugger`, `qjs-*` | jetbunny's debugger and Rust JS compiler |
+| `engine-contract` | `lunar-engine-contract` | the VM contract: `engine_traits.rs`, `native_declarations.rs`, `engine_conformance_suite.rs` |
+| `engine-quickjs-adapter` | `lunar-engine-quickjs-adapter` | the QuickJS adapter: `quickjs_scope_operations.rs`, `quickjs_module_loading.rs`, ... |
+| `event-loop-runtime` | `lunar-event-loop-runtime` | `runtime_instance.rs` (the `Runtime`), `event_loop/` (one step), `node_builtins/` (the Node surface, native), `internal_natives.rs` (`ops`) |
+| `module-sources`, `jbn-package-format`, `typescript-declarations` | same names prefixed `lunar-` | resolution and transforms, `.jbn` packages, the `.d.ts` emitter |
+| `host-command-line`, `host-desktop-backend` | `lunar-host-command-line`, `lunar-host-desktop-backend` | the CLI host (`lunar_runtime_commands.rs`) and the desktop backend (bin `lunar-desktop`) |
+| `debugger`, `compiler/*` | `lunar-debugger`, `qjs-*` | jetbunny's debugger and Rust JS compiler |
 | `vendor/rquickjs-binding` | `rquickjs*` | the engine binding; `compiler/vendor/quickjs-ng` is a symlink to its `sys/quickjs` |
 | `docs/` | | the runtime docs, start at `docs/README.md` |
 
@@ -81,7 +81,7 @@ Rules for files here:
 - A project is `lunar.project.json` alone (package fields, `dependencies`, `compilerOptions`); no `package.json` unless node mode. jetpack reads it and writes `lunar-lock.json` (`rustnpm-lock.json` is still read and replaced on install).
 - The runtime's declarations (`builtin_declarations()`, host modules, extensions) and `runtime/typescript-declarations/dist` must change together: after a builtin or host declaration changes, run `lunar types` at the repo root, or `tests/generated.rs` fails.
 - `lunar build` writes `.lunar/types` and `.lunar/tsconfig.json` into the project on every build; they are generated, never edited.
-- The toolchain "devtools" crates (`core`, `server`, `bundler`, `cli`, `tauri`, `build-server`) are an older product; `devtools-cli` is mounted on `lunarstorm` (feature `frontend`: `serve`, `bundle`, `preview`, `transpile`) and its end-to-end tests are `platform/cli/app/tests/frontend_*.rs`. See their READMEs before relying on the rest.
+- The toolchain "devtools" crates (`core`, `server`, `bundler`, `cli`, `tauri`, `build-server`) are an older product; `devtools-cli` is mounted on `lunar` (feature `frontend`: `serve`, `bundle`, `preview`, `transpile`) and its end-to-end tests are `platform/cli/app/tests/frontend_*.rs`. See their READMEs before relying on the rest.
 
 ## Verify
 State which suites ran and their counts; 0 tests is not a pass; name any feature set or engine not run.

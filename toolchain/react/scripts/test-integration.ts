@@ -1,7 +1,7 @@
 /**
  * Runs the product's cross-runtime contract checks without silently skipping a host.
  *
- * The CLI is the `lunarstorm` binary (platform/cli/app), whose `serve`, `bundle`, `preview` and
+ * The CLI is the `lunar` binary (platform/cli/app), whose `serve`, `bundle`, `preview` and
  * `transpile` commands come from devtools-cli. CLI artifacts come from Cargo's build messages, not an assumed global target path.
  * Each phase has a deadline and its own process group; interruption or failure reaps
  * that phase's descendants. Installed project Tailwind dependencies are a prerequisite,
@@ -102,7 +102,7 @@ try {
   if (process.platform === "win32") throw new Error("The current real Tailwind fixture requires Unix symlinks; this full integration runner does not claim Windows coverage.");
   const modules = tailwindModules();
   await run("Node integration prerequisites", ["node", "-e", "if (typeof fetch !== 'function' || typeof WebSocket !== 'function') throw Error('Node with native fetch and WebSocket is required (Node 22+).')"]);
-  const artifacts = await run("Fresh unified CLI build", ["cargo", "build", "--locked", "-p", "lunarstorm", "--message-format=json"], {}, true);
+  const artifacts = await run("Fresh unified CLI build", ["cargo", "build", "--locked", "-p", "lunar", "--message-format=json"], {}, true);
   for (const line of artifacts.split("\n")) {
     if (!line.startsWith("{")) continue;
     const artifact = JSON.parse(line);
@@ -110,8 +110,8 @@ try {
   }
   if (!cli || !existsSync(cli)) throw new Error("Cargo did not report the unified CLI executable");
   await run("Rust workspace contracts", ["cargo", "test", "--locked", "--workspace"], {}, false, 1);
-  await run("Actual CLI dev, build-to-preview and failure contracts", ["cargo", "test", "--locked", "-p", "lunarstorm", "--test", "frontend_commands"], {}, false, 9);
-  await run("Standalone transpiler and CLI usability contracts", ["cargo", "test", "--locked", "-p", "lunarstorm", "--test", "frontend_transpile"], {}, false, 28);
+  await run("Actual CLI dev, build-to-preview and failure contracts", ["cargo", "test", "--locked", "-p", "lunar", "--test", "frontend_commands"], {}, false, 9);
+  await run("Standalone transpiler and CLI usability contracts", ["cargo", "test", "--locked", "-p", "lunar", "--test", "frontend_transpile"], {}, false, 28);
   await run("Merged Tauri HTTP, IPC and permission contracts", ["cargo", "test", "--locked", "-p", "tauri-plugin-devtools", "--all-features"], {}, false, 14);
   await run("Real Tailwind CSS, asset and watcher integration", ["cargo", "test", "--locked", "-p", "devtools_server", "--test", "styles", "--", "--ignored"], { DEVTOOLS_TAILWIND_NODE_MODULES: modules }, false, 2);
   await run("Fresh native bindings and Bun/React adapter contracts", ["bun", "run", "test:adapters"]);

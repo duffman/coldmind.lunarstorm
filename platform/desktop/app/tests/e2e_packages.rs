@@ -1,16 +1,16 @@
-//! A desktop app with npm packages, end to end on the real `lunarstorm-debug`:
+//! A desktop app with npm packages, end to end on the real `lunar-debug`:
 //! `lunar add` puts two packages from a loopback registry into the project, its
 //! page and its backend import them, and the app runs both the way `lunar run`
-//! runs it (the release package, `lunarstorm-debug --release`) and the way
-//! `lunar debug` does (`lunarstorm-debug <project>`, built from source), and as
-//! `lunar publish` ships it (attached to `lunarstorm-release`, no `node_modules`
+//! runs it (the release package, `lunar-debug --release`) and the way
+//! `lunar debug` does (`lunar-debug <project>`, built from source), and as
+//! `lunar publish` ships it (attached to `lunar-release`, no `node_modules`
 //! in reach). The page
 //! reports through `api.fs`, so the test only reads the filesystem.
 //!
 //! Needs a desktop session, as `e2e_project.rs` does.
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use lunarstorm_cli_host::Cli;
+use lunar_cli_host::Cli;
 use sha2::{Digest, Sha512};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -29,7 +29,7 @@ const PACKAGES: &[(&str, &str, &str)] = &[
 ];
 
 /// The page: `in.txt` through both packages into `out.txt`.
-const PAGE: &str = "import { api } from '@lunarstorm/api';\nimport { greet } from 'greet';\nimport shout from 'shout';\n\
+const PAGE: &str = "import { api } from '@lunar/api';\nimport { greet } from 'greet';\nimport shout from 'shout';\n\
 (async () => {\n  const text: string = await api.fs.readText('in.txt');\n  await api.fs.writeText('out.txt', shout(greet(text)));\n})();\n";
 
 /// The backend: it calls both packages as it starts, so it builds and starts only
@@ -169,30 +169,30 @@ fn a_desktop_app_runs_with_packages_released_and_in_development() {
     assert_eq!((saved["dependencies"]["greet"].as_str(), saved["dependencies"]["shout"].as_str()), (Some("^1.0.0"), Some("^2.1.0")), "{saved}");
     assert_eq!(saved["type"], "app", "add keeps the project's own fields");
 
-    // `lunar run`: the release package, opened with `lunarstorm-debug --release`.
-    let built = lunarstorm_compiler::build(&project, &lunarstorm_desktop_compiler::Desktop, &lunarstorm_compiler::Key::Development, 1).expect("builds with its packages");
+    // `lunar run`: the release package, opened with `lunar-debug --release`.
+    let built = lunar_compiler::build(&project, &lunar_desktop_compiler::Desktop, &lunar_compiler::Key::Development, 1).expect("builds with its packages");
     {
-        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg("--release").arg(&built.package).arg(&built.trust).spawn().expect("start the release package"));
+        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg("--release").arg(&built.package).arg(&built.trust).spawn().expect("start the release package"));
         assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!");
     }
 
     // `lunar debug`: built from source by the development runner.
     std::fs::remove_file(data.join("out.txt")).expect("remove out.txt");
     {
-        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
+        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
         assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!");
     }
 
-    // `lunar publish`: the release package attached to `lunarstorm-release` the
-    // way `lunarstorm-pack` lays it out, run with the project's `node_modules`
+    // `lunar publish`: the release package attached to `lunar-release` the
+    // way `lunar-pack` lays it out, run with the project's `node_modules`
     // moved away, so the packages can only come from inside the package.
     std::fs::remove_file(data.join("out.txt")).expect("remove out.txt");
     let published = base.join("published");
     std::fs::create_dir_all(&published).expect("published dir");
     let exe = published.join("e2e-packages");
-    std::fs::copy(env!("CARGO_BIN_EXE_lunarstorm-release"), &exe).expect("copy lunarstorm-release");
-    let attachment = lunarstorm_platform::assets::write_app(&std::fs::read(&built.trust).expect("trust.json"), &std::fs::read(&built.package).expect("the package"));
-    std::fs::write(lunarstorm_platform::assets::attached_path(&exe), attachment).expect("attach the app");
+    std::fs::copy(env!("CARGO_BIN_EXE_lunar-release"), &exe).expect("copy lunar-release");
+    let attachment = lunar_platform::assets::write_app(&std::fs::read(&built.trust).expect("trust.json"), &std::fs::read(&built.package).expect("the package"));
+    std::fs::write(lunar_platform::assets::attached_path(&exe), attachment).expect("attach the app");
     std::fs::rename(project.join("node_modules"), base.join("node_modules.away")).expect("move node_modules away");
     let _app = App(Command::new(&exe).spawn().expect("start the published app"));
     assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!", "the published app carries its packages");

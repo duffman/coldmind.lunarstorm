@@ -8,7 +8,7 @@ left as a question.
 
 Ten tasks. Each defect gets a test that fails on today's code on an assertion about the defect
 (not a compile error and not a hang), then the smallest fix, then the same unchanged test green.
-A defect reachable from the real binary is tested on `lunarstorm-debug`. Where only the
+A defect reachable from the real binary is tested on `lunar-debug`. Where only the
 structure can be tested (worker threads, Task 4), the plan says so and names the test.
 
 ## Decisions
@@ -16,7 +16,7 @@ structure can be tested (worker threads, Task 4), the plan says so and names the
 | # | Decision | Rejected alternative |
 |---|---|---|
 | D1 | `permissions.fs` scopes the `fs` area and the native services. The backend's own `node:fs` gets no folders, as before `426b324`. New field `Program.area_roots` | One shared scope for backend and area: grants existing apps' backends file access without a manifest change |
-| D2 | `fs` work runs on worker threads (`lunarstorm-fs`), at most 8 at a time per backend; a 9th gets `EAGAIN`. Results return through `Settler::settle`, like native calls. A hung network mount ties up one worker, never the backend | Synchronous with checks only: bounds local files, not a hung mount. The Runtime's `node:fs/promises`: its scope is the backend's, which D1 separates |
+| D2 | `fs` work runs on worker threads (`lunar-fs`), at most 8 at a time per backend; a 9th gets `EAGAIN`. Results return through `Settler::settle`, like native calls. A hung network mount ties up one worker, never the backend | Synchronous with checks only: bounds local files, not a hung mount. The Runtime's `node:fs/promises`: its scope is the backend's, which D1 separates |
 | D3 | `readText`/`writeText` open with `O_NONBLOCK`, `fstat` the open handle and require a regular file (`EINVAL` otherwise). `list` requires a directory (`ENOTDIR`) | `metadata()` then `open()`: racy, and opening a FIFO blocks inside `open()` |
 | D4 | Hard links: an existing file whose link count is > 1 is refused for read and write (`EACCES`) | Allowing it: a pre-existing hard link to an outside file passes every path check |
 | D5 | A broken or looping symlink anywhere in the path is refused (`EACCES`), even one whose target would lie inside the root | Following `read_link`: more code, and the target can be created later anyway |
@@ -48,7 +48,7 @@ Task 3. Comments at both sites name the defect, the decision and the dropped alt
   `fs.readText('hard')` → `EACCES`, `fs.writeText('hard', 'x')` → `EACCES`, secret unchanged.
   Today the read returns the secret (red).
 
-**Verification:** `cargo test -p lunarstorm-host-desktop --test backend`
+**Verification:** `cargo test -p lunar-host-desktop --test backend`
 **Dependencies:** Task 3 (for the hard-link half: it uses the open handle's `fstat`) ·
 **Files:** `platform/desktop/host/src/lib.rs`, `src/fs.rs`, `tests/backend.rs` · **Scope:** S
 
@@ -61,18 +61,18 @@ as both.
 
 **Acceptance criteria:**
 - [ ] New test `the_backend_gets_no_fs_roots_from_permissions_fs` in
-  `platform/desktop/app/src/runtime/tests.rs` (real `LunarstormRuntime`). Config `permissions.fs =
+  `platform/desktop/app/src/runtime/tests.rs` (real `LunarRuntime`). Config `permissions.fs =
   [dir]`; the backend runs `readFileSync(dir/a.txt)` and logs the outcome. It expects `EACCES`;
   today it logs the content (red).
 - [ ] `tests/e2e_hostapi.rs` (WebView `fs.readText` under `permissions.fs`) stays green.
 
-**Verification:** `cargo test -p lunarstorm-platform` · `cargo test -p lunarstorm-host-desktop`
+**Verification:** `cargo test -p lunar-platform` · `cargo test -p lunar-host-desktop`
 **Dependencies:** None · **Files:** `platform/desktop/host/src/lib.rs`, `src/main.rs`,
-`tests/backend.rs` (the `Program` literal), `platform/desktop/app/src/runtime/lunarstorm.rs`,
+`tests/backend.rs` (the `Program` literal), `platform/desktop/app/src/runtime/lunar.rs`,
 `platform/desktop/app/src/runtime/tests.rs` · **Scope:** M
 
 ### Checkpoint: Security
-- [ ] `lunarstorm-host-desktop`, `lunarstorm-platform` green, counts read; clippy clean.
+- [ ] `lunar-host-desktop`, `lunar-platform` green, counts read; clippy clean.
 
 ### Phase 2: An untrusted page cannot stall or confuse the host
 
@@ -91,7 +91,7 @@ does the same before truncating. `list` maps `NotADirectory` to `ENOTDIR`.
   `root/pipe` with `O_WRONLY | O_NONBLOCK` and ignores `ENXIO`, so the red run releases a blocked
   reader and the suite ends instead of hanging.
 
-**Verification:** `cargo test -p lunarstorm-host-desktop --test backend`
+**Verification:** `cargo test -p lunar-host-desktop --test backend`
 **Dependencies:** None · **Files:** `platform/desktop/host/src/fs.rs`, `tests/backend.rs` ·
 **Scope:** S
 
@@ -118,14 +118,14 @@ does the same before truncating. `list` maps `NotADirectory` to `ENOTDIR`.
 - [ ] `call` while 8 jobs are blocked → `EAGAIN`; covered by the unit test of the limit plus a
   `backend.rs` assertion that the code reaches the `result`.
 
-**Verification:** `cargo test -p lunarstorm-host-desktop` · `cargo test -p lunarstorm-platform --test e2e_hostapi`
+**Verification:** `cargo test -p lunar-host-desktop` · `cargo test -p lunar-platform --test e2e_hostapi`
 **Dependencies:** Tasks 1, 3 (their checks move into the job unchanged) · **Files:**
 `platform/desktop/host/src/lib.rs`, `src/fs.rs`, `js/desktop.js` · **Scope:** M
 
 #### Task 5: Results are bounded (review #3, plan review #4, #8, #13)
 
 **Description:** Implement D6. `readText` reads through `take(MAX_TEXT + 1)`: more than
-`MAX_TEXT` bytes → `E2BIG`. `Bridge::send` (`platform/desktop/app/src/runtime/lunarstorm.rs`)
+`MAX_TEXT` bytes → `E2BIG`. `Bridge::send` (`platform/desktop/app/src/runtime/lunar.rs`)
 replaces a `result` envelope longer than `MAX_RESULT` with a failed `result` (`E2BIG`, same id
 and window).
 
@@ -137,9 +137,9 @@ and window).
   as JSON it is ~18 MiB. The `result` the ui gets must be `E2BIG`; today it is the ~18 MiB value
   (red).
 
-**Verification:** `cargo test -p lunarstorm-host-desktop` · `cargo test -p lunarstorm-platform`
+**Verification:** `cargo test -p lunar-host-desktop` · `cargo test -p lunar-platform`
 **Dependencies:** Task 4 (same read path) · **Files:** `platform/desktop/host/src/fs.rs`,
-`tests/backend.rs`, `platform/desktop/app/src/envelope.rs`, `src/runtime/lunarstorm.rs`,
+`tests/backend.rs`, `platform/desktop/app/src/envelope.rs`, `src/runtime/lunar.rs`,
 `src/runtime/tests.rs` · **Scope:** M
 
 #### Task 6: A new page does not inherit the old page's calls (review #2, plan review #2, #9)
@@ -157,7 +157,7 @@ and window).
     instead.
   - Expected `reload.txt == "ok"`; today it is `"EREFUSED"` (red).
 
-**Verification:** `cargo test -p lunarstorm-platform --test e2e_hostapi`
+**Verification:** `cargo test -p lunar-platform --test e2e_hostapi`
 **Dependencies:** None · **Files:** `platform/desktop/app/src/ui/mod.rs`,
 `platform/desktop/app/tests/e2e_hostapi.rs` · **Scope:** S
 
@@ -170,15 +170,15 @@ and window).
   `Busy` window the page fires 65 `readText` calls, collects the codes and writes them to
   `codes.txt`. Expected: 64 × `ok`, 1 × `EAGAIN`; today 65 × `ok` (red).
 
-**Verification:** `cargo test -p lunarstorm-platform --test e2e_hostapi`
+**Verification:** `cargo test -p lunar-platform --test e2e_hostapi`
 **Dependencies:** Task 6 · **Files:** `platform/desktop/app/src/ui/mod.rs`,
 `platform/desktop/app/tests/e2e_hostapi.rs` · **Scope:** S
 
 ### Checkpoint: Robustness
-- [ ] Green with counts read: `lunarstorm-host-desktop`, `lunarstorm-platform` (all three e2e
-  tests), `lunar-extension-hostapi`, `lunarstorm-web`, `lunarstorm-pack`; clippy clean on the
+- [ ] Green with counts read: `lunar-host-desktop`, `lunar-platform` (all three e2e
+  tests), `lunar-extension-hostapi`, `lunar-web`, `lunar-pack`; clippy clean on the
   touched crates.
-- [ ] `lunarstorm-debug platform/desktop/examples/app` starts and logs "WebView connected over IPC".
+- [ ] `lunar-debug platform/desktop/examples/app` starts and logs "WebView connected over IPC".
 
 ### Phase 3: Design findings
 
@@ -191,7 +191,7 @@ gets a `result`. `MockRuntime` answers `EUNAVAIL` with the call's id.
 - [ ] New test in `src/runtime/tests.rs`: a `call` to `MockRuntime` yields a `result` with
   `EUNAVAIL` and the same id within 1 s. Today nothing arrives (red, by `recv_timeout`).
 
-**Verification:** `cargo test -p lunarstorm-platform` · **Dependencies:** None ·
+**Verification:** `cargo test -p lunar-platform` · **Dependencies:** None ·
 **Files:** `src/runtime/mock.rs`, `src/runtime/mod.rs`, `src/runtime/tests.rs` · **Scope:** S
 
 #### Task 9: One list of areas (D10)
@@ -202,7 +202,7 @@ gets a `result`. `MockRuntime` answers `EUNAVAIL` with the call's id.
 **Acceptance criteria:**
 - [ ] `the_spec_lists_the_fs_area` and the e2e tests green, unchanged.
 
-**Verification:** `cargo test -p lunarstorm-host-desktop` · **Dependencies:** None ·
+**Verification:** `cargo test -p lunar-host-desktop` · **Dependencies:** None ·
 **Files:** `platform/desktop/host/src/lib.rs` · **Scope:** XS
 
 #### Task 10: Write the call contract down (D6, D11, D12)
@@ -224,7 +224,7 @@ gets a `result`. `MockRuntime` answers `EUNAVAIL` with the call's id.
 **Acceptance criteria:**
 - [ ] Each point is present at the named site; behaviour unchanged; suites green.
 
-**Verification:** `cargo test -p lunarstorm-platform` · **Dependencies:** Tasks 1–8 (codes
+**Verification:** `cargo test -p lunar-platform` · **Dependencies:** Tasks 1–8 (codes
 final) · **Files:** `platform/desktop/app/src/envelope.rs`, `src/shell/shell.js`, `src/ui/mod.rs`,
 `tests/e2e_hostapi.rs` · **Scope:** XS
 

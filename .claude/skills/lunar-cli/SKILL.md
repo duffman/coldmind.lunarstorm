@@ -1,12 +1,12 @@
 ---
-name: lunarstorm-cli
+name: lunar-cli
 description: Add or change commands on the `lunar` command line. Covers mounting a crate as a package, declaring commands, subcommands, flags, options and positionals, passing context between command levels, and testing the result. Use whenever someone wants a crate's functionality reachable as `lunar <something>`, asks to add a subcommand, option or flag, or touches crates/cli-contract, crates/cli-host, platform/cli/app, platform/cli/host/src/lunar_runtime_commands.rs, platform/project/src/command.rs, platform/development/src/command.rs, toolchain/jetpack/src/command.rs or toolchain/crates/cli/src/command.rs — even if they only say "expose X on the CLI" or "add a flag to build".
 ---
 
-# Lunarstorm CLI packages
+# LunarStorm CLI packages
 
-The `lunar` binary (Cargo package `lunarstorm`, `platform/cli/app`) mounts **packages**. A package describes
-its commands as data (`lunarstorm-cli-contract`); the host (`lunarstorm-cli-host`)
+The `lunar` binary (Cargo package `lunar`, `platform/cli/app`) mounts **packages**. A package describes
+its commands as data (`lunar-cli-contract`); the host (`lunar-cli-host`)
 parses, renders help, validates the mount and dispatches. Full reference: `doc/cli.md`.
 
 Read these before editing:
@@ -25,7 +25,7 @@ Mounted packages today: `runtime` (`run`, `debug`, `jbn`, `types`), `build` (`bu
 ## Add a package (a crate that has no commands yet)
 
 1. **Dependency.** In the crate's `Cargo.toml`:
-   `lunarstorm-cli-contract = { path = "<rel>/crates/cli-contract" }`. Nothing else;
+   `lunar-cli-contract = { path = "<rel>/crates/cli-contract" }`. Nothing else;
    the contract has no dependencies.
 2. **Module.** Add a module named after the commands it holds, `src/<what>_commands.rs` (e.g.
    `platform/cli/host/src/lunar_runtime_commands.rs`), never a bare `command.rs`, with a
@@ -60,7 +60,7 @@ Edit that package's `commands()` only. Never touch the host to add a command.
 | integer | `.value(ValueType::Int)` → `values.int("n")` |
 | required positional | `.arg(Arg::positional("file").required())` |
 | remaining words | `.arg(Arg::rest("args"))` (must be the last positional) |
-| default / env fallback | `.default("x")`, `.env("LUNARSTORM_X")` |
+| default / env fallback | `.default("x")`, `.env("LUNAR_X")` |
 | valid below this level too | `.global()` |
 | state for subcommands | `.enter(\|inv\| { inv.context.insert(MyCtx { … }); Ok(()) })` → children call `inv.context.require::<MyCtx>()?` |
 | bad input | `return Err(Failure::usage("…"))` (exit 2, prints usage line) |
@@ -100,10 +100,10 @@ The mount fails with exit 70 when a rule is broken; `Cli::tree()` returns the er
 Run all of these. Each must pass, and read the test count of each suite:
 
 ```sh
-cargo test -p lunarstorm-cli-host -p lunarstorm        # host rules + real-binary suites (also --all-features)
+cargo test -p lunar-cli-host -p lunar        # host rules + real-binary suites (also --all-features)
 cargo test -p <your crate>
-cargo clippy -p lunarstorm --all-targets -- -D warnings
-cargo build -p lunarstorm --no-default-features --features <id>   # the package mounts alone
+cargo clippy -p lunar --all-targets -- -D warnings
+cargo build -p lunar --no-default-features --features <id>   # the package mounts alone
 ```
 
 Add a test to `platform/cli/app/tests/commands.rs` (or `packages.rs` for package commands)

@@ -7,13 +7,13 @@ use super::{f, p};
 use crate::host_bindings_registry::declared;
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
-use lunarstorm_engine_contract::{Call, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Ty, Vm};
+use lunar_engine_contract::{Call, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Ty, Vm};
 use std::rc::Rc;
 
 /// A path argument.
-const PATH: lunarstorm_engine_contract::Param = p("p", Ty::String, "a path");
+const PATH: lunar_engine_contract::Param = p("p", Ty::String, "a path");
 /// A path segment of `join` and `resolve`.
-const SEGMENT: lunarstorm_engine_contract::Param = p("parts", Ty::String, "path segments");
+const SEGMENT: lunar_engine_contract::Param = p("parts", Ty::String, "path segments");
 
 const IS_ABSOLUTE: FnDecl = f("isAbsolute", &[PATH], None, Ty::Bool, "Whether the path starts at the root.");
 const NORMALIZE: FnDecl = f("normalize", &[PATH], None, Ty::String, "Resolves `.` and `..` segments and repeated slashes.");
@@ -202,7 +202,7 @@ fn texts<V: Vm>(call: &Call<'_, V>) -> Outcome<Vec<String>> {
 /// The module object, its keys in [`declare`]'s order.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>) -> Outcome<V::Value<'s>> {
     let path = scope.object()?;
     scope.set(&path, "sep", scope.string("/")?)?;

@@ -18,7 +18,7 @@ use super::tcp_sockets_and_servers::{flag, key};
 use super::{arg, coded_error, f, method, p, Node, Slot};
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
-use lunarstorm_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Ty, Vm};
 use std::rc::Rc;
 
 /// Request methods the reactor sends as an index. Index-aligned with the reactor's
@@ -158,7 +158,7 @@ pub(crate) fn parse_headers(raw: &str) -> Vec<(String, Vec<String>)> {
 /// The class.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 fn incoming<'s, V: Vm>(scope: &V::Scope<'s>, node: &Rc<Node<V>>) -> Outcome<V::Value<'s>> {
     let headers = scope.function("headers", move |call: &Call<'_, V>| {
         let (scope, this) = (call.scope(), call.this());
@@ -312,7 +312,7 @@ fn head<'s, V: Vm>(node: &Node<V>, scope: &V::Scope<'s>, this: &V::Value<'s>) ->
 /// The class.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 fn response<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>) -> Outcome<V::Value<'s>> {
     let n = node.clone();
     let set_header = scope.function(SET_HEADER.name, move |call: &Call<'_, V>| {
@@ -451,7 +451,7 @@ fn response<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, no
 /// The module object.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>, net_server: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let incoming = incoming(scope, node)?;
     let response = response(scope, shared, node)?;

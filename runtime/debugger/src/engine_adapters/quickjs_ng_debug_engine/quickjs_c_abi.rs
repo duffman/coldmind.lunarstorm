@@ -8,7 +8,7 @@
 #![allow(dead_code)]
 use std::ffi::{c_char, c_int, c_void};
 
-/// lunarstorm patch: the bridge ABI revision these declarations match (`JBQ_ABI` in
+/// lunar patch: the bridge ABI revision these declarations match (`JBQ_ABI` in
 /// bridge.h). Bump both with any change to a bridge declaration.
 pub(super) const JBQ_ABI: u32 = 14;
 
@@ -150,7 +150,7 @@ unsafe extern "C" {
     /// # Arguments
     /// * `context` - the bridge context, freed here.
     pub(super) fn jbq_context_free(context: *mut Context);
-    /// lunarstorm patch: the bridge around a context its owner (rquickjs) created; the
+    /// lunar patch: the bridge around a context its owner (rquickjs) created; the
     /// runtime's handlers stay the owner's.
     ///
     /// # Arguments
@@ -159,12 +159,12 @@ unsafe extern "C" {
     /// # Returns
     /// The bridge context, or null on allocation or class registration failure.
     pub(super) fn jbq_context_wrap(js_context: *mut c_void) -> *mut Context;
-    /// lunarstorm patch: the bridge ABI revision the native library was built with.
+    /// lunar patch: the bridge ABI revision the native library was built with.
     ///
     /// # Returns
     /// Its `JBQ_ABI`; compare with [`JBQ_ABI`].
     pub(super) fn jbq_abi() -> u32;
-    /// lunarstorm patch: the debugger's share of the interrupt poll of a wrapped context.
+    /// lunar patch: the debugger's share of the interrupt poll of a wrapped context.
     ///
     /// # Arguments
     /// * `context` - the bridge context.
@@ -172,7 +172,7 @@ unsafe extern "C" {
     /// # Returns
     /// 0 to continue; nonzero to stop the running JavaScript.
     pub(super) fn jbq_debug_poll(context: *mut Context) -> c_int;
-    /// lunarstorm patch: forwards one rejection-tracker event of a wrapped context to the
+    /// lunar patch: forwards one rejection-tracker event of a wrapped context to the
     /// debugger's rejection hook.
     ///
     /// # Arguments

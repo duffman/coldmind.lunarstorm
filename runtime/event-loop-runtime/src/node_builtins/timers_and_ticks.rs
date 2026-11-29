@@ -16,7 +16,7 @@ use super::{arg, f, p, Node, Slot};
 use crate::host_bindings_registry::declared;
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
-use lunarstorm_engine_contract::{Call, ErrorKind, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{Call, ErrorKind, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -309,7 +309,7 @@ fn arm<'s, V: Vm, H: Host>(call: &Call<'s, V>, shared: &Shared<H>, node: &Node<V
 /// The `node:timers` module object; its functions are the globals.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>, native: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let global = scope.global();
     let module = scope.object()?;

@@ -418,7 +418,7 @@ impl<'a> Emitter<'a> {
                 self.expression(object)?;
                 self.expression(key)?;
                 self.expression(value)?;
-                // lunarstorm patch: every `o[k] = v` took a new local, so a long
+                // lunar patch: every `o[k] = v` took a new local, so a long
                 // function (a 998-statement script of `o.pN=1;`) exceeded the
                 // verifier's instructions x (locals + 1) budget and failed to load.
                 // The slot only lives from the `put_loc` to the `get_loc` below,
@@ -814,7 +814,7 @@ impl<'a> Emitter<'a> {
         }
         self.function.stack_size = u32::try_from(max).map_err(|_| "capacity: stack limit")?;
         let mut positions = Vec::new();
-        // lunarstorm patch: debug compiles always carry a user-catch table,
+        // lunar patch: debug compiles always carry a user-catch table,
         // possibly empty, so the engine can tell "no user catch" from "not
         // recorded" (see `FunctionImage::user_catches`).
         self.function.user_catches = self.options.debug_markers.then(Vec::new);

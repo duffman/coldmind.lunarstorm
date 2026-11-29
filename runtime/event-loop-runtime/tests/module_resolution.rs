@@ -2,9 +2,9 @@
 //! packages in `node_modules`, loaded by the Runtime from a project on disk, and
 //! the same projects compiled into signed `.jbn` packages and run from those.
 
-use lunarstorm_jbn_package_format::{Builder, Limits, Package, Signer, TrustStore, Trusted};
-use lunarstorm_event_loop_runtime::{Access, Host, Log, Runtime, Source, State, Stream, Wait};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_jbn_package_format::{Builder, Limits, Package, Signer, TrustStore, Trusted};
+use lunar_event_loop_runtime::{Access, Host, Log, Runtime, Source, State, Stream, Wait};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::cell::RefCell;
 use std::fs;
 use std::path::Path;
@@ -23,11 +23,11 @@ struct TestHost {
 
 impl Host for TestHost {
     /// No extensions.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
 
     /// # Returns
     /// The empty set.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
 
     fn args(&self) -> Vec<String> {
         Vec::new()

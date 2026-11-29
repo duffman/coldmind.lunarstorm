@@ -25,8 +25,8 @@
 //!   with the same id. Backend code cannot reach or replace this dispatcher.
 
 use crate::*;
-use lunarstorm_event_loop_runtime::declared;
-use lunarstorm_event_loop_runtime::vm::{ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl};
+use lunar_event_loop_runtime::declared;
+use lunar_event_loop_runtime::vm::{ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl};
 use std::collections::{HashMap, HashSet};
 
 /// An engine value.
@@ -911,7 +911,7 @@ fn start_work(work: &Arc<Work>, shell: Arc<dyn Shell>, epoch: u64, method: &str,
 }
 
 /// `ops.desktopWork(method, ...args)`: runs an area function on a worker thread,
-/// off the backend thread. The area modules (`lunarstorm:hostapi/fs`) export it
+/// off the backend thread. The area modules (`lunar:hostapi/fs`) export it
 /// bound to their `<area>.<function>`.
 const WORK_SIG: Sig = Sig {
     params: &[Param { name: "method", ty: Ty::String, about: "`<area>.<function>`" }],
@@ -1120,7 +1120,7 @@ impl Shell for Silent {
     fn retired(&self, _: u64) {}
 }
 
-/// Lists everything a backend on this host can reach, for `lunarstorm types`.
+/// Lists everything a backend on this host can reach, for `lunar types`.
 ///
 /// Decision: built the way [`start`] builds a backend's Runtime (same host type,
 /// same [`bindings`]), over a [`Silent`] shell and without starting it, so the
@@ -1131,7 +1131,7 @@ impl Shell for Silent {
 ///
 /// # Errors
 /// The event loop cannot be created, or the Runtime's own error.
-pub fn declarations() -> Result<Vec<lunarstorm_event_loop_runtime::vm::ModuleDecl>, String> {
+pub fn declarations() -> Result<Vec<lunar_event_loop_runtime::vm::ModuleDecl>, String> {
     let (shell, mut runtime) = idle(Vec::new())?;
     runtime.register(bindings(&shell, 0, String::new(), None));
     runtime.declarations()
@@ -1139,7 +1139,7 @@ pub fn declarations() -> Result<Vec<lunarstorm_event_loop_runtime::vm::ModuleDec
 
 /// Compiles a backend entry and every module it reaches into a package, with a
 /// Runtime of this host: the desktop modules (`@desktop/bridge`, `@desktop/api`,
-/// `lunarstorm:hostapi/*`) resolve as this host's natives and stay out of it.
+/// `lunar:hostapi/*`) resolve as this host's natives and stay out of it.
 ///
 /// Decision: the Runtime is built as [`declarations`] builds it (every area, a
 /// [`Silent`] shell) and started but never given a program, so what resolves at
@@ -1160,16 +1160,16 @@ pub fn declarations() -> Result<Vec<lunarstorm_event_loop_runtime::vm::ModuleDec
 ///
 /// # Errors
 /// The event loop or bootstrap failed, or a module does not resolve or compile.
-pub fn compile(root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+pub fn compile(root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunar_jbn_package_format::Builder, String> {
     compile_with(root, |runtime| runtime.package(entry, name, version, release))
 }
 
 /// Compiles generated source under the name of the project's source entry.
-pub fn compile_source(root: &Path, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+pub fn compile_source(root: &Path, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunar_jbn_package_format::Builder, String> {
     compile_with(root, |runtime| runtime.package_source(entry, source, name, version, release))
 }
 
-fn compile_with(root: &Path, package: impl FnOnce(&mut Runtime<Engine, DesktopHost<Silent>>) -> Result<lunarstorm_jbn_package_format::Builder, String>) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+fn compile_with(root: &Path, package: impl FnOnce(&mut Runtime<Engine, DesktopHost<Silent>>) -> Result<lunar_jbn_package_format::Builder, String>) -> Result<lunar_jbn_package_format::Builder, String> {
     let (shell, mut runtime) = idle(canonical_roots(vec![root.to_path_buf()]))?;
     runtime.register(bindings(&shell, 0, String::from("{}"), None));
     runtime.start().map_err(|error| format!("bootstrap failed: {error}"))?;

@@ -141,7 +141,7 @@ impl AsyncContext {
             .ok_or(Error::Allocation)?;
         unsafe { qjs::JS_AddIntrinsicBaseObjects(ctx.as_ptr()) };
         unsafe { I::add_intrinsic(ctx) };
-        // lunarstorm patch: the C parser is removed; without the Rust
+        // lunar patch: the C parser is removed; without the Rust
         // compiler the context could not evaluate any source.
         #[cfg(feature = "std")]
         if !unsafe { crate::compiler::install_base(ctx.as_ptr()) } {
@@ -162,7 +162,7 @@ impl AsyncContext {
         let guard = runtime.inner.lock().await;
         let ctx = NonNull::new(unsafe { qjs::JS_NewContext(guard.runtime.rt.as_ptr()) })
             .ok_or(Error::Allocation)?;
-        // lunarstorm patch: the C parser is removed; without the Rust
+        // lunar patch: the C parser is removed; without the Rust
         // compiler the context could not evaluate any source.
         #[cfg(feature = "std")]
         if !unsafe { crate::compiler::install_base(ctx.as_ptr()) } {

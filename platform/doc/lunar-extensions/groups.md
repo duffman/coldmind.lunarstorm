@@ -126,4 +126,4 @@ state it keys by namespace.
 | `platform/desktop/app/src/manifest.rs` `allows_native` | the `<prefix>.*` rule |
 | `platform/desktop/app/src/native.rs` | the plugin map is keyed by full namespace |
 | `lunar-extension` | `Group`, `Context::namespace()` |
-| `lunarstorm-platform` | `Builder::group` |
+| `lunar-platform` | `Builder::group` |

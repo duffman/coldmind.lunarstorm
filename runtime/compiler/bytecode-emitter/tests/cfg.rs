@@ -68,7 +68,7 @@ fn verified_emission(f: &Function) {
         "parameter copies need distinct temporary storage"
     );
     let image = unit.finalize().unwrap();
-    assert_eq!(image.bytes()[0], 94); // lunarstorm patch: native format version 94 (user-catch table)
+    assert_eq!(image.bytes()[0], 94); // lunar patch: native format version 94 (user-catch table)
     assert!(image.function().stack_size >= 1);
 }
 #[test]

@@ -22,15 +22,15 @@ tar = "0.4"
 # `command` feature brings the one `lunar` uses (http::Http, reqwest on hyper + rustls).
 url = "2"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"], optional = true }
-lunarstorm-cli-contract = { path = "../../crates/cli-contract", optional = true }
+lunar-cli-contract = { path = "../../crates/cli-contract", optional = true }
 
 [features]
 # `lunar install|add|remove|ci|list` (src/command.rs) and their HTTPS transport (src/http.rs).
-command = ["dep:reqwest", "dep:lunarstorm-cli-contract"]
+command = ["dep:reqwest", "dep:lunar-cli-contract"]
 
 [dev-dependencies]
 tempfile = "3"
-lunarstorm-cli-host = { path = "../../crates/cli-host" }
+lunar-cli-host = { path = "../../crates/cli-host" }
 
 [[test]]
 name = "command"

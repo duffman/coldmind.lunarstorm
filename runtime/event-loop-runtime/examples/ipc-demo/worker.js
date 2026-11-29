@@ -1,5 +1,5 @@
 // A worker: its own thread and VM. Sums what the parent sends, quits on request.
-import { onMessage, postMessage, close } from 'lunarstorm:worker';
+import { onMessage, postMessage, close } from 'lunar:worker';
 
 onMessage((m) => {
   if (m.quit) return close();

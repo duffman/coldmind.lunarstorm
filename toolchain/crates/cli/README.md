@@ -1,12 +1,12 @@
 # devtools-cli
 
-The frontend tools as a package of the `lunarstorm` command line, over `devtools_server`,
+The frontend tools as a package of the `lunar` command line, over `devtools_server`,
 `devtools_bundler` and `devtools_core`. Library only (`devtools_cli`); `platform/cli/app`
 mounts it behind its `frontend` feature (on by default).
 
 ## Public surface
 
-- `package() -> Box<dyn lunarstorm_cli_contract::Package>`: package id `frontend`.
+- `package() -> Box<dyn lunar_cli_contract::Package>`: package id `frontend`.
 - Commands (specs and handlers in `src/command.rs`):
   - `serve [root] [--host H] [--port P] [--define K=V]... [--no-watch]`: dev server with hot
     updates, runs until Ctrl-C; `--port` 0 selects a free port.
@@ -21,7 +21,7 @@ mounts it behind its `frontend` feature (on by default).
 
 ## How it fits
 
-Depends on `lunarstorm-cli-contract` (only), `devtools_core`, `devtools_server`,
+Depends on `lunar-cli-contract` (only), `devtools_core`, `devtools_server`,
 `devtools_bundler`, axum and tokio. `platform/cli/app` depends on it. Each command runs on its
 own multi-threaded tokio runtime (`execute` in `src/lib.rs`).
 
@@ -29,7 +29,7 @@ own multi-threaded tokio runtime (`execute` in `src/lib.rs`).
 
 ```bash
 cargo build -p devtools-cli
-cargo test -p lunarstorm --test frontend_commands --test frontend_transpile
+cargo test -p lunar --test frontend_commands --test frontend_transpile
 ```
 
 The end-to-end tests live in `platform/cli/app/tests/` because they drive the real binary.

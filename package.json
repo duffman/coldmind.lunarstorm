@@ -1,7 +1,7 @@
 {
-  "name": "lunarstorm",
+  "name": "lunar",
   "private": true,
-  "description": "Lunarstorm monorepo: pnpm workspace (JS/TS) + Cargo workspace (Rust) at the repo root",
+  "description": "LunarStorm monorepo: pnpm workspace (JS/TS) + Cargo workspace (Rust) at the repo root",
   "scripts": {
     "build": "pnpm build:rust && pnpm build:js",
     "build:rust": "cargo build --workspace",

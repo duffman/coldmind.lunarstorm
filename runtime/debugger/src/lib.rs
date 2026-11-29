@@ -1,4 +1,4 @@
-//! The Lunarstorm debugger.
+//! The LunarStorm debugger.
 //!
 //! Taken from jetbunny (`coldmind.jetbunny`, `src/debug` and the parts of
 //! `src/engine` it uses) with its module layout kept, so the code is unchanged:
@@ -25,16 +25,16 @@ pub mod engine;
 #[path = "engine_adapters.rs"]
 pub mod engines;
 
-/// The handle the debug target registry keeps per VM; Lunarstorm's host builds it
+/// The handle the debug target registry keeps per VM; LunarStorm's host builds it
 /// from its Runtime's interrupt.
 #[cfg(not(test))]
 #[path = "debug_target_vm_handle.rs"]
 pub mod vm;
 
-// lunarstorm patch: jetbunny's own VM (`VirtualMachine`, its loop transport, module
+// lunar patch: jetbunny's own VM (`VirtualMachine`, its loop transport, module
 // graph and program runner), verbatim from jetbunny ced69b3, compiled only into this
 // crate's unit tests. jetbunny's tests (tests/*.rs, tests/unit/*.rs) drive the engine
-// through it; Lunarstorm runs programs through `lunarstorm-engine-contract`, not through it.
+// through it; LunarStorm runs programs through `lunar-engine-contract`, not through it.
 // Decision: the test build swaps `vm` for jetbunny's at jetbunny's paths, so its text
 // and the tests' `coldmind_runtime::vm::*` resolve unchanged. jetbunny's `VmHandle`
 // has the same `runtime_epoch` / `request_stop` the registry calls (debug/targets.rs,
@@ -93,10 +93,10 @@ pub mod scheduler {
     };
 }
 
-// lunarstorm patch: jetbunny's integration tests (tests/*.rs), verbatim. jetbunny
+// lunar patch: jetbunny's integration tests (tests/*.rs), verbatim. jetbunny
 // builds each as a test target of its own crate; here they are unit-test modules,
 // so `use coldmind_runtime::...` resolves through `extern crate self`. Not
-// mounted (they need jetbunny modules Lunarstorm does not take, or jetbunny's
+// mounted (they need jetbunny modules LunarStorm does not take, or jetbunny's
 // binary): builtin_worker, debugger_process, embed, embedded_builtins, jbn,
 // jbn_cli, module_vm_contract, package_manager, program_boundary,
 // quickjs_ng_conformance, quickjs_ng_debug_workers, quickjs_ng_jbn,

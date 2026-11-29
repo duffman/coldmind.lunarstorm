@@ -1,7 +1,7 @@
 # Modules: what a specifier becomes
 
-Source: `runtime/event-loop-runtime/src/module_loader_callbacks.rs` (the VM callbacks), `runtime/module-sources` (`lunarstorm-module-sources`:
-files, packages, TypeScript, CommonJS), `runtime/jbn-package-format` (`lunarstorm-jbn-package-format`: signed packages).
+Source: `runtime/event-loop-runtime/src/module_loader_callbacks.rs` (the VM callbacks), `runtime/module-sources` (`lunar-module-sources`:
+files, packages, TypeScript, CommonJS), `runtime/jbn-package-format` (`lunar-jbn-package-format`: signed packages).
 
 Every module is an ES module to the engine. `Loader<V, H>` (module_loader_callbacks.rs) implements
 `Callbacks::resolve`/`load`, and it holds only the shared loop state, never the Runtime.
@@ -11,14 +11,14 @@ Every module is an ES module to the engine. `Loader<V, H>` (module_loader_callba
 ```
 1. base is a module of the loaded .jbn package?
       → the package's import table, then host modules/builtins; anything else is an error (no disk)
-2. lunarstorm:worker-native, imported by lunarstorm:worker      (only when H::WORKERS)
-3. lunarstorm:internal, imported by a host module               (a program file is refused)
+2. lunar:worker-native, imported by lunar:worker      (only when H::WORKERS)
+3. lunar:internal, imported by a host module               (a program file is refused)
 4. native(specifier):
-      lunarstorm:ipc     (only when H::IPC)
-      lunarstorm:worker  (only when H::WORKERS)
-      a host module      exact specifier from Bindings::module (lunarstorm:ui, @desktop/api, ...)
+      lunar:ipc     (only when H::IPC)
+      lunar:worker  (only when H::WORKERS)
+      a host module      exact specifier from Bindings::module (lunar:ui, @desktop/api, ...)
       a builtin          events net http fs fs/promises path process buffer timers, bare or node:
-5. files and packages (lunarstorm-module-sources)
+5. files and packages (lunar-module-sources)
 ```
 
 Host modules and builtins win over a `node_modules` package of the same name, as in Node.
@@ -28,12 +28,12 @@ Host modules and builtins win over a `node_modules` package of the same name, as
 | canonical name | answer |
 |---|---|
 | a host module | `Ready(source)`, compiled on first import |
-| `lunarstorm:ipc` | `Native`: `send` and `onMessage`, closures over this Runtime's state |
-| `lunarstorm:worker` | `Native`: `spawn`, `postMessage`, `onMessage`, `close` and the `Worker` class (`worker_threads_module.rs`) |
-| `lunarstorm:internal` | `Native`: `ops` and the console's `live` slot |
+| `lunar:ipc` | `Native`: `send` and `onMessage`, closures over this Runtime's state |
+| `lunar:worker` | `Native`: `spawn`, `postMessage`, `onMessage`, `close` and the `Worker` class (`worker_threads_module.rs`) |
+| `lunar:internal` | `Native`: `ops` and the console's `live` slot |
 | `node:<name>` | `Native`: `default` is the builtin's native object, each own key a named export |
 | a module of the `.jbn` package | `Ready(image)`: bytecode, no source |
-| a file | `Ready(source + import.meta + source map)` after `lunarstorm-module-sources` transforms it |
+| a file | `Ready(source + import.meta + source map)` after `lunar-module-sources` transforms it |
 
 ### Builtins have no global
 
@@ -45,11 +45,11 @@ this. The globals that do exist are web/Node conveniences the builtins set: `con
 `Buffer`, `setTimeout` and friends, `TextEncoder`/`TextDecoder`, `crypto.getRandomValues`,
 `performance.now`, `global`.
 
-### `lunarstorm:internal`: the only door to `ops`
+### `lunar:internal`: the only door to `ops`
 
 `ops` is the object of Runtime natives (internal_natives.rs) plus everything hosts and extensions registered.
 Only a **host module**, one whose canonical name is a specifier registered through
-`Bindings::module`, may import `lunarstorm:internal`. A file importing it gets "module not
+`Bindings::module`, may import `lunar:internal`. A file importing it gets "module not
 found". So the API a host exposes is always a JS module wrapping `ops.*` calls.
 
 ## Files and packages (`runtime/module-sources`)
@@ -67,9 +67,9 @@ found". So the API a host exposes is always a JS module wrapping `ops.*` calls.
 - **Packages**: `node_modules/<name>` is looked up in each ancestor directory. pnpm symlinks work
   because every path is canonicalized.
 - **`package.json`**: `exports` and `imports` with subpath patterns. A condition is chosen by
-  the mapping's own key order (as in Node), from the conditions `lunarstorm`, `node`,
+  the mapping's own key order (as in Node), from the conditions `lunar`, `node`,
   `import`/`require` and `default`.
-- **`require()` inside a CommonJS body** becomes an import of `lunarstorm-require:<specifier>`,
+- **`require()` inside a CommonJS body** becomes an import of `lunar-require:<specifier>`,
   which the loader resolves with require rules (`REQUIRE` prefix). That is how the strip in
   `Loader::native` and `resolve` works.
 - **Every read goes through `Host::allow(Access::Read)`**, including each `package.json`.
@@ -80,7 +80,7 @@ found". So the API a host exposes is always a JS module wrapping `ops.*` calls.
 
 A signed container of compiled modules, resources and the import table that links them. The
 layout is in `jbn-package-format/src/lib.rs`: the `JBNY` magic, a canonical-CBOR manifest, an Ed25519 signature
-over `"lunarstorm-jbn-v1\0" || sha256(manifest)`, and a payload aligned to 8.
+over `"lunar-jbn-v1\0" || sha256(manifest)`, and a payload aligned to 8.
 
 **Build** (`Runtime::package`, runtime_instance.rs; CLI `lunar jbn build`, `lunar project compile`):
 1. Start a real Runtime with the same host bindings `run` uses.
@@ -105,5 +105,5 @@ absolute paths, so stack traces name the source files.
   `declare_builtin` fails with "builtin is unavailable" for a name listed in Rust but missing in
   JS.
 - `ipc`, `worker` and `internal` are reserved extension names (`lunar-extension::RESERVED`), so no
-  extension can claim `lunarstorm:ipc`, `lunarstorm:worker` or `lunarstorm:internal`.
-  `lunarstorm:worker-native` is safe because extension names cannot contain `-`.
+  extension can claim `lunar:ipc`, `lunar:worker` or `lunar:internal`.
+  `lunar:worker-native` is safe because extension names cannot contain `-`.

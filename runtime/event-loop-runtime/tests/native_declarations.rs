@@ -2,9 +2,9 @@
 //! declared native checks its arguments, throwing
 //! `TypeError: <fn>: <param> must be <type>` through the real Runtime and QuickJS.
 
-use lunarstorm_event_loop_runtime::vm::{Call, ClassDecl, FnDecl, Item, ModuleDecl, Param, Scope, Sig, Ty};
-use lunarstorm_event_loop_runtime::{declared, Access, Bindings, ClassImpl, Host, Log, Runtime, Source, Stream};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::vm::{Call, ClassDecl, FnDecl, Item, ModuleDecl, Param, Scope, Sig, Ty};
+use lunar_event_loop_runtime::{declared, Access, Bindings, ClassImpl, Host, Log, Runtime, Source, Stream};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::cell::RefCell;
 
 /// A host with no process behind it: stdout is captured, everything is allowed.
@@ -16,8 +16,8 @@ struct MemoryHost {
 
 // Trait-impl members carry the trait's docs; each one here is the obvious stub.
 impl Host for MemoryHost {
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
     fn args(&self) -> Vec<String> {
         Vec::new()
     }
@@ -73,7 +73,7 @@ fn run(bindings: Bindings<QuickJs>, probe: &'static str) -> String {
 /// # Returns
 /// The printed error, without the newline.
 fn wrong(call: &str) -> String {
-    let source = format!("import {{ ops }} from 'lunarstorm:internal';\ntry {{ {call}; console.log('no throw'); }} catch (e) {{ console.log(String(e)); }}\n");
+    let source = format!("import {{ ops }} from 'lunar:internal';\ntry {{ {call}; console.log('no throw'); }} catch (e) {{ console.log(String(e)); }}\n");
     run(Bindings::new(), Box::leak(source.into_boxed_str())).trim_end().to_owned()
 }
 
@@ -88,13 +88,13 @@ fn names(module: &ModuleDecl) -> (Vec<&str>, Vec<&str>) {
     (functions, others)
 }
 
-/// The Runtime's ops are listed as `lunarstorm:internal`, without starting a VM.
+/// The Runtime's ops are listed as `lunar:internal`, without starting a VM.
 #[test]
 fn declarations_list_every_op() {
     let runtime = Runtime::<QuickJs, MemoryHost>::new(MemoryHost::default()).expect("event loop");
     let modules = runtime.declarations().expect("declarations");
     assert_eq!(modules.len(), 1);
-    assert_eq!(modules[0].specifier, "lunarstorm:internal");
+    assert_eq!(modules[0].specifier, "lunar:internal");
     let (functions, values) = names(&modules[0]);
     assert_eq!(
         functions,
@@ -118,7 +118,7 @@ fn declarations_list_every_op() {
 fn installed_ops_match_their_declarations() {
     let out = run(
         Bindings::new(),
-        "import { ops } from 'lunarstorm:internal';\nconsole.log(Object.keys(ops).filter((k) => typeof ops[k] === 'function').sort().join());\n",
+        "import { ops } from 'lunar:internal';\nconsole.log(Object.keys(ops).filter((k) => typeof ops[k] === 'function').sort().join());\n",
     );
     let runtime = Runtime::<QuickJs, MemoryHost>::new(MemoryHost::default()).expect("event loop");
     let modules = runtime.declarations().expect("declarations");
@@ -184,7 +184,7 @@ const COUNTER: ClassDecl = ClassDecl {
 };
 
 /// A host's declared function, class and native module are installed, checked
-/// and listed, with the host's `ops` members merged into `lunarstorm:internal`.
+/// and listed, with the host's `ops` members merged into `lunar:internal`.
 #[test]
 fn host_declarations_are_installed_checked_and_listed() {
     let bindings = || {
@@ -217,7 +217,7 @@ fn host_declarations_are_installed_checked_and_listed() {
     };
     let out = run(
         bindings(),
-        "import { ops } from 'lunarstorm:internal';\nimport { greet } from 'host:greet';\n\
+        "import { ops } from 'lunar:internal';\nimport { greet } from 'host:greet';\n\
          const c = new ops.Counter(1);\nconsole.log(greet('you'), c.add(2), c.add(3));\n\
          for (const f of [() => greet(1), () => c.add('x'), () => new ops.Counter()]) { try { f(); } catch (e) { console.log(String(e)); } }\n",
     );
@@ -229,7 +229,7 @@ fn host_declarations_are_installed_checked_and_listed() {
     runtime.register(bindings());
     let modules = runtime.declarations().expect("declarations");
     let specifiers: Vec<_> = modules.iter().map(|module| module.specifier).collect();
-    assert_eq!(specifiers, ["lunarstorm:internal", "host:greet"]);
+    assert_eq!(specifiers, ["lunar:internal", "host:greet"]);
     assert_eq!(modules[0].items.last().map(Item::name), Some("Counter"));
     assert_eq!(modules[1].items, [Item::Function(GREET)]);
 }

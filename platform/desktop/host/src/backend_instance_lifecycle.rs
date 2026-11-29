@@ -40,7 +40,7 @@ impl Watchdog {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
         let thread = std::thread::Builder::new()
-            .name("lunarstorm-budget".into())
+            .name("lunar-budget".into())
             .spawn(move || {
                 let mut seen = pulse.load(Ordering::Relaxed);
                 let mut since = Instant::now();
@@ -256,7 +256,7 @@ impl<S: Shell> Backend<S> {
         let slot: Slot = Arc::default();
         let (thread_shell, thread_slot) = (shell.clone(), slot.clone());
         let thread = std::thread::Builder::new()
-            .name("lunarstorm-backend".into())
+            .name("lunar-backend".into())
             .spawn(move || run(receiver, thread_shell, thread_slot))
             .expect("spawn the backend thread");
         Backend { control, slot, shell, thread: Some(thread) }

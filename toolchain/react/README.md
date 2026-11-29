@@ -32,9 +32,9 @@ pnpm --filter @coldmind/devtools-workspace test          # = test:integration, a
 pnpm --filter @coldmind/devtools-workspace test:adapters # build:native, then bun and shell unit tests
 pnpm --filter @coldmind/devtools-workspace typecheck     # bun + shell + scripts
 pnpm --filter @coldmind/devtools-workspace check         # cargo clippy --workspace --all-targets, then typecheck
-pnpm --filter @coldmind/devtools-workspace dev           # cargo run -p lunarstorm -- serve
-pnpm --filter @coldmind/devtools-workspace build         # cargo build -p lunarstorm --release
-cargo run -p lunarstorm -- serve toolchain/react/examples/react-shell
+pnpm --filter @coldmind/devtools-workspace dev           # cargo run -p lunar -- serve
+pnpm --filter @coldmind/devtools-workspace build         # cargo build -p lunar --release
+cargo run -p lunar -- serve toolchain/react/examples/react-shell
 bun toolchain/react/examples/bun-transform/build.ts
 ```
 
@@ -50,7 +50,7 @@ that stack end to end: Rust server to React shell over real HTTP and WebSocket
 
 ## Hazards found in the code
 
-- The CLI under test is the `lunarstorm` binary (`platform/cli/app`, feature `frontend`);
+- The CLI under test is the `lunar` binary (`platform/cli/app`, feature `frontend`);
   the runner reads its path from Cargo's build messages and hands it to `packages/shell`
   as `DEVTOOLS_TEST_CLI`. The former `jetbunny`/`devtools` binary names no longer exist.
 - The runner requires real Tailwind: `node_modules/{@tailwindcss/node,@tailwindcss/oxide,tailwindcss}`

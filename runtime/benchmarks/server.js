@@ -1,4 +1,4 @@
-// Benchmark servers. The same file runs on lunarstorm, node and bun.
+// Benchmark servers. The same file runs on lunar, node and bun.
 //
 // usage: <runtime> server.js <http|echo> <port>
 //   http  answers every request with a 13-byte body and an explicit length

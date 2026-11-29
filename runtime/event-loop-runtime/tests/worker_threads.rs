@@ -1,4 +1,4 @@
-//! `lunarstorm:worker`: workers on their own threads, each its own Runtime. The
+//! `lunar:worker`: workers on their own threads, each its own Runtime. The
 //! scenarios are ported from jetbunny's worker harness cases (`w-basic`,
 //! `t-backpressure`, `t-nested`, `t-terminate-chaos`, `std-worker-*`).
 //!
@@ -6,8 +6,8 @@
 //! directory, runs the main program on a thread of its own and fails (instead of
 //! hanging the suite) when it has not finished after 30 seconds.
 
-use lunarstorm_event_loop_runtime::{Access, Host, Log, Runtime, Source, Stream};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::{Access, Host, Log, Runtime, Source, Stream};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -25,16 +25,16 @@ struct Sink {
     dir: String,
 }
 
-/// A host whose workers write to the same sink. `W` turns `lunarstorm:worker` on.
+/// A host whose workers write to the same sink. `W` turns `lunar:worker` on.
 struct TestHost<const W: bool>(Sink);
 
 impl<const W: bool> Host for TestHost<W> {
     /// No extensions.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
 
     /// # Returns
     /// The empty set.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
 
     const WORKERS: bool = W;
 
@@ -162,7 +162,7 @@ fn scenario<const W: bool>(name: &str, files: &[(&str, &str)], main: &str) -> Ou
 }
 
 /// A worker that stays alive until terminated or closed.
-const IDLE: &str = "import { onMessage } from 'lunarstorm:worker'; onMessage(() => {});";
+const IDLE: &str = "import { onMessage } from 'lunar:worker'; onMessage(() => {});";
 
 #[test]
 fn a_worker_answers_messages_and_ends_when_it_closes() {
@@ -170,10 +170,10 @@ fn a_worker_answers_messages_and_ends_when_it_closes() {
         "basic",
         &[(
             "double.js",
-            "import { onMessage, postMessage, close } from 'lunarstorm:worker';
+            "import { onMessage, postMessage, close } from 'lunar:worker';
              onMessage((m) => { postMessage({ n: m.n * 2 }); if (m.last) close(); });",
         )],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('double.js');
          let sum = 0;
          w.onMessage((m) => { sum += m.n; });
@@ -189,8 +189,8 @@ fn a_worker_answers_messages_and_ends_when_it_closes() {
 fn a_listener_registered_after_the_worker_ended_still_gets_what_it_sent() {
     let outcome = scenario::<true>(
         "late-listener",
-        &[("chatty.js", "import { postMessage } from 'lunarstorm:worker'; for (let n = 1; n <= 5; n++) postMessage({ n });")],
-        "import { spawn } from 'lunarstorm:worker';
+        &[("chatty.js", "import { postMessage } from 'lunar:worker'; for (let n = 1; n <= 5; n++) postMessage({ n });")],
+        "import { spawn } from 'lunar:worker';
          const w = spawn('chatty.js');
          const exit = await w.exited;
          const got = [];
@@ -205,8 +205,8 @@ fn a_listener_registered_after_the_worker_ended_still_gets_what_it_sent() {
 fn every_message_a_worker_sent_arrives_before_its_exit_is_reported() {
     let outcome = scenario::<true>(
         "delivered-before-exit",
-        &[("flood.js", "import { postMessage } from 'lunarstorm:worker'; for (let n = 0; n < 100; n++) postMessage({ n });")],
-        "import { spawn } from 'lunarstorm:worker';
+        &[("flood.js", "import { postMessage } from 'lunar:worker'; for (let n = 0; n < 100; n++) postMessage({ n });")],
+        "import { spawn } from 'lunar:worker';
          const w = spawn('flood.js');
          let count = 0;
          w.onMessage(() => { count += 1; });
@@ -220,8 +220,8 @@ fn every_message_a_worker_sent_arrives_before_its_exit_is_reported() {
 fn a_listener_that_throws_is_reported_and_later_messages_still_arrive() {
     let outcome = scenario::<true>(
         "throwing-listener",
-        &[("three.js", "import { postMessage } from 'lunarstorm:worker'; for (let n = 1; n <= 3; n++) postMessage({ n });")],
-        "import { spawn } from 'lunarstorm:worker';
+        &[("three.js", "import { postMessage } from 'lunar:worker'; for (let n = 1; n <= 3; n++) postMessage({ n });")],
+        "import { spawn } from 'lunar:worker';
          const w = spawn('three.js');
          const got = [];
          w.onMessage((m) => { if (m.n === 1) throw new Error('boom'); got.push(m.n); });
@@ -238,7 +238,7 @@ fn terminate_ends_a_worker_that_is_waiting() {
     let outcome = scenario::<true>(
         "terminate-idle",
         &[("idle.js", IDLE)],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('idle.js');
          w.terminate();
          console.log(JSON.stringify(await w.exited));",
@@ -251,8 +251,8 @@ fn terminate_ends_a_worker_that_is_waiting() {
 fn terminate_stops_a_worker_that_never_yields() {
     let outcome = scenario::<true>(
         "terminate-busy",
-        &[("busy.js", "import { postMessage } from 'lunarstorm:worker'; postMessage('ready'); for (;;) {}")],
-        "import { spawn } from 'lunarstorm:worker';
+        &[("busy.js", "import { postMessage } from 'lunar:worker'; postMessage('ready'); for (;;) {}")],
+        "import { spawn } from 'lunar:worker';
          const w = spawn('busy.js');
          w.onMessage(() => w.terminate());
          console.log(JSON.stringify(await w.exited));",
@@ -266,7 +266,7 @@ fn a_worker_that_does_not_read_refuses_messages_past_its_mailbox_bound() {
     let outcome = scenario::<true>(
         "backpressure",
         &[("deaf.js", "setInterval(() => {}, 1000);")],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('deaf.js');
          let accepted = 0;
          while (w.postMessage(1) && accepted < 10000) accepted += 1;
@@ -285,7 +285,7 @@ fn a_message_over_the_size_bound_is_refused_and_one_under_it_is_not() {
     let outcome = scenario::<true>(
         "size-bound",
         &[("deaf.js", "setInterval(() => {}, 1000);")],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('deaf.js');
          const small = w.postMessage(new Uint8Array(8 * 1024 * 1024 - 1));
          const big = w.postMessage(new Uint8Array(8 * 1024 * 1024));
@@ -301,13 +301,13 @@ fn a_worker_can_start_workers_and_the_messages_travel_up_the_chain() {
     let outcome = scenario::<true>(
         "nested",
         &[
-            ("a.js", "import { spawn, postMessage } from 'lunarstorm:worker';
+            ("a.js", "import { spawn, postMessage } from 'lunar:worker';
                       const b = spawn('b.js');
                       b.onMessage((m) => postMessage('a got: ' + m));
                       await b.exited;"),
-            ("b.js", "import { postMessage } from 'lunarstorm:worker'; postMessage('hello from b');"),
+            ("b.js", "import { postMessage } from 'lunar:worker'; postMessage('hello from b');"),
         ],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const a = spawn('a.js');
          a.onMessage((m) => console.log(m));
          console.log(JSON.stringify(await a.exited));",
@@ -328,12 +328,12 @@ fn a_worker_with_a_listener_lives_until_it_closes() {
         "live-listener",
         &[(
             "listener.js",
-            "import { onMessage, close, postMessage } from 'lunarstorm:worker';
+            "import { onMessage, close, postMessage } from 'lunar:worker';
              const ready = Date.now() + 300;
              while (Date.now() < ready) {}
              onMessage((m) => { postMessage('heard ' + m); if (m === 'bye') close(); });",
         )],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('listener.js');
          let heard;
          const first = new Promise((resolve) => { heard = resolve; });
@@ -353,7 +353,7 @@ fn at_most_64_workers_run_at_once() {
     let outcome = scenario::<true>(
         "limit",
         &[("idle.js", IDLE)],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const workers = [];
          for (let i = 0; i < 64; i++) workers.push(spawn('idle.js', { maxMemory: 16 * 1024 * 1024 }));
          let refused = '';
@@ -375,9 +375,9 @@ fn a_host_without_workers_does_not_serve_the_module() {
     runtime.start().expect("start");
     let loaded = runtime.load(Source::Text {
         name: String::from("main.js"),
-        code: String::from("import { spawn } from 'lunarstorm:worker'; spawn('x.js');"),
+        code: String::from("import { spawn } from 'lunar:worker'; spawn('x.js');"),
     });
-    assert!(loaded.is_err(), "WORKERS = false must not serve lunarstorm:worker");
+    assert!(loaded.is_err(), "WORKERS = false must not serve lunar:worker");
 }
 
 #[test]
@@ -385,7 +385,7 @@ fn spawn_checks_its_arguments_and_the_entry() {
     let outcome = scenario::<true>(
         "arguments",
         &[("idle.js", IDLE)],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          for (const bad of [0, -1, 1.5, '1', null]) {
            try { spawn('idle.js', { maxMemory: bad }); console.log('no throw'); } catch (e) { console.log(e.name + ': ' + e.message); }
          }
@@ -401,7 +401,7 @@ fn an_entry_that_cannot_load_rejects_exited_with_a_worker_error() {
     let outcome = scenario::<true>(
         "broken-entry",
         &[("broken.js", "this is not javascript (")],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('broken.js');
          try { await w.exited; console.log('fulfilled'); } catch (e) { console.log(e.code); }",
     );
@@ -413,7 +413,7 @@ fn outside_a_worker_the_worker_side_calls_do_nothing() {
     let outcome = scenario::<true>(
         "outside",
         &[],
-        "import { postMessage, onMessage, close } from 'lunarstorm:worker';
+        "import { postMessage, onMessage, close } from 'lunar:worker';
          console.log(postMessage({ a: 1 }), onMessage(() => {}), close());",
     );
     assert_eq!(outcome.out, "false false undefined\n");
@@ -425,11 +425,11 @@ fn bytes_and_json_data_survive_the_trip() {
         "data",
         &[(
             "echo.js",
-            "import { onMessage, postMessage, close } from 'lunarstorm:worker';
+            "import { onMessage, postMessage, close } from 'lunar:worker';
              let seen = 0;
              onMessage((m) => { postMessage(m); if (++seen === 2) close(); });",
         )],
-        "import { spawn } from 'lunarstorm:worker';
+        "import { spawn } from 'lunar:worker';
          const w = spawn('echo.js');
          w.onMessage((m) => console.log(m instanceof Uint8Array ? 'bytes ' + Array.from(m).join() : 'json ' + JSON.stringify(m)));
          w.postMessage(new Uint8Array([1, 2, 3]));
@@ -455,7 +455,7 @@ fn dropping_the_runtime_ends_its_workers_without_hanging() {
         runtime
             .load(Source::Text {
                 name: String::from("main.js"),
-                code: String::from("import { spawn } from 'lunarstorm:worker'; spawn('idle.js'); spawn('idle.js');"),
+                code: String::from("import { spawn } from 'lunar:worker'; spawn('idle.js'); spawn('idle.js');"),
             })
             .expect("load");
         drop(runtime);

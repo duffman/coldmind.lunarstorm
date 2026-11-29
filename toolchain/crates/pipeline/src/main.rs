@@ -1,5 +1,5 @@
-//! `lunarstorm-build <project> <out>`: runs the build pipeline on a model project.
-//! `lunarstorm-build --types <project>`: writes `<project>/src/desktop.d.ts`, the
+//! `lunar-build <project> <out>`: runs the build pipeline on a model project.
+//! `lunar-build --types <project>`: writes `<project>/src/desktop.d.ts`, the
 //! declarations `tsc` checks the project against.
 //!
 //! The desktop compiler also uses this split before creating a signed app.
@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use lunarstorm_pipeline::{build, command};
+use lunar_pipeline::{build, command};
 
 /// Runs the pipeline and reports the result.
 ///
@@ -18,14 +18,14 @@ use lunarstorm_pipeline::{build, command};
 fn main() -> ExitCode {
     let mut arguments = std::env::args_os().skip(1);
     let (Some(project), Some(out), None) = (arguments.next(), arguments.next(), arguments.next()) else {
-        eprintln!("usage: lunarstorm-build <project> <out>\n       lunarstorm-build --types <project>");
+        eprintln!("usage: lunar-build <project> <out>\n       lunar-build --types <project>");
         return ExitCode::from(2);
     };
     let status = if project == "--types" {
-        command::write_types("lunarstorm-build", &PathBuf::from(out))
+        command::write_types("lunar-build", &PathBuf::from(out))
     } else {
         let (project, out) = (PathBuf::from(project), PathBuf::from(out));
-        command::report("lunarstorm-build", &project, &out, build(&project, &out))
+        command::report("lunar-build", &project, &out, build(&project, &out))
     };
     ExitCode::from(status as u8)
 }

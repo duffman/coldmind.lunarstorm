@@ -162,7 +162,7 @@ impl Modules {
             let commonjs = self.kind(Path::new(name), Some(&code))?.commonjs();
             let mut source = self.source(Path::new(name), code, false, builtin)?;
             if commonjs {
-                source.extend_from_slice(b"__lunarstorm_cjs();\n");
+                source.extend_from_slice(b"__lunar_cjs();\n");
             }
             return Ok(source);
         }
@@ -304,7 +304,7 @@ impl Modules {
                 found = Some(Rc::new(Package { directory: dir.to_owned(), manifest }));
                 break;
             }
-            // Fix: a Lunarstorm project is described by `lunar.project.json` alone,
+            // Fix: a LunarStorm project is described by `lunar.project.json` alone,
             // so without this its sources fell under an enclosing `package.json`
             // (`"type": "commonjs"`) and `export` was refused. Decision: that file
             // is the package boundary too, and its sources are ES modules; its

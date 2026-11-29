@@ -10,7 +10,7 @@
 //! | `host.json`         | the project file, in the desktop host configuration format  |
 //!
 //! Decisions:
-//! - `@lunarstorm/api` is generated into `<project>/node_modules/@lunarstorm/api`
+//! - `@lunar/api` is generated into `<project>/node_modules/@lunar/api`
 //!   before anything is checked or bundled, so `tsc`, the editor and the bundler
 //!   resolve it like any installed package, without `npm install`. It is rewritten
 //!   only when it changes. (Generating to `.lunar/api` behind a `file:` dependency
@@ -23,22 +23,22 @@
 //! - Each window is a form with no controls in the host configuration, and its
 //!   `page`; `application.id` is the project's name.
 
-use lunarstorm_compiler::{Error, Mode, Target};
-use lunarstorm_host_desktop_backend::jbn::{Builder, Signer, TrustStore, Trusted};
-use lunarstorm_pipeline as forms;
-use lunarstorm_project_file::{Kind, Project};
+use lunar_compiler::{Error, Mode, Target};
+use lunar_host_desktop_backend::jbn::{Builder, Signer, TrustStore, Trusted};
+use lunar_pipeline as forms;
+use lunar_project_file::{Kind, Project};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-/// The resource holding the host configuration; `lunarstorm-platform` reads it.
+/// The resource holding the host configuration; `lunar-platform` reads it.
 pub const HOST_CONFIG: &str = "host.json";
 
 /// The prefix of the frontend resources.
 pub const FRONTEND: &str = "frontend/";
 
 /// A forms app as generated source: what [`Desktop`] compiles into a package, and
-/// what the browser host (`lunarstorm-web`) serves as it is.
+/// what the browser host (`lunar-web`) serves as it is.
 pub struct FormsApp {
     /// The bundled backend ES module.
     pub backend: String,
@@ -105,7 +105,7 @@ pub fn forms_app(root: &Path, project: &Project) -> Result<FormsApp, String> {
 /// # Errors
 /// The project does not load, is not an app, is not a forms app, or does not generate.
 pub fn browser(root: &Path) -> Result<FormsApp, String> {
-    let project = lunarstorm_project_file::load(root).map_err(|error| error.to_string())?;
+    let project = lunar_project_file::load(root).map_err(|error| error.to_string())?;
     if project.kind != Kind::App {
         return Err(format!("{}: the browser host runs apps (type app)", root.display()));
     }
@@ -135,10 +135,10 @@ impl Target for Desktop {
     /// # Returns
     /// The areas of the desktop host's HostApi spec.
     fn areas(&self) -> Vec<String> {
-        lunarstorm_compiler::spec_areas(&lunarstorm_host_desktop_backend::spec())
+        lunar_compiler::spec_areas(&lunar_host_desktop_backend::spec())
     }
 
-    /// Writes `@lunarstorm/api` for the permitted areas.
+    /// Writes `@lunar/api` for the permitted areas.
     ///
     /// # Arguments
     /// * `root` - the project directory.
@@ -147,18 +147,18 @@ impl Target for Desktop {
     /// # Errors
     /// The host's declarations cannot be collected, or the package cannot be written.
     fn prepare(&self, root: &Path, project: &Project) -> Result<(), String> {
-        let modules = lunarstorm_host_desktop_backend::declarations()?;
-        let package = lunarstorm_hostapi_client::generate(&modules, &project.permissions.hostapi, env!("CARGO_PKG_VERSION"))?;
-        let dir = root.join("node_modules").join(lunarstorm_hostapi_client::NAME);
-        lunarstorm_hostapi_client::write_if_changed(&dir, &package).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let modules = lunar_host_desktop_backend::declarations()?;
+        let package = lunar_hostapi_client::generate(&modules, &project.permissions.hostapi, env!("CARGO_PKG_VERSION"))?;
+        let dir = root.join("node_modules").join(lunar_hostapi_client::NAME);
+        lunar_hostapi_client::write_if_changed(&dir, &package).map_err(|e| format!("{}: {e}", dir.display()))?;
         // Decision: the backend's declarations (`@desktop/bridge`, `node:*`) go to
         // `.lunar/types/`, rendered by the same `type_files` as `lunar types`, so
         // `tsc` checks the backend against exactly what this host provides.
-        let mut declarations = lunarstorm_host_command_line::type_files()?;
+        let mut declarations = lunar_host_command_line::type_files()?;
         if project.forms {
             declarations.push((PathBuf::from("forms.d.ts"), forms::types::form_declarations()));
         }
-        lunarstorm_compiler::write_types(root, declarations)
+        lunar_compiler::write_types(root, declarations)
     }
 
     /// Compiles with a desktop host Runtime.
@@ -176,12 +176,12 @@ impl Target for Desktop {
     /// # Errors
     /// A module that does not resolve or compile.
     fn compile_backend(&self, root: &Path, entry: &Path, name: &str, version: &str, release: u64) -> Result<Builder, String> {
-        lunarstorm_host_desktop_backend::compile(root, entry, name, version, release)
+        lunar_host_desktop_backend::compile(root, entry, name, version, release)
     }
 
     fn compile_forms(&self, root: &Path, project: &Project, release: u64) -> Result<Builder, String> {
         let FormsApp { backend, frontend, config } = forms_app(root, project)?;
-        let mut builder = lunarstorm_host_desktop_backend::compile_source(root, &root.join(forms::APPLICATION), backend.into_bytes(), &project.name, &project.version, release)?;
+        let mut builder = lunar_host_desktop_backend::compile_source(root, &root.join(forms::APPLICATION), backend.into_bytes(), &project.name, &project.version, release)?;
         builder.resource(HOST_CONFIG, serde_json::to_vec_pretty(&config).map_err(|error| error.to_string())?);
         for (path, source) in frontend {
             builder.resource(&format!("{FRONTEND}{path}"), source.into_bytes());
@@ -270,7 +270,7 @@ fn files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(found)
 }
 
-/// The host configuration of a project, in the format `lunarstorm-platform`
+/// The host configuration of a project, in the format `lunar-platform`
 /// reads (`HostConfig::parse`).
 ///
 /// # Arguments
@@ -321,7 +321,7 @@ pub fn host_config(project: &Project) -> Value {
 pub fn dev(root: &Path) -> Result<(Vec<u8>, String), Error> {
     static KEY: OnceLock<Result<Signer, String>> = OnceLock::new();
     let signer = KEY.get_or_init(|| Signer::generate().map_err(|e| e.to_string())).as_ref().map_err(|e| Error::Io(e.clone()))?;
-    let (project, builder, _) = lunarstorm_compiler::assemble(root, &Desktop, Mode::Dev, 0)?;
+    let (project, builder, _) = lunar_compiler::assemble(root, &Desktop, Mode::Dev, 0)?;
     let bytes = builder.build(signer).map_err(|e| Error::Compile(e.to_string()))?;
     let trust = TrustStore { signers: vec![Trusted { public_key: signer.public_key(), packages: vec![project.name], minimum_release: 0 }] };
     Ok((bytes, trust.to_json()))

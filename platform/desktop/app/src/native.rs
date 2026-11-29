@@ -52,7 +52,7 @@ impl WorkerPool {
         for i in 0..threads {
             let rx = rx.clone();
             std::thread::Builder::new()
-                .name(format!("lunarstorm-worker-{i}"))
+                .name(format!("lunar-worker-{i}"))
                 .spawn(move || {
                     while let Ok(job) = rx.recv() {
                         // A panicking service must not take a worker down with it.

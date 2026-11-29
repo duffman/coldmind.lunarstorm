@@ -6,8 +6,8 @@ use coldmind_runtime::{engine::JsEngine, engines::quickjs_ng::QuickJsNgEngine};
 fn production_compiler_identity_includes_actual_inputs_and_bytecode_version() {
     let engine = QuickJsNgEngine::new().unwrap();
     let fingerprint = &engine.descriptor().build_fingerprint;
-    // lunarstorm patch (expectation approved by the user, 2026-11-24): jetbunny's
-    // BC_VERSION byte is 93; Lunarstorm's is 94 since the user-catch table.
+    // lunar patch (expectation approved by the user, 2026-11-24): jetbunny's
+    // BC_VERSION byte is 93; LunarStorm's is 94 since the user-catch table.
     assert!(fingerprint.contains(";bytecode=94;"), "{fingerprint}");
     let (_, digest) = fingerprint
         .split_once(";inputs_sha256=")

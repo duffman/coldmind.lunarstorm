@@ -16,7 +16,7 @@ mod images;
 mod scope;
 #[path = "engine_neutral_types/engine_values.rs"]
 mod values;
-// lunarstorm patch: jetbunny's engine bridge (the VM-side call path) and its command
+// lunar patch: jetbunny's engine bridge (the VM-side call path) and its command
 // type, compiled with jetbunny's VM into the unit tests only; see `crate::vm`.
 #[cfg(test)]
 #[path = "engine_neutral_types/owner_thread_bridge.rs"]

@@ -4,7 +4,7 @@
 use crate::runtime_public_types::ev;
 use crate::host_services_trait::{Host, Log};
 use crate::reactor_io_state::{flag, Entry, Fault, Wake, WAKER};
-use lunarstorm_engine_contract::{
+use lunar_engine_contract::{
     Scope, Thrown, Vm,
 };
 use mio::event::Event;

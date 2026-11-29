@@ -1,4 +1,4 @@
-# lunarstorm-development
+# lunar-development
 
 `lunar build`, `lunar publish`, `lunar dev`, the project screen, and what `lunar run`/`lunar debug`
 do with a project directory, for a `lunar.project.json` project. The project's `type` picks the
@@ -7,10 +7,10 @@ host and its compiler.
 | command | does |
 |---|---|
 | `lunar build [dir] [--release <n>] [--key <developer.json>]` | type-checks (`tsc`), compiles, signs: `build/<name>.jbn`, `build/trust.json` |
-| `lunar publish [dir] [--release <n>] [--key <developer.json>]` | a release signed with an issued developer key (default `developer.json`); desktop: also packed by `lunarstorm-pack` into `build/publish/` |
+| `lunar publish [dir] [--release <n>] [--key <developer.json>]` | a release signed with an issued developer key (default `developer.json`); desktop: also packed by `lunar-pack` into `build/publish/` |
 | `lunar dev [dir]` | = `lunar debug [dir]` |
-| `lunar run <dir>` | CLI: the entry on this binary; desktop: builds the signed `.jbn` and opens it with `lunarstorm-debug --release <jbn> <trust.json>` |
-| `lunar debug <dir>` | CLI: the entry under the DAP debugger; desktop: `lunarstorm-debug <dir>` (rebuilds and reloads on change) |
+| `lunar run <dir>` | CLI: the entry on this binary; desktop: builds the signed `.jbn` and opens it with `lunar-debug --release <jbn> <trust.json>` |
+| `lunar debug <dir>` | CLI: the entry under the DAP debugger; desktop: `lunar-debug <dir>` (rebuilds and reloads on change) |
 | `lunar` (inside a project) | the project screen: build state, keys, git, dependencies, and the actions spelled out for this project |
 
 Without `dir`, the project is found by searching up for `lunar.project.json`, as `tsc` does.
@@ -45,11 +45,11 @@ with `no tsconfig.json`. A dev build (`lunar debug`) is not type-checked. Packag
 
 | crate (`crates/`) | role |
 |---|---|
-| `lunarstorm-project-file` | the project file: schema, load, validation, migration |
-| `lunarstorm-compiler` | shared: `Target`, `assemble`, `build`, `check_project`, `write_types`, signing, developer keys |
-| `lunarstorm-cli-compiler` | the CLI host's `Target` (`program`, `module`) |
-| `lunarstorm-desktop-compiler` | the desktop host's `Target` (`app`) and its dev build |
-| `lunarstorm-hostapi-client` | the frontend's generated `@lunarstorm/api` |
+| `lunar-project-file` | the project file: schema, load, validation, migration |
+| `lunar-compiler` | shared: `Target`, `assemble`, `build`, `check_project`, `write_types`, signing, developer keys |
+| `lunar-cli-compiler` | the CLI host's `Target` (`program`, `module`) |
+| `lunar-desktop-compiler` | the desktop host's `Target` (`app`) and its dev build |
+| `lunar-hostapi-client` | the frontend's generated `@lunar/api` |
 
 ## Public surface
 
@@ -62,7 +62,7 @@ with `no tsconfig.json`. A dev build (`lunar debug`) is not type-checked. Packag
 ## Build and test
 
 ```bash
-cargo test -p lunarstorm-development
-cargo test -p lunarstorm --test packages --test commands   # the commands on the real binary
+cargo test -p lunar-development
+cargo test -p lunar --test packages --test commands   # the commands on the real binary
 platform/cli/app/scripts/harness.py                        # every feature, real registry, tsc, windows
 ```

@@ -1,9 +1,9 @@
 //! A `program` project built for the CLI host, and opened the way `lunar run`
 //! opens it: through the trust file the build wrote.
 
-use lunarstorm_cli_compiler::Cli;
-use lunarstorm_compiler::{build, Error, Key};
-use lunarstorm_jbn_package_format::{Limits, Package, TrustStore};
+use lunar_cli_compiler::Cli;
+use lunar_compiler::{build, Error, Key};
+use lunar_jbn_package_format::{Limits, Package, TrustStore};
 
 /// Writes a program project.
 ///
@@ -41,7 +41,7 @@ fn a_program_builds_into_a_package_its_trust_file_opens() {
 
 #[test]
 fn the_cli_host_offers_its_ui_area() {
-    use lunarstorm_compiler::Target;
+    use lunar_compiler::Target;
     assert_eq!(Cli.areas(), ["ui"]);
 }
 

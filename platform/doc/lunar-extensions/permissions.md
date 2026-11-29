@@ -18,7 +18,7 @@ Two separate things control an extension, as they do for the built-ins:
   `native.store.set` yields `store.set`. An extension namespace takes the same path as `clipboard.readText`; the
   derivation needs no extension-specific code.
 - Default is deny. A command the application never references is never granted.
-- The gate runs before the router (`runtime/lunarstorm.rs`) and refuses with
+- The gate runs before the router (`runtime/lunar.rs`) and refuses with
   `native method store.set is not permitted by the host configuration`. It does not know whether the extension
   exists, so an unregistered extension and a missing grant look the same until the gate passes.
 

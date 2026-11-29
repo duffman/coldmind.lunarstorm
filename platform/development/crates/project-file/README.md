@@ -1,6 +1,6 @@
-# lunarstorm-project-file
+# lunar-project-file
 
-`lunar.project.json`: the one description of a Lunarstorm project. Every host's compiler
+`lunar.project.json`: the one description of a LunarStorm project. Every host's compiler
 (`platform/development/crates/*-compiler`), `lunar project` and the hosts read it through
 this crate; it depends on no host.
 
@@ -51,5 +51,5 @@ this crate; it depends on no host.
 ## Build and test
 
 ```bash
-cargo test -p lunarstorm-project-file
+cargo test -p lunar-project-file
 ```

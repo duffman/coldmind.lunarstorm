@@ -162,7 +162,7 @@ pub(super) fn preflight(
                 + m.imports.len() * std::mem::size_of::<ModuleImport>()
                 + m.star_exports.len() * 4,
         )?;
-        // lunarstorm patch: attribute keys and values count as module text.
+        // lunar patch: attribute keys and values count as module text.
         let texts = std::iter::once(&m.name)
             .chain(m.required_modules.iter())
             .chain(m.required_attributes.iter().flatten().flat_map(|(k, v)| [k, v]))

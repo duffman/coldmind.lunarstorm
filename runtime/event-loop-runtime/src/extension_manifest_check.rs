@@ -3,7 +3,7 @@
 //!
 //! An extension contributes a [`Bindings`] set, the mechanism hosts already use:
 //! natives on `ops` and source modules. Its modules are host modules, so they may
-//! import `lunarstorm:internal`; a program's own files may not.
+//! import `lunar:internal`; a program's own files may not.
 //!
 //! Decisions:
 //! - A host lists its extensions as a type ([`crate::Host::Extensions`]), a tuple of
@@ -12,11 +12,11 @@
 //! - [`crate::Runtime::start`] asks the host for a fresh set and calls
 //!   [`Extension::bindings`] there. A worker's Runtime is created from its own
 //!   host, so each Runtime, the main one and every worker, holds its own state.
-//! - An extension serves only its own namespace, `lunarstorm:<NAME>` and
-//!   `lunarstorm:<NAME>/...`; names are unique per host, so two extensions cannot
+//! - An extension serves only its own namespace, `lunar:<NAME>` and
+//!   `lunar:<NAME>/...`; names are unique per host, so two extensions cannot
 //!   claim one specifier.
 
-use lunarstorm_engine_contract::Vm;
+use lunar_engine_contract::Vm;
 
 use crate::host_bindings_registry::Bindings;
 
@@ -25,7 +25,7 @@ pub use lunar_extension::{check, valid_name, Cardinality, Entry, Manifest, Offer
 /// A named package of functionality a host installs in each of its Runtimes.
 pub trait Extension<V: Vm>: 'static {
     /// The extension's name, `[a-z][a-z0-9]{0,31}` and not one of [`RESERVED`].
-    /// Its modules are `lunarstorm:<NAME>` and `lunarstorm:<NAME>/...`.
+    /// Its modules are `lunar:<NAME>` and `lunar:<NAME>/...`.
     const NAME: &'static str;
 
     /// # Returns

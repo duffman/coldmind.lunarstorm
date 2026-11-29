@@ -575,7 +575,7 @@ impl<'a> Emitter<'a> {
     /// Emit a handler `catch` and, under debug markers, mark whether it
     /// installs a user catch clause (`true`) or a finally/cleanup handler.
     ///
-    /// lunarstorm patch: the mark becomes a `FunctionImage::user_catches`
+    /// lunar patch: the mark becomes a `FunctionImage::user_catches`
     /// entry in [`Self::finish`] instead of jetbunny's `debug_catch` opcode;
     /// the instruction is always a plain 5-byte `catch`.
     ///

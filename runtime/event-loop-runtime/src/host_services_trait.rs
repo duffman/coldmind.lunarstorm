@@ -21,7 +21,7 @@
 use std::net::SocketAddr;
 use std::time::{Instant, SystemTime};
 
-use lunarstorm_engine_contract::Vm;
+use lunar_engine_contract::Vm;
 
 use crate::extension_manifest_check::{ExtensionSet, Manifest};
 
@@ -76,7 +76,7 @@ pub trait Host: 'static {
     /// (the CLI host) instead of being paid on every event.
     const PULSE: bool = false;
 
-    /// Whether scripts may `import` `lunarstorm:ipc`, the byte channel between the
+    /// Whether scripts may `import` `lunar:ipc`, the byte channel between the
     /// program and the application that embeds it.
     ///
     /// Decision: a constant of the host type, `false` by default. A host that gives
@@ -84,7 +84,7 @@ pub trait Host: 'static {
     /// all, which is a clearer failure than a module whose `send` always throws.
     const IPC: bool = false;
 
-    /// Whether scripts may `import` `lunarstorm:worker` and start workers. A host
+    /// Whether scripts may `import` `lunar:worker` and start workers. A host
     /// that sets it must also implement [`Host::worker_host`].
     const WORKERS: bool = false;
 
@@ -189,7 +189,7 @@ pub trait Host: 'static {
         None
     }
 
-    /// Receives the bytes a script sends with `lunarstorm:ipc`'s `send`. Called on
+    /// Receives the bytes a script sends with `lunar:ipc`'s `send`. Called on
     /// the loop thread before `send` returns; only reached when [`Host::IPC`] is set.
     ///
     /// # Arguments

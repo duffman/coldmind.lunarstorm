@@ -1,4 +1,4 @@
-//! `lunarstorm:worker`: a part of the program on its own thread, in its own VM.
+//! `lunar:worker`: a part of the program on its own thread, in its own VM.
 //!
 //! ```text
 //!  parent Runtime (thread A)                    child Runtime (thread B)
@@ -9,7 +9,7 @@
 //!
 //! A worker is a [`Runtime`] built on a new thread from a host the parent's host
 //! provides ([`Host::worker_host`]), running the entry module a path names. The two
-//! directions are [`Channel`]s, so the bounds are those of `lunarstorm:ipc`: 4096
+//! directions are [`Channel`]s, so the bounds are those of `lunar:ipc`: 4096
 //! unread messages, 64 MiB unread bytes, 8 MiB per message, per direction and per
 //! worker. At most [`MAX_ACTIVE_WORKERS`] workers run at once in one Runtime.
 //!
@@ -50,7 +50,7 @@ use crate::reactor_io_state::Shared;
 use crate::ipc_module::Ipc;
 use crate::runtime_instance::Runtime;
 use crate::runtime_public_types::Source;
-use lunarstorm_engine_contract::{Call, ErrorKind, Interrupt, Kind, Limits, Outcome, Scope, Vm};
+use lunar_engine_contract::{Call, ErrorKind, Interrupt, Kind, Limits, Outcome, Scope, Vm};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -61,7 +61,7 @@ use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 
 /// The specifier scripts import.
-pub const MODULE: &str = "lunarstorm:worker";
+pub const MODULE: &str = "lunar:worker";
 /// Most workers running at once in one Runtime.
 pub const MAX_ACTIVE_WORKERS: usize = 64;
 
@@ -315,13 +315,13 @@ impl<V: Vm> Workers<V> {
     /// # Arguments
     /// * `scope` - the context handle the module is being loaded in.
     /// * `shared` - loop state and host.
-    /// * `ipc` - the Runtime's `lunarstorm:ipc` state.
+    /// * `ipc` - the Runtime's `lunar:ipc` state.
     ///
     /// # Returns
     /// `(name, function)` per export.
     ///
     /// # Errors
-    /// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+    /// [`lunar_engine_contract::Thrown`] when a value cannot be created.
     pub fn module<'s, H: Host>(
         self: &Rc<Self>,
         scope: &V::Scope<'s>,
@@ -377,7 +377,7 @@ impl<V: Vm> Workers<V> {
             scope.call(&scope.get(&natives, "terminate")?, &[scope.get(this, "id")?])?;
             Ok(scope.undefined())
         })?;
-        let spec = lunarstorm_engine_contract::ClassSpec::new("Worker").method("postMessage", post_message).method("onMessage", on_message).method("terminate", terminate);
+        let spec = lunar_engine_contract::ClassSpec::new("Worker").method("postMessage", post_message).method("onMessage", on_message).method("terminate", terminate);
         // `new Worker(id, natives)`: `id`, the hidden natives and `exited`.
         let worker = scope.class::<(), _>(spec, |call: &Call<'_, V>| {
             let (scope, this, args) = (call.scope(), call.this(), call.args());
@@ -448,7 +448,7 @@ impl<V: Vm> Workers<V> {
     /// # Arguments
     /// * `scope` - the context handle the module is being loaded in.
     /// * `shared` - loop state and host.
-    /// * `ipc` - the Runtime's `lunarstorm:ipc` state; a worker's `onMessage` is its
+    /// * `ipc` - the Runtime's `lunar:ipc` state; a worker's `onMessage` is its
     ///   receiver.
     ///
     /// # Returns
@@ -456,7 +456,7 @@ impl<V: Vm> Workers<V> {
     /// `onExit`, `terminate` and `close`.
     ///
     /// # Errors
-    /// [`lunarstorm_engine_contract::Thrown`] when a function cannot be created.
+    /// [`lunar_engine_contract::Thrown`] when a function cannot be created.
     pub fn exports<'s, H: Host>(
         self: &Rc<Self>,
         scope: &V::Scope<'s>,
@@ -786,7 +786,7 @@ struct Launch<H: Host> {
 fn launch<V: Vm, H: Host>(launch: Launch<H>) -> Result<JoinHandle<()>, String> {
     let (ready, started) = mpsc::channel::<Result<(), String>>();
     let thread = thread::Builder::new()
-        .name(String::from("lunarstorm-worker"))
+        .name(String::from("lunar-worker"))
         .spawn(move || {
             let Launch { factory, entry, memory, inbound, outbound, parent, control, exit } = launch;
             let work = AssertUnwindSafe(|| -> Exit {

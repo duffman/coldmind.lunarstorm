@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use lunarstorm_pipeline::{build, host, Failure};
+use lunar_pipeline::{build, host, Failure};
 use serde_json::{json, Value};
 use tempfile::TempDir;
 
@@ -100,7 +100,7 @@ fn native_components_documents_and_permissions_are_configured() {
 
 #[test]
 fn numbers_keep_their_fraction_and_integers_stay_integers() {
-    use lunarstorm_model::Value as Model;
+    use lunar_model::Value as Model;
     assert_eq!(host::literal(&Model::Number(960.0)).to_string(), "960");
     assert_eq!(host::literal(&Model::Number(-1.0)).to_string(), "-1");
     assert_eq!(host::literal(&Model::Number(12.5)).to_string(), "12.5");

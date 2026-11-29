@@ -1,8 +1,8 @@
-//! `lunarstorm:hostapi/ui` (also `lunarstorm:ui`) as natives: terminal styles,
+//! `lunar:hostapi/ui` (also `lunar:ui`) as natives: terminal styles,
 //! progress bars and spinners.
 //!
 //! ```js
-//! import { style, progress, spinner } from 'lunarstorm:ui';
+//! import { style, progress, spinner } from 'lunar:ui';
 //! ```
 //!
 //! Decisions:
@@ -30,9 +30,9 @@
 //!   did, so stdout batching and the host's stream policy apply unchanged. The
 //!   terminal width and the cursor come from [`term`] directly.
 
-use lunarstorm_cliui::term;
-use lunarstorm_event_loop_runtime::declared;
-use lunarstorm_event_loop_runtime::vm::{Call, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
+use lunar_cliui::term;
+use lunar_event_loop_runtime::declared;
+use lunar_event_loop_runtime::vm::{Call, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
 
 /// Milliseconds between redraws of the live region.
 const FRAME_MS: f64 = 50.0;
@@ -564,7 +564,7 @@ fn text_or<'s, V: Vm>(scope: &V::Scope<'s>, value: &V::Value<'s>, fallback: &str
 /// The bound function.
 ///
 /// # Errors
-/// [`lunarstorm_event_loop_runtime::vm::Thrown`] when allocation fails.
+/// [`lunar_event_loop_runtime::vm::Thrown`] when allocation fails.
 fn bound<'s, V: Vm, F>(scope: &V::Scope<'s>, name: &str, state: &V::Value<'s>, record: Option<&V::Value<'s>>, f: F) -> Outcome<V::Value<'s>>
 where
     F: for<'a> Fn(&Call<'a, V>) -> Outcome<V::Value<'a>> + 'static,
@@ -828,7 +828,7 @@ fn close<'s, V: Vm>(scope: &V::Scope<'s>, record: &V::Value<'s>) -> Outcome<bool
 /// The style object.
 ///
 /// # Errors
-/// [`lunarstorm_event_loop_runtime::vm::Thrown`] when allocation fails.
+/// [`lunar_event_loop_runtime::vm::Thrown`] when allocation fails.
 fn style<'s, V: Vm>(scope: &V::Scope<'s>, depth: i32) -> Outcome<V::Value<'s>> {
     let ink = Ink(depth);
     let object = scope.object()?;
@@ -871,7 +871,7 @@ fn style<'s, V: Vm>(scope: &V::Scope<'s>, depth: i32) -> Outcome<V::Value<'s>> {
 /// The function.
 ///
 /// # Errors
-/// [`lunarstorm_event_loop_runtime::vm::Thrown`] when allocation fails.
+/// [`lunar_event_loop_runtime::vm::Thrown`] when allocation fails.
 fn styler<'s, V: Vm>(scope: &V::Scope<'s>, name: &str, ink: Ink, code: String) -> Outcome<V::Value<'s>> {
     scope.function(name, move |call: &Call<'_, V>| {
         let scope = call.scope();
@@ -1117,12 +1117,12 @@ const SHARED: &str = "uiModule";
 /// * `exports` - receives the values.
 ///
 /// # Errors
-/// [`lunarstorm_event_loop_runtime::vm::Thrown`] when allocation fails or a
+/// [`lunar_event_loop_runtime::vm::Thrown`] when allocation fails or a
 /// global it keeps (`setInterval`, `clearInterval`) is missing.
 pub fn exports<'s, V: Vm>(scope: &V::Scope<'s>, ops: &V::Value<'s>, live: &V::Value<'s>, exports: &mut Vec<V::Value<'s>>) -> Outcome<()> {
     // Decision: the first build is kept on the console's live-region slot (the
-    // one object both specifiers' builders receive), so `lunarstorm:ui` and
-    // `lunarstorm:hostapi/ui` export the same objects and share one live region.
+    // one object both specifiers' builders receive), so `lunar:ui` and
+    // `lunar:hostapi/ui` export the same objects and share one live region.
     let built = scope.get(live, SHARED)?;
     if scope.kind(&built) == Kind::Object {
         for key in ["style", "progress", "spinner"] {

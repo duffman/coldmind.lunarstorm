@@ -4,7 +4,7 @@
 //! event codes the loop passes to the native dispatch ([`ev`]).
 
 use crossbeam_channel::Sender;
-use lunarstorm_engine_contract::Vm;
+use lunar_engine_contract::Vm;
 use mio::Waker;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -51,9 +51,9 @@ pub enum Source {
         /// The module's source.
         code: String,
     },
-    /// A verified `.jbn` package, from [`lunarstorm_jbn_package_format::Package::open`]: its entry
+    /// A verified `.jbn` package, from [`lunar_jbn_package_format::Package::open`]: its entry
     /// module runs, and its modules resolve and load only from the package.
-    Package(lunarstorm_jbn_package_format::Package),
+    Package(lunar_jbn_package_format::Package),
 }
 
 /// The engine identity a package records (`adapter engine version contract`);

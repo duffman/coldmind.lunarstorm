@@ -9,7 +9,7 @@
 //!   than `Box`, so every declaration except a module's item list can be a
 //!   `const`: no allocation, and a declaration costs nothing until it is read.
 //! - A module's items are a `Vec`, because the Runtime merges the items a host and
-//!   its extensions add to one module (`lunarstorm:internal`) at run time.
+//!   its extensions add to one module (`lunar:internal`) at run time.
 //! - Type names are spelled as TypeScript spells them (`number`, `Uint8Array`,
 //!   `string | undefined`); the same text serves error messages and `.d.ts` output.
 
@@ -140,7 +140,7 @@ impl Item {
 /// A module scripts (or host modules) import by specifier.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModuleDecl {
-    /// What `import` names, e.g. `node:path` or `lunarstorm:internal`.
+    /// What `import` names, e.g. `node:path` or `lunar:internal`.
     pub specifier: &'static str,
     /// The exports, in declaration order.
     pub items: Vec<Item>,

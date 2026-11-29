@@ -13,10 +13,10 @@
 use crate::Error;
 
 /// Export conditions of an `import`.
-pub const IMPORT: &[&str] = &["lunarstorm", "node", "import", "default"];
+pub const IMPORT: &[&str] = &["lunar", "node", "import", "default"];
 
 /// Export conditions of a `require()`.
-pub const REQUIRE: &[&str] = &["lunarstorm", "node", "require", "default"];
+pub const REQUIRE: &[&str] = &["lunar", "node", "require", "default"];
 
 /// A JSON value with object keys in document order.
 #[derive(Clone, Debug, PartialEq)]

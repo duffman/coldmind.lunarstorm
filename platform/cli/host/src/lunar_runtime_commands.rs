@@ -2,7 +2,7 @@
 //!
 //! Every crate that adds commands to `lunar` exposes them from `src/command.rs` as
 //! `command::package()`; `platform/cli/app/src/main.rs` mounts this one behind the
-//! `runtime` feature. The host (`lunarstorm-cli-host`) parses the command line,
+//! `runtime` feature. The host (`lunar-cli-host`) parses the command line,
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! `run` runs a script, a `.jbn` package, or code given with `-e`, on a Runtime this
@@ -15,12 +15,12 @@
 //! Decisions:
 //! - This is the one place the engine is chosen: `Runtime<QuickJs, CliHost>`.
 //!   Everything below it is generic and bound here, at compile time.
-//! - `run` is the default command, so `lunarstorm app.js` and `lunarstorm -e code`
+//! - `run` is the default command, so `lunar app.js` and `lunar -e code`
 //!   work as they did before the command line had other commands.
 //! - Options are read only up to the script name, and `-e <code>` ends them too;
 //!   everything after belongs to the script, as in Node (`options_first`,
 //!   `ends_options`).
-//! - A `.jbn` script runs only when a trust file (`--trust`, or `LUNARSTORM_TRUST`)
+//! - A `.jbn` script runs only when a trust file (`--trust`, or `LUNAR_TRUST`)
 //!   names its signer; there is no unsigned or untrusted mode.
 //! - `run` and `debug` also take a project: a directory, or nothing when the
 //!   current directory holds `lunar.project.json`. A project is handed to the
@@ -30,10 +30,10 @@
 //!   its meaning, so `lunar app.js` and `lunar debug app.js` are unchanged.
 
 use crate::command_line_host_services::{self, CliHost};
-use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, Section, ValueType};
-use lunarstorm_event_loop_runtime::vm::Vm;
-use lunarstorm_event_loop_runtime::{Runtime, Source};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_cli_contract::{Arg, Command, Failure, Invocation, Package, Section, ValueType};
+use lunar_event_loop_runtime::vm::Vm;
+use lunar_event_loop_runtime::{Runtime, Source};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::path::{Path, PathBuf};
 
 /// The file that makes a directory a project.
@@ -76,7 +76,7 @@ pub fn projects(runners: Projects) {
 /// Fix: with no word, only the current directory was checked, so `lunar run` in
 /// `src/` of a project failed with "run needs <file.js>". Decision: search up
 /// like `tsc` finds `tsconfig.json` (the same rule as
-/// `lunarstorm_project_file::find`, written out here because the runtime host
+/// `lunar_project_file::find`, written out here because the runtime host
 /// does not depend on the development crates).
 fn project(words: &[String]) -> Option<(PathBuf, Vec<String>)> {
     match words.split_first() {
@@ -141,7 +141,7 @@ impl Package for RuntimePackage {
     /// # Returns
     /// The runtime's line on the top-level help screen.
     fn headline(&self) -> &'static str {
-        "run and debug JavaScript on the Lunarstorm runtime"
+        "run and debug JavaScript on the LunarStorm runtime"
     }
 
     /// # Returns
@@ -151,7 +151,7 @@ impl Package for RuntimePackage {
             .default_command()
             .options_first()
             .arg(Arg::option("eval").short('e').placeholder("<code>").about("run this code").ends_options())
-            .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNARSTORM_TRUST").about("trusted signers of a .jbn"))
+            .arg(Arg::option("trust").placeholder("<trust.json>").env("LUNAR_TRUST").about("trusted signers of a .jbn"))
             .arg(Arg::rest("script").placeholder("<file.js|dir> [args...]").about("script or project, then its arguments"))
             .example("lunar server.js --port 8080")
             .example("lunar run              (the project in the current directory)")
@@ -248,17 +248,17 @@ fn execute(source: Source, argv: Vec<String>) -> i32 {
     let mut runtime = match Runtime::<QuickJs, CliHost>::new(CliHost::new(argv)) {
         Ok(runtime) => runtime,
         Err(error) => {
-            eprintln!("lunarstorm: cannot create the event loop: {error}");
+            eprintln!("lunar: cannot create the event loop: {error}");
             return 70;
         }
     };
     runtime.register(command_line_host_services::bindings());
     if let Err(message) = runtime.start() {
-        eprintln!("lunarstorm: bootstrap failed: {message}");
+        eprintln!("lunar: bootstrap failed: {message}");
         return 70;
     }
     if let Err(message) = runtime.load(source) {
-        eprintln!("lunarstorm: {message}");
+        eprintln!("lunar: {message}");
         return 1;
     }
     runtime.run()
@@ -266,16 +266,16 @@ fn execute(source: Source, argv: Vec<String>) -> i32 {
 
 /// The `debug` handler: runs the script on its own thread with a debugger attached,
 /// and speaks the Debug Adapter Protocol on stdin/stdout (jetbunny's
-/// `debug::host::run`). A DAP client (an editor) starts `lunarstorm debug` as its
+/// `debug::host::run`). A DAP client (an editor) starts `lunar debug` as its
 /// debug adapter. Script stdout goes to stderr.
 ///
 /// # Errors
 /// A usage error without a script; a failure when the protocol or the script
 /// cannot start.
 fn debug(invocation: &mut Invocation) -> Result<i32, Failure> {
-    use lunarstorm_event_loop_runtime::vm::lunarstorm_debugger::debug::{host::OwnerSession, DebugSessionOptions};
-    use lunarstorm_event_loop_runtime::vm::lunarstorm_debugger::vm::VmHandle;
-    use lunarstorm_event_loop_runtime::{State, Wait};
+    use lunar_event_loop_runtime::vm::lunar_debugger::debug::{host::OwnerSession, DebugSessionOptions};
+    use lunar_event_loop_runtime::vm::lunar_debugger::vm::VmHandle;
+    use lunar_event_loop_runtime::{State, Wait};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
 
@@ -289,7 +289,7 @@ fn debug(invocation: &mut Invocation) -> Result<i32, Failure> {
     let path = PathBuf::from(script);
     let code = Arc::new(std::sync::atomic::AtomicI32::new(0));
     let exit = code.clone();
-    lunarstorm_event_loop_runtime::vm::lunarstorm_debugger::debug::host::run(move |ready| {
+    lunar_event_loop_runtime::vm::lunar_debugger::debug::host::run(move |ready| {
         let mut runtime = Runtime::<QuickJs, CliHost>::new(CliHost::for_debugger(argv)).map_err(|e| format!("cannot create the event loop: {e}"))?;
         runtime.register(command_line_host_services::bindings());
         runtime.start().map_err(|e| format!("bootstrap failed: {e}"))?;
@@ -323,10 +323,10 @@ fn debug(invocation: &mut Invocation) -> Result<i32, Failure> {
 ///
 /// # Errors
 /// A failure naming the file that cannot be read or the check that refused it.
-fn open(package: &Path, trust: &Path) -> Result<lunarstorm_jbn_package_format::Package, Failure> {
+fn open(package: &Path, trust: &Path) -> Result<lunar_jbn_package_format::Package, Failure> {
     let read = |path: &Path| std::fs::read(path).map_err(|e| Failure::failed(format!("cannot read {}: {e}", path.display())));
-    let store = lunarstorm_jbn_package_format::TrustStore::from_json(&read(trust)?).map_err(|e| Failure::failed(e.to_string()))?;
-    lunarstorm_jbn_package_format::Package::open(&read(package)?, &store, &lunarstorm_jbn_package_format::Limits::default())
+    let store = lunar_jbn_package_format::TrustStore::from_json(&read(trust)?).map_err(|e| Failure::failed(e.to_string()))?;
+    lunar_jbn_package_format::Package::open(&read(package)?, &store, &lunar_jbn_package_format::Limits::default())
         .map_err(|e| Failure::failed(format!("{}: {e}", package.display())))
 }
 
@@ -339,14 +339,14 @@ fn key(invocation: &mut Invocation) -> Result<i32, Failure> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
     let file = invocation.values.path("file").ok_or_else(|| Failure::usage("jbn key needs <key.der>"))?;
-    let signer = lunarstorm_jbn_package_format::Signer::generate().map_err(|e| Failure::failed(e.to_string()))?;
+    let signer = lunar_jbn_package_format::Signer::generate().map_err(|e| Failure::failed(e.to_string()))?;
     let der = signer.to_pkcs8_der().map_err(|e| Failure::failed(e.to_string()))?;
     let cannot = |e: std::io::Error| Failure::failed(format!("cannot write {}: {e}", file.display()));
     // Decision: never overwrite; losing a signing key is not recoverable.
     let mut out = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&file).map_err(cannot)?;
     out.write_all(&der).map_err(cannot)?;
-    let trusted = lunarstorm_jbn_package_format::Trusted { public_key: signer.public_key(), packages: Vec::new(), minimum_release: 0 };
-    println!("{}", lunarstorm_jbn_package_format::TrustStore { signers: vec![trusted] }.to_json());
+    let trusted = lunar_jbn_package_format::Trusted { public_key: signer.public_key(), packages: Vec::new(), minimum_release: 0 };
+    println!("{}", lunar_jbn_package_format::TrustStore { signers: vec![trusted] }.to_json());
     Ok(0)
 }
 
@@ -363,7 +363,7 @@ fn build(invocation: &mut Invocation) -> Result<i32, Failure> {
         _ => return Err(Failure::usage("jbn build needs <entry>, -o <file.jbn> and --key <key.der>")),
     };
     let der = std::fs::read(&key).map_err(|e| Failure::failed(format!("cannot read {}: {e}", key.display())))?;
-    let signer = lunarstorm_jbn_package_format::Signer::from_pkcs8_der(&der).map_err(|e| Failure::failed(e.to_string()))?;
+    let signer = lunar_jbn_package_format::Signer::from_pkcs8_der(&der).map_err(|e| Failure::failed(e.to_string()))?;
     let directory = std::fs::canonicalize(&entry).ok().and_then(|p| p.parent()?.file_name().map(|n| n.to_string_lossy().into_owned()));
     let name = values.text("name").map(str::to_owned).or(directory).unwrap_or_else(|| String::from("app"));
     let version = values.text("package-version").unwrap_or("0.0.0").to_owned();
@@ -393,7 +393,7 @@ fn build(invocation: &mut Invocation) -> Result<i32, Failure> {
 ///
 /// # Errors
 /// The event loop or bootstrap failed, or a module does not resolve or compile.
-pub fn compile(entry: &Path, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+pub fn compile(entry: &Path, name: &str, version: &str, release: u64) -> Result<lunar_jbn_package_format::Builder, String> {
     let mut runtime = Runtime::<QuickJs, CliHost>::new(CliHost::new(vec![String::from(ARGV0)]))
         .map_err(|e| format!("cannot create the event loop: {e}"))?;
     runtime.register(command_line_host_services::bindings());
@@ -438,7 +438,7 @@ fn types(invocation: &mut Invocation) -> Result<i32, Failure> {
 /// Decisions:
 /// - Each host's set comes from a Runtime built as that host builds it, never
 ///   started: this host's as [`execute`] builds it, the desktop host's from
-///   `lunarstorm_host_desktop_backend::declarations`.
+///   `lunar_host_desktop_backend::declarations`.
 /// - The core is what both hosts declare identically, so `index.d.ts` holds only
 ///   what every program can rely on.
 /// - HostApi's layer is this host's Runtime before [`command_line_host_services::bindings`] is
@@ -456,8 +456,8 @@ pub fn type_files() -> Result<Vec<(PathBuf, String)>, String> {
     let installed = runtime.declarations()?;
     runtime.register(command_line_host_services::bindings());
     let cli = runtime.declarations()?;
-    let desktop = lunarstorm_host_desktop_backend::declarations()?;
-    let core = lunarstorm_typescript_declarations::common(&cli, &desktop);
+    let desktop = lunar_host_desktop_backend::declarations()?;
+    let core = lunar_typescript_declarations::common(&cli, &desktop);
     // Fix: the globals the runtime installs on every host (`console`, timers,
     // codecs, `process`) were declared by the builtins but never emitted, so
     // `tsc` on any program failed on `console` (TS2584) unless DOM or @types/node
@@ -468,18 +468,18 @@ pub fn type_files() -> Result<Vec<(PathBuf, String)>, String> {
     // installs them, and the globals refer to them (`process` is
     // `typeof import('node:process')`).
     let (globals, builtins): (Vec<_>, Vec<_>) =
-        lunarstorm_event_loop_runtime::builtin_declarations().into_iter().partition(|module| module.specifier == lunarstorm_event_loop_runtime::GLOBAL);
+        lunar_event_loop_runtime::builtin_declarations().into_iter().partition(|module| module.specifier == lunar_event_loop_runtime::GLOBAL);
     let globals = globals.into_iter().flat_map(|module| module.items).collect();
     let mut core = core;
     core.extend(builtins);
-    let surface = lunarstorm_typescript_declarations::Surface {
+    let surface = lunar_typescript_declarations::Surface {
         globals,
-        extensions: vec![("hostapi", lunarstorm_typescript_declarations::only(&installed, &core))],
+        extensions: vec![("hostapi", lunar_typescript_declarations::only(&installed, &core))],
         hosts: vec![
-            lunarstorm_typescript_declarations::Host { name: "cli", modules: lunarstorm_typescript_declarations::only(&cli, &installed), extensions: vec!["hostapi"] },
-            lunarstorm_typescript_declarations::Host { name: "desktop", modules: lunarstorm_typescript_declarations::only(&desktop, &core), extensions: Vec::new() },
+            lunar_typescript_declarations::Host { name: "cli", modules: lunar_typescript_declarations::only(&cli, &installed), extensions: vec!["hostapi"] },
+            lunar_typescript_declarations::Host { name: "desktop", modules: lunar_typescript_declarations::only(&desktop, &core), extensions: Vec::new() },
         ],
         core,
     };
-    Ok(lunarstorm_typescript_declarations::emit(&surface))
+    Ok(lunar_typescript_declarations::emit(&surface))
 }

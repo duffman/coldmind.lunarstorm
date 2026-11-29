@@ -35,7 +35,7 @@ test("disabled renders nothing; the hotkey toggles the panel", async () => {
 });
 
 test("minimize collapses the docked panel to its title bar; a tab click restores it", async () => {
-  localStorage.setItem("lunarstorm.devmode.open", "true");
+  localStorage.setItem("lunar.devmode.open", "true");
   await act(async () => root.render(<DevMode />));
   expect(document.querySelector(".lsdm-resize")).not.toBeNull();
   await act(async () => document.querySelector<HTMLButtonElement>(".lsdm-min")!.click());
@@ -51,8 +51,8 @@ test("minimize collapses the docked panel to its title bar; a tab click restores
 
 test("the API tab runs a pipeline over RESP and prints redis-cli style replies", async () => {
   vi.stubGlobal("WebSocket", fakeSocket());
-  localStorage.setItem("lunarstorm.devmode.open", "true");
-  localStorage.setItem("lunarstorm.devmode.tab", '"api"');
+  localStorage.setItem("lunar.devmode.open", "true");
+  localStorage.setItem("lunar.devmode.tab", '"api"');
   await act(async () => root.render(<DevMode redisUrl="ws://api.test/resp" />));
   const ta = document.querySelector<HTMLTextAreaElement>(".lsdm-cmdbox textarea")!;
   await act(async () => {
@@ -70,8 +70,8 @@ test("the API tab runs a pipeline over RESP and prints redis-cli style replies",
 
 test("the API tree lists the server's calls by category; click loads, double-click runs, Save files under a category", async () => {
   vi.stubGlobal("WebSocket", fakeSocket());
-  localStorage.setItem("lunarstorm.devmode.open", "true");
-  localStorage.setItem("lunarstorm.devmode.tab", '"api"');
+  localStorage.setItem("lunar.devmode.open", "true");
+  localStorage.setItem("lunar.devmode.tab", '"api"');
   await act(async () => root.render(<DevMode redisUrl="ws://api.test/resp" />));
   const labels = () => [...document.querySelectorAll(".lsdm-cat-label")].map((e) => e.textContent);
   await until(() => labels().includes("Hashes"));
@@ -107,14 +107,14 @@ test("the API tree lists the server's calls by category; click loads, double-cli
   await act(async () => document.querySelector<HTMLButtonElement>(".lsdm-save .lsdm-btn")!.click());
   expect(labels()[0]).toBe("Saved");
   expect(labels()[1]).toBe("Users");
-  expect(JSON.parse(localStorage.getItem("lunarstorm.devmode.redis.collection")!).at(-1)).toEqual({ category: "Users", command: "HSET key field value" });
+  expect(JSON.parse(localStorage.getItem("lunar.devmode.redis.collection")!).at(-1)).toEqual({ category: "Users", command: "HSET key field value" });
 });
 
 test("with a HostApi spec the tree lists its areas instead of asking the server", async () => {
   vi.stubGlobal("WebSocket", fakeSocket());
-  localStorage.setItem("lunarstorm.devmode.open", "true");
-  localStorage.setItem("lunarstorm.devmode.tab", '"api"');
-  const api = { version: 1, areas: [{ name: "ui", module: "lunarstorm:hostapi/ui", functions: [{ name: "spinner", summary: "", args: [] }] }] };
+  localStorage.setItem("lunar.devmode.open", "true");
+  localStorage.setItem("lunar.devmode.tab", '"api"');
+  const api = { version: 1, areas: [{ name: "ui", module: "lunar:hostapi/ui", functions: [{ name: "spinner", summary: "", args: [] }] }] };
   await act(async () => root.render(<DevMode redisUrl="ws://api.test/resp" api={api} />));
   const labels = () => [...document.querySelectorAll(".lsdm-cat-label")].map((e) => e.textContent);
   await until(() => document.querySelector(".lsdm-conn")?.textContent === "Connected");
@@ -126,15 +126,15 @@ test("with a HostApi spec the tree lists its areas instead of asking the server"
 
 test("under StrictMode the API tab still connects on show (the dev remount must not close the socket)", async () => {
   vi.stubGlobal("WebSocket", fakeSocket());
-  localStorage.setItem("lunarstorm.devmode.open", "true");
-  localStorage.setItem("lunarstorm.devmode.tab", '"api"');
+  localStorage.setItem("lunar.devmode.open", "true");
+  localStorage.setItem("lunar.devmode.tab", '"api"');
   await act(async () => root.render(<StrictMode><DevMode redisUrl="ws://api.test/resp" /></StrictMode>));
   await until(() => document.querySelector(".lsdm-conn")!.textContent !== "Connecting…");
   expect(document.querySelector(".lsdm-conn")!.textContent).toBe("Connected");
 });
 
 test("the console REPL evaluates input and shows the result", async () => {
-  localStorage.setItem("lunarstorm.devmode.open", "true");
+  localStorage.setItem("lunar.devmode.open", "true");
   await act(async () => root.render(<DevMode />));
   const ta = document.querySelector<HTMLTextAreaElement>(".lsdm-repl textarea")!;
   await act(async () => {

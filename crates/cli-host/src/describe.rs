@@ -2,10 +2,10 @@
 //! completion.
 //!
 //! Decision: completion is dynamic. The shell script only forwards the words typed so
-//! far to `lunarstorm __complete`, which answers from the live tree, so mounting a
+//! far to `lunar __complete`, which answers from the live tree, so mounting a
 //! package never requires regenerating a completion file.
 
-use lunarstorm_cli_contract::{Arg, ArgKind, Command, ValueType};
+use lunar_cli_contract::{Arg, ArgKind, Command, ValueType};
 use serde_json::{json, Value};
 
 /// Describes the whole tree as JSON.

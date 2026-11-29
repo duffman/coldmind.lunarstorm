@@ -1,8 +1,8 @@
 // Demo of the terminal UI module. Run it in a terminal:
 //
-//     lunarstorm examples/ui.js
+//     lunar examples/ui.js
 
-import { style, progress, spinner } from 'lunarstorm:ui';
+import { style, progress, spinner } from 'lunar:ui';
 
 /**
  * @param {number} ms how long to wait
@@ -10,7 +10,7 @@ import { style, progress, spinner } from 'lunarstorm:ui';
  */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-console.log('\n  ' + style.gradient('☾ lunarstorm ui') + style.dim('  colors, progress bars, spinners') + '\n');
+console.log('\n  ' + style.gradient('☾ lunar ui') + style.dim('  colors, progress bars, spinners') + '\n');
 
 const resolving = spinner('Resolving dependencies');
 await sleep(900);

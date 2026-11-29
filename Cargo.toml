@@ -1,13 +1,13 @@
-# Lunarstorm monorepo: the one Cargo workspace for every Rust crate in the repo.
+# LunarStorm monorepo: the one Cargo workspace for every Rust crate in the repo.
 #
 #   crates/      reusable crates with no tie to one product; anything in the repo
 #                may depend on them:
 #     cliui           terminal UI: colors, help screens, error frames, progress bars
-#     cli-contract    what a package exports to the `lunarstorm` command line: command
+#     cli-contract    what a package exports to the `lunar` command line: command
 #                     trees, argument specs, invocations, contexts (no dependencies)
 #     cli-host        parses, documents and dispatches the commands of mounted packages
 #     http1           HTTP/1.1 request framing and response heads; no sockets, no JS
-#   runtime/     the Lunarstorm runtime, as the layers of spec section 5:
+#   runtime/     the LunarStorm runtime, as the layers of spec section 5:
 #     event-loop-runtime   the Runtime: event loop, timers, modules, fs and net, the
 #                          Node surface as natives; generic over the VM and the host
 #     module-sources       TypeScript, JSON and CommonJS as ES modules,
@@ -16,10 +16,10 @@
 #     debugger             DAP, breakpoints, stepping, inspection, source maps (from jetbunny)
 #     compiler/            jetbunny's Rust JavaScript compiler: js-parser-frontend,
 #                          scalar-ssa-ir, bytecode-emitter, bytecode-image-verifier,
-#                          reference-engine-bridge. The only compiler of Lunarstorm contexts.
+#                          reference-engine-bridge. The only compiler of LunarStorm contexts.
 #     engine-contract      the VM interface, callbacks, capabilities and conformance
 #                          suite; the declarations every native binding carries
-#     typescript-declarations  .d.ts emitter over those declarations (`lunarstorm types`);
+#     typescript-declarations  .d.ts emitter over those declarations (`lunar types`);
 #                          the same folder is the npm package `lunartypes`, dist/ committed
 #     engine-quickjs-adapter   VM adapter wrapping QuickJS
 #     vendor/rquickjs-binding  the engine binding (rquickjs + quickjs-ng C source),
@@ -28,8 +28,8 @@
 #                selected by the host's manifest:
 #     core            lunar-extension: names, manifest, plugin hosts, load-time
 #                     checks (no VM), shared by the runtime and platform levels
-#     hostapi         HostApi: a host's API areas as plugins (lunarstorm:hostapi)
-#   platform/    the Lunarstorm platform, spec section 6 (the products):
+#     hostapi         HostApi: a host's API areas as plugins (lunar:hostapi)
+#   platform/    the LunarStorm platform, spec section 6 (the products):
 #     cli/host        CLI app host: process, argv, stdio, exit code; the `run` command
 #                     package mounted by cli/app
 #     cli/app         the `lunar` command line: `run` (runtime), `build` (pipeline),
@@ -38,18 +38,18 @@
 #     cli/lunarstation  the `lunarstation` command line: lunar's packages on the CLI
 #                     host under its own name and external prefix
 #     desktop/host    desktop app host: a desktop application's backend on the Runtime,
-#                     and the tao shell around it (binary `lunarstorm-desktop`)
-#     desktop/app     native desktop process: lib + `lunarstorm-debug`, `lunarstorm-release`
-#     desktop/pack    `lunarstorm-pack`: archive, attach, package and sign per OS
-#     desktop/web     `lunarstorm-web`: the app in a browser tab, backend in a Worker
+#                     and the tao shell around it (binary `lunar-desktop`)
+#     desktop/app     native desktop process: lib + `lunar-debug`, `lunar-release`
+#     desktop/pack    `lunar-pack`: archive, attach, package and sign per OS
+#     desktop/web     `lunar-web`: the app in a browser tab, backend in a Worker
 #     desktop/types   project type `app` with `create` (app/ is also the desktop starter)
 #     desktop/examples/app  a complete generated project (not a crate)
 #     project         `lunar project`: init, insight, compile, sign (used by cli and desktop)
-#     development     `lunar build`, `lunar dev` (lunarstorm-development); crates/ holds the compilers:
+#     development     `lunar build`, `lunar dev` (lunar-development); crates/ holds the compilers:
 #       crates/project-file  `lunar.project.json`: schema, load, validate, migrate
 #       crates/compiler      shared: Target, build, tsc check, sign, .jbn + trust.json, developer keys
 #       crates/cli-compiler  the CLI host Target (program, module)
-#       crates/hostapi-client  generates the frontend npm package @lunarstorm/api
+#       crates/hostapi-client  generates the frontend npm package @lunar/api
 #       crates/desktop-compiler  the desktop host Target (app): bytecode backend, bundled frontend, host.json
 #
 # Decision: each product (cli, desktop) owns its host beside its binaries, so the
@@ -184,13 +184,13 @@ serde_json = "1.0.154"
 proptest = "1.9.0"
 tempfile = "3.24.0"
 
-# Release profile of the runtime (`cargo build --release -p lunarstorm`), unchanged
+# Release profile of the runtime (`cargo build --release -p lunar`), unchanged
 # from the former runtime workspace. Profiles are workspace-wide, so toolchain
 # release builds now also get fat LTO, one codegen unit, abort-on-panic and stripping.
 #
 # Fix: no integer values in any [profile] table here. trybuild (rquickjs's
 # `tests/compile.rs`) copies these tables through `serde_json::Value`, and
-# `rolldown_common` (via lunarstorm-pipeline) turns on serde_json's
+# `rolldown_common` (via lunar-pipeline) turns on serde_json's
 # `arbitrary_precision`, so under `cargo test --workspace` every integer was written
 # into trybuild's manifest as a `$serde_json::private::Number` table and cargo failed
 # with "invalid type: map, expected u32". Decision: `opt-level = 3` is the release
@@ -215,7 +215,7 @@ inherits = "release"
 panic = "unwind"
 
 # Release build of the platform binaries (`cargo build --profile platform -p
-# lunarstorm-platform -p lunarstorm-pack -p lunarstorm-web`). Decision: `release`
+# lunar-platform -p lunar-pack -p lunar-web`). Decision: `release`
 # aborts on panic, but the platform catches panics on purpose (a compiler panic
 # becomes a diagnostic in `pipeline::run_guarded`; a failed native job must not take
 # the worker pool down), so it keeps unwinding. Otherwise the same as `release`, which

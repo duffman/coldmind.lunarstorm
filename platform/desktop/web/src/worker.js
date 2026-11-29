@@ -71,7 +71,7 @@ const native = new Proxy({}, {
 // `/__zebra/api.js` are generated from the desktop host's declarations and read their
 // exports from this table (browser.rs `worker_module`); a missing export fails the import.
 globalThis.__zebra = Object.freeze({
-  /** `lunarstorm:hostapi/<area>`: its functions are `native.<area>.<fn>`. */
+  /** `lunar:hostapi/<area>`: its functions are `native.<area>.<fn>`. */
   hostapi: (area) => native[area],
   modules: Object.freeze({
     // modules:begin

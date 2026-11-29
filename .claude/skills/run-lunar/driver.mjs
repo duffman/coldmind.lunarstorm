@@ -2,7 +2,7 @@
 // Drives a page in headless system Chrome over the DevTools protocol: no npm
 // dependencies (Node >= 22 has a global WebSocket), so it runs from a clean checkout.
 //
-//   node .claude/skills/run-lunarstorm/driver.mjs <step> [args] <step> [args] ...
+//   node .claude/skills/run-lunar/driver.mjs <step> [args] <step> [args] ...
 //
 // Steps, run in order; the first failing step exits 1 with its message:
 //   open <url>                load the page and wait for `load`

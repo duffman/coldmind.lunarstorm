@@ -17,7 +17,7 @@
 //!   cannot be reused by a new connection while a stale event is in flight.
 
 use crate::host_services_trait::{Host, Stream};
-use lunarstorm_http1::{self as http, Framing, Phase};
+use lunar_http1::{self as http, Framing, Phase};
 use crate::blocking_work_pool::Pool;
 use crate::runtime_public_types::Arg;
 use bytes::{Buf, BytesMut};
@@ -325,7 +325,7 @@ pub struct Shared<H> {
     /// work although no handle, timer or job is open.
     pub held: Cell<bool>,
     /// Native references that keep the loop alive: one per script-held receiver
-    /// (`lunarstorm:ipc`'s `onMessage`). The loop is idle only when this is 0 and
+    /// (`lunar:ipc`'s `onMessage`). The loop is idle only when this is 0 and
     /// nothing else is open, armed, queued or held.
     pub refs: Cell<u32>,
     /// Set by a worker's `close()`: the loop reports idle at its next step.

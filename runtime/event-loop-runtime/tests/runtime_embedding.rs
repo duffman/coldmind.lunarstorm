@@ -4,9 +4,9 @@
 //! exercises the whole Runtime interface: `register`, `start`, `load`, `call`,
 //! `post`, `poll` and `stop`.
 
-use lunarstorm_event_loop_runtime::vm::{Call, Kind, Limits, Param, Scope, Sig, Ty, Vm};
-use lunarstorm_event_loop_runtime::{Access, Arg, Bindings, CallId, Host, Log, Runtime, Source, State, Stream, Wait};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::vm::{Call, Kind, Limits, Param, Scope, Sig, Ty, Vm};
+use lunar_event_loop_runtime::{Access, Arg, Bindings, CallId, Host, Log, Runtime, Source, State, Stream, Wait};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 
@@ -44,11 +44,11 @@ struct MemoryHost {
 
 impl Host for MemoryHost {
     /// No extensions.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
 
     /// # Returns
     /// The empty set.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
 
     /// The tests read the pulse.
     const PULSE: bool = true;
@@ -322,7 +322,7 @@ fn host_bindings_and_modules_are_registered_by_the_host() {
         })
         .module(
             "host:math",
-            "import { ops } from 'lunarstorm:internal';\nexport const double = (n) => ops.double(n);\nexport const host = ops.hostName;\n",
+            "import { ops } from 'lunar:internal';\nexport const double = (n) => ops.double(n);\nexport const host = ops.hostName;\n",
         );
     let mut runtime = boot(
         MemoryHost::default(),
@@ -337,9 +337,9 @@ fn host_bindings_and_modules_are_registered_by_the_host() {
     assert_eq!(stdout(&runtime), "42 memory a/b\n");
 }
 
-/// Defect guarded: builtins were served from a hidden `__lunarstorm` global, which
+/// Defect guarded: builtins were served from a hidden `__lunar` global, which
 /// any script could read. Decision: builtins are native modules like
-/// `lunarstorm:ipc`, so no such global exists, and `default` plus every named
+/// `lunar:ipc`, so no such global exists, and `default` plus every named
 /// export of a builtin still resolve to the same values.
 #[test]
 fn builtins_are_native_modules_and_no_hidden_global_exists() {
@@ -353,7 +353,7 @@ fn builtins_are_native_modules_and_no_hidden_global_exists() {
         import process from "node:process";
         import { Buffer as B } from "node:buffer";
         import timers, { setTimeout as st } from "node:timers";
-        console.log(typeof __lunarstorm, "__lunarstorm" in globalThis);
+        console.log(typeof __lunar, "__lunar" in globalThis);
         console.log(fs.readFileSync === readFileSync, path.join === join, B === Buffer);
         console.log(EventEmitter === Named, process === globalThis.process, timers.setTimeout === st);
         "#,
@@ -363,7 +363,7 @@ fn builtins_are_native_modules_and_no_hidden_global_exists() {
 }
 
 /// Defect guarded: a host module reached the Runtime's natives through the hidden
-/// global, and so could any script. Decision: `lunarstorm:internal` is a native
+/// global, and so could any script. Decision: `lunar:internal` is a native
 /// module that only host modules may import; a program's own files cannot.
 #[test]
 fn internal_module_is_for_host_modules_only() {
@@ -373,7 +373,7 @@ fn internal_module_is_for_host_modules_only() {
             let number = call.args().first().and_then(|value| Scope::as_number(scope, value)).unwrap_or(f64::NAN);
             Ok(Scope::number(scope, number * 2.0))
         })
-        .module("host:probe", "import { ops } from 'lunarstorm:internal';\nexport const four = ops.double(2);\n");
+        .module("host:probe", "import { ops } from 'lunar:internal';\nexport const four = ops.double(2);\n");
     let mut runtime = boot(
         MemoryHost::default(),
         bindings,
@@ -381,7 +381,7 @@ fn internal_module_is_for_host_modules_only() {
         import { four } from "host:probe";
         console.log("host", four);
         try {
-          await import("lunarstorm:internal");
+          await import("lunar:internal");
           console.log("script allowed");
         } catch (error) {
           console.log("script refused");
@@ -406,7 +406,7 @@ fn host_policy_refuses_fs_and_net() {
         };
         attempt("read", () => fs.readFileSync("/tmp/secret.txt"));
         attempt("write", () => fs.writeFileSync("/tmp/secret.txt", "x"));
-        attempt("rename", () => fs.renameSync("/tmp/lunarstorm-absent", "/tmp/secret-target"));
+        attempt("rename", () => fs.renameSync("/tmp/lunar-absent", "/tmp/secret-target"));
         attempt("exists", () => fs.existsSync("/"));
         // Awaited so the two reports below are ordered by the script, not by the
         // relative priority of promise jobs and `nextTick`.
@@ -634,9 +634,9 @@ fn a_watchdog_ends_a_script_that_overruns_its_budget() {
 #[test]
 fn glue_is_compiled_once_per_process() {
     let first = boot(MemoryHost::default(), Bindings::new(), "");
-    let after_first = lunarstorm_event_loop_runtime::glue_compiles();
+    let after_first = lunar_event_loop_runtime::glue_compiles();
     let second = boot(MemoryHost::default(), Bindings::new(), "");
     let third = boot(MemoryHost::default(), Bindings::new(), "");
-    assert_eq!(lunarstorm_event_loop_runtime::glue_compiles(), after_first, "starting two more runtimes compiled the glue again");
+    assert_eq!(lunar_event_loop_runtime::glue_compiles(), after_first, "starting two more runtimes compiled the glue again");
     drop((first, second, third));
 }

@@ -1,4 +1,4 @@
-//! Read and update package.json, or a Lunarstorm project's lunar.project.json, without
+//! Read and update package.json, or a LunarStorm project's lunar.project.json, without
 //! losing unrelated fields.
 use crate::registry::PeerMeta;
 use anyhow::{anyhow, bail, Context, Result};
@@ -146,7 +146,7 @@ impl Manifest {
     }
 }
 
-/// The manifest file of a Lunarstorm project made by `lunar new`: the package fields
+/// The manifest file of a LunarStorm project made by `lunar new`: the package fields
 /// plus `compilerOptions`, in place of `package.json` and `tsconfig.json`.
 pub const PROJECT_FILE: &str = "lunar.project.json";
 
@@ -156,7 +156,7 @@ pub const PACKAGE_FILE: &str = "package.json";
 /// The name of a project's manifest file.
 ///
 /// Decision: `lunar.project.json` when the project has one, else `package.json`; a
-/// project has one or the other, so a Lunarstorm project never gets a `package.json`
+/// project has one or the other, so a LunarStorm project never gets a `package.json`
 /// written beside it. The other fields of the file (`compilerOptions`, `scripts`) are
 /// kept as for `package.json`.
 ///

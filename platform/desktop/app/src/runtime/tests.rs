@@ -1,10 +1,10 @@
-//! LunarstormRuntime tests: the example backend and small inline backends run on the
-//! real Lunarstorm Runtime, headless, with the real native router.
+//! LunarRuntime tests: the example backend and small inline backends run on the
+//! real LunarStorm Runtime, headless, with the real native router.
 //!
 //! Decision: these are the former JS thread's tests with only the harness changed, so
 //! they prove the Runtime-based backend behaves as the archived thread did.
 
-use super::lunarstorm::LunarstormRuntime;
+use super::lunar::LunarRuntime;
 use super::*;
 use crate::envelope::{Envelope, Kind};
 use crate::manifest::HostConfig;
@@ -18,7 +18,7 @@ use std::time::Duration;
 /// A runtime whose host messages arrive on a channel.
 struct Harness {
     /// The runtime.
-    js: LunarstormRuntime,
+    js: LunarRuntime,
     /// Everything the runtime sent.
     rx: Receiver<RuntimeMessage>,
 }
@@ -38,7 +38,7 @@ impl Harness {
             call.done.complete(Ok(json!(answer)));
         });
         let natives = Arc::new(NativeServices::new(ui, Arc::new(RwLock::new(Arc::new(config.clone())))));
-        let js = LunarstormRuntime::spawn(RuntimeContext { out: Arc::new(move |m| { let _ = tx.send(m); }), natives });
+        let js = LunarRuntime::spawn(RuntimeContext { out: Arc::new(move |m| { let _ = tx.send(m); }), natives });
         Harness { js, rx }
     }
 

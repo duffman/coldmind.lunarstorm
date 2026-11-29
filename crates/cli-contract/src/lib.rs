@@ -1,9 +1,9 @@
-//! The contract between the `lunarstorm` command line and the packages it mounts.
+//! The contract between the `lunar` command line and the packages it mounts.
 //!
-//! A *package* is any crate that wants commands on the `lunarstorm` command line:
+//! A *package* is any crate that wants commands on the `lunar` command line:
 //! the runtime exports `run`, the build pipeline exports `build`. The product binary
 //! (`platform/cli/app`) chooses which packages it mounts; the host
-//! (`lunarstorm-cli-host`) parses the command line against their specs and calls
+//! (`lunar-cli-host`) parses the command line against their specs and calls
 //! their handlers.
 //!
 //! | part             | role                                                        |
@@ -25,7 +25,7 @@
 //! handlers run root to leaf, then the leaf's [`Command::run`].
 //!
 //! ```text
-//! lunarstorm build --project app types
+//! lunar build --project app types
 //!            │                  └─ run:   ctx.require::<BuildContext>()  → writes app/src/desktop.d.ts
 //!            └─ enter: ctx.insert(BuildContext { project: "app" })
 //! ```
@@ -47,14 +47,14 @@ pub use invocation::{Context, Invocation, Values};
 pub use spec::{Arg, ArgKind, Command, Enter, Run, ValueType};
 
 /// One help section a package adds to the top-level help screen: a title and
-/// `(left column, description)` rows, as `lunarstorm-cliui` renders them. A row with
+/// `(left column, description)` rows, as `lunar-cliui` renders them. A row with
 /// an empty description is printed unpadded (usage lines, examples).
 pub type Section = (String, Vec<(String, String)>);
 
-/// What a crate exports to be mounted on the `lunarstorm` command line.
+/// What a crate exports to be mounted on the `lunar` command line.
 ///
 /// Implementations are usually a unit struct returned by a `package()` function in
-/// the crate, e.g. `lunarstorm_host_command_line::lunar_runtime_commands::package()`, in a module named after
+/// the crate, e.g. `lunar_host_command_line::lunar_runtime_commands::package()`, in a module named after
 /// the commands it holds (`src/lunar_runtime_commands.rs`).
 pub trait Package {
     /// Identifies the package in diagnostics (`"runtime"`, `"build"`), e.g. when two

@@ -2,12 +2,12 @@
 //! `JETBUNNY_QJS_TARGET` and `JETBUNNY_QJS_BUILD_ID`, which the adapter stamps on
 //! module images and checks when loading them.
 //!
-//! lunarstorm patch: jetbunny composes the identity from its rquickjs-sys `links`
+//! lunar patch: jetbunny composes the identity from its rquickjs-sys `links`
 //! metadata (`quickjs-ng:<revision>;patch=<identities>;abi=<n>;...`) plus
 //! `;bytecode=<BC_VERSION byte>;inputs_sha256=<hash>` over the engine, the bridge
-//! and the Rust compiler sources. Lunarstorm's rquickjs-sys is rquickjs's own build
+//! and the Rust compiler sources. LunarStorm's rquickjs-sys is rquickjs's own build
 //! script, so this composes the same fields here. Fix: it said
-//! `lunarstorm-c-parser;abi=14` and hashed the engine only, both false since the C
+//! `lunar-c-parser;abi=14` and hashed the engine only, both false since the C
 //! parser was removed. The ABI stays 14: see `JBQ_ABI` in bridge.h.
 
 use sha2::{Digest, Sha256};
@@ -17,8 +17,8 @@ use std::path::PathBuf;
 const ENGINE: &str = "../vendor/rquickjs-binding/sys/quickjs";
 /// The Rust compiler crates whose sources are part of the identity, as in jetbunny.
 const COMPILER: [&str; 4] = ["scalar-ssa-ir", "js-parser-frontend", "bytecode-emitter", "bytecode-image-verifier"];
-/// Patch identities: jetbunny's list, then Lunarstorm's (`PATCHES.md`).
-const PATCHES: &str = "jetbunny-sticky-oom-v1+modules-v3+debugger-v2+eval-control-v1+binding-edit-v1+safe-lookup-v1+exception-info-v1+async-context-v1+rust-compiler-v1+test262-vm-v1+host-jobs-v1+lunarstorm-user-catch-table+import-attributes+int32-constants+writer-out-of-memory+compiler-temporaries";
+/// Patch identities: jetbunny's list, then LunarStorm's (`PATCHES.md`).
+const PATCHES: &str = "jetbunny-sticky-oom-v1+modules-v3+debugger-v2+eval-control-v1+binding-edit-v1+safe-lookup-v1+exception-info-v1+async-context-v1+rust-compiler-v1+test262-vm-v1+host-jobs-v1+lunar-user-catch-table+import-attributes+int32-constants+writer-out-of-memory+compiler-temporaries";
 /// The bridge ABI revision (`JBQ_ABI` in bridge.h).
 const ABI: u32 = 14;
 /// The native image format byte (`BC_VERSION`, `NATIVE_BC_VERSION` in qjs-bytecode-image-verifier).

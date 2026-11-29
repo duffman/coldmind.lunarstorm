@@ -1,14 +1,14 @@
 # Extensions and plugins
 
-Status: **runtime level built** (`lunar-extension`, `lunarstorm-event-loop-runtime`, HostApi in the CLI host);
+Status: **runtime level built** (`lunar-extension`, `lunar-event-loop-runtime`, HostApi in the CLI host);
 **platform level designed** in `platform/doc/lunar-extensions/`. Read `hosts.md` first.
 
 ## Concepts
 
 | concept | what it is | example |
 |---|---|---|
-| **module** | a unit of code a script imports | `node:fs`, `lunarstorm:ipc`, `./util.js` |
-| **core module** | a module the Runtime itself provides to every host that enables it | `node:*`, `lunarstorm:ipc`, `lunarstorm:worker` |
+| **module** | a unit of code a script imports | `node:fs`, `lunar:ipc`, `./util.js` |
+| **core module** | a module the Runtime itself provides to every host that enables it | `node:*`, `lunar:ipc`, `lunar:worker` |
 | **lunar-extension** | a named package of functionality a host adds to its programs: modules, native code, state | `hostapi` (the host's API), `store` (persistent key/value) |
 | **plugin host** | a named slot an extension opens, with a contract other code implements | `store` opens the slot `backend` |
 | **plugin** | an implementation of a plugin host's contract | `sqlite` and `file`, both implementing `backend` |
@@ -38,7 +38,7 @@ Extensions exist at two levels, with one shape:
 | level | lives in | instance | a call is | example |
 |---|---|---|---|---|
 | **runtime** | inside a `Runtime`, added by its host | one per Runtime: the main program and each worker | a synchronous function call inside the VM | HostApi with the CLI host's area `ui` |
-| **platform** | in the desktop process (`lunarstorm-platform`) | one per process | an asynchronous `native.<ns>.<cmd>(...)` with JSON arguments, run on a declared thread | `window`, `dialog`, a third-party `store` |
+| **platform** | in the desktop process (`lunar-platform`) | one per process | an asynchronous `native.<ns>.<cmd>(...)` with JSON arguments, run on a declared thread | `window`, `dialog`, a third-party `store` |
 
 What both levels share:
 
@@ -58,12 +58,12 @@ Built: `src/extension.rs`, checked by `tests/extension_loading.rs`. The first ex
 (`extensions/hostapi`).
 
 A runtime-level extension contributes a `Bindings` set, the mechanism hosts already use: natives on `ops`
-and source modules. Its modules are host modules, so they may import `lunarstorm:internal` and reach the
+and source modules. Its modules are host modules, so they may import `lunar:internal` and reach the
 natives; a program's own files may not.
 
 ```rust
 pub trait Extension<V: Vm>: 'static {
-    /// `[a-z][a-z0-9]{0,31}`; its modules are `lunarstorm:<NAME>` and `lunarstorm:<NAME>/...`.
+    /// `[a-z][a-z0-9]{0,31}`; its modules are `lunar:<NAME>` and `lunar:<NAME>/...`.
     const NAME: &'static str;
     /// The plugin hosts it opens, each with the plugins this build offers.
     fn plugin_hosts(&self) -> Vec<PluginHost> { Vec::new() }
@@ -87,9 +87,9 @@ extension, in the set's order, after the host's own:
 - **On demand.** Source modules compile on first import. A program pays for the modules it imports.
 - **Static.** The set is a type (`(HostApi<V, (Ui,)>,)`), so registration and every call are resolved at
   compile time.
-- **Fenced.** An extension serves only `lunarstorm:<NAME>[/...]`, and the merge refuses a module or `ops`
+- **Fenced.** An extension serves only `lunar:<NAME>[/...]`, and the merge refuses a module or `ops`
   function another binding already holds: `extension <name>: module <specifier> is outside
-  lunarstorm:<name>`, `extension <name>: ops.<fn> is already bound`.
+  lunar:<name>`, `extension <name>: ops.<fn> is already bound`.
 
 ## Plugin hosts and plugins
 
@@ -106,7 +106,7 @@ A plugin is a crate that implements the contract. It depends on the extension's 
 resolution checks that plugin and extension agree on the contract. The host compiles in the plugins it
 offers; the manifest selects the active ones.
 
-Plugins appear to the program under their extension: the module `lunarstorm:store/sqlite` at the runtime
+Plugins appear to the program under their extension: the module `lunar:store/sqlite` at the runtime
 level, the namespace `native.store.sqlite` at the platform level. A plugin's commands are granted and
 scoped like any other command (`store.sqlite.vacuum`).
 
@@ -176,9 +176,9 @@ to trust it.
 
 ## Settled
 
-- **Module names.** `lunarstorm:<extension>` and `lunarstorm:<extension>/<plugin>`, enforced at
+- **Module names.** `lunar:<extension>` and `lunar:<extension>/<plugin>`, enforced at
   `Runtime::start`. Reserved: `ipc`, `worker`, `internal` (the Runtime's own modules). The CLI host keeps
-  `lunarstorm:ui` as a second native specifier of `lunarstorm:hostapi/ui` (same objects). The platform documents still use
+  `lunar:ui` as a second native specifier of `lunar:hostapi/ui` (same objects). The platform documents still use
   `@extension/<name>`.
 - **The CLI host's manifest.** `platform/cli/host/manifest.json`, JSON as above, embedded with
   `include_str!` and parsed once per process.
