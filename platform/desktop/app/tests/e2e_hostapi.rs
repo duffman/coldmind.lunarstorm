@@ -92,7 +92,7 @@ fn a_webview_call_reaches_the_fs_area_through_the_runtime_and_back() {
     std::fs::write(data.join("in.txt"), "hello from disk").expect("write in.txt");
     std::fs::write(base.join("escape.txt"), "secret").expect("write escape.txt");
 
-    let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
+    let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start lunar-debug"));
     let until = Instant::now() + Duration::from_secs(20);
     assert_eq!(wait_for(&data.join("out.txt"), until), "got:hello from disk|hello from disk");
     assert_eq!(wait_for(&data.join("denied.txt"), until), "EACCES");
@@ -134,7 +134,7 @@ fn busy_app(name: &str, page: &str) -> (App, PathBuf) {
     std::fs::write(project.join("backend.js"), BUSY_BACKEND).expect("write backend.js");
     std::fs::write(project.join("frontend/index.html"), page).expect("write index.html");
     std::fs::write(data.join("in.txt"), "hello from disk").expect("write in.txt");
-    let app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
+    let app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start lunar-debug"));
     (app, data)
 }
 
@@ -180,4 +180,62 @@ fn a_page_cannot_queue_more_than_max_calls() {
     let (_app, data) = busy_app("e2e-hostapi-flood", FLOOD_PAGE);
     let until = Instant::now() + Duration::from_secs(20);
     assert_eq!(wait_for(&data.join("codes.txt"), until), "EAGAIN:1,ok:64");
+}
+
+/// Asks the running app for its open forms over the automation socket.
+///
+/// # Arguments
+/// * `socket` - the `LUNAR_AUTOMATION` socket path.
+/// * `until` - when to give up waiting for the socket and a ready form.
+///
+/// # Returns
+/// The `forms` array of the first answer whose forms are all ready.
+#[cfg(unix)]
+fn ready_forms(socket: &Path, until: Instant) -> Vec<serde_json::Value> {
+    use std::io::{BufRead, BufReader, Write};
+    loop {
+        if let Ok(mut stream) = std::os::unix::net::UnixStream::connect(socket) {
+            stream.write_all(b"{\"op\":\"forms\"}\n").expect("send forms");
+            let mut line = String::new();
+            BufReader::new(&stream).read_line(&mut line).expect("read the answer");
+            let answer: serde_json::Value = serde_json::from_str(&line).expect("a JSON answer");
+            let forms = answer["forms"].as_array().cloned().unwrap_or_default();
+            if !forms.is_empty() && forms.iter().all(|form| form["ready"] == true) {
+                return forms;
+            }
+        }
+        assert!(Instant::now() < until, "no ready form on {} within 20 s", socket.display());
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// Test runs open no window on screen: under `LUNAR_HIDDEN_WINDOWS=1` the main form
+/// stays hidden, while its page still runs (it reads and writes through `hostapi.fs`).
+#[cfg(unix)]
+#[test]
+fn under_lunar_hidden_windows_no_window_is_shown_and_the_page_still_runs() {
+    let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("e2e-hidden");
+    let _ = std::fs::remove_dir_all(&base);
+    let (project, data): (PathBuf, PathBuf) = (base.join("project"), base.join("data"));
+    std::fs::create_dir_all(project.join("frontend")).expect("create the project");
+    std::fs::create_dir_all(&data).expect("create the data root");
+    let data_json = format!("{:?}", data.to_string_lossy());
+    std::fs::write(project.join("zebra.json"), CONFIG.replace("__DATA__", &data_json)).expect("write zebra.json");
+    std::fs::write(project.join("frontend/index.html"), PAGE).expect("write index.html");
+    std::fs::write(data.join("in.txt"), "hidden").expect("write in.txt");
+    let socket = base.join("a.sock");
+
+    let _app = App(
+        Command::new(env!("CARGO_BIN_EXE_lunar-debug"))
+            .arg(&project)
+            .env("LUNAR_HIDDEN_WINDOWS", "1")
+            .env("LUNAR_AUTOMATION", &socket)
+            .spawn()
+            .expect("start lunar-debug"),
+    );
+    let until = Instant::now() + Duration::from_secs(20);
+    assert_eq!(wait_for(&data.join("out.txt"), until), "got:hidden|hidden");
+    let forms = ready_forms(&socket, until);
+    assert_eq!(forms[0]["name"], "MainForm");
+    assert_eq!(forms[0]["visible"], false, "the main form was shown: {forms:?}");
 }

@@ -95,10 +95,14 @@ impl App {
         match method {
             "show" | "hide" => {
                 let visible = method == "show";
-                window.set_visible(visible);
+                window.set_visible(visible && super::windows_shown());
                 self.form_event(&form, if visible { "onShow" } else { "onHide" }, json!({}));
             }
-            "focus" => window.set_focus(),
+            "focus" => {
+                if super::windows_shown() {
+                    window.set_focus();
+                }
+            }
             "minimize" => window.set_minimized(true),
             "maximize" => window.set_maximized(true),
             "restore" => {

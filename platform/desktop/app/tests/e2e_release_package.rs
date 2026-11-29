@@ -87,7 +87,7 @@ fn an_attached_package_runs_and_its_page_calls_the_host_through_the_generated_ap
     std::fs::copy(env!("CARGO_BIN_EXE_lunar-release"), &exe).expect("copy lunar-release");
     std::fs::write(attached_path(&exe), write_app(trust.to_json().as_bytes(), &package)).expect("attach the app");
 
-    let _app = App(Command::new(&exe).spawn().expect("start the release runtime"));
+    let _app = App(Command::new(&exe).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start the release runtime"));
     assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(20)), "packaged:hello from disk");
 }
 

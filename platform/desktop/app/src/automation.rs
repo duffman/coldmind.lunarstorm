@@ -5,7 +5,7 @@
 //!
 //! | request | answer |
 //! |---|---|
-//! | `{"op":"forms"}` | `{"ok":true,"forms":[{"name":"Main","ready":true,"title":"…"}]}` |
+//! | `{"op":"forms"}` | `{"ok":true,"forms":[{"name":"Main","ready":true,"title":"…","visible":true}]}` |
 //! | `{"op":"click","form":"Main","control":"greet"}` | `{"ok":true}` once the element was clicked |
 //! | `{"op":"text","form":"Main","control":"greeting"}` | `{"ok":true,"text":"Hello ×1"}` |
 //! | `{"op":"type","form":"Main","control":"name","text":"Ada"}` | `{"ok":true}` |
