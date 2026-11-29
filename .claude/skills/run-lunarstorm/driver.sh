@@ -11,7 +11,7 @@
 #   driver.sh project                   lunar create cli -> lunar build (.jbn) -> run --trust
 #   driver.sh harness [args...]         platform/cli/app/scripts/harness.py: every project and
 #                                       package feature on the real binaries (--only cli|desktop)
-#   driver.sh web <dir> [steps...]     serve a built dir (zebra.json) with lunarstorm-web, keep it
+#   driver.sh web <dir> [steps...]     serve a built dir (zebra.json) or a lunar.project.json forms app with lunarstorm-web, keep it
 #                                       running, and run driver.mjs steps against it (open is implied)
 #   driver.sh desktop <dir> [png]       open <dir> in lunarstorm-debug, wait for its window, capture it
 #   driver.sh smoke                     all of the above on the example app, screenshots included

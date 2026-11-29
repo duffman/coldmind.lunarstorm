@@ -149,3 +149,33 @@ fn unified_forms_run_actions_and_update_outlets_from_signed_release_and_dev_pack
     assert_eq!(dev.manifest().release, 0);
     check_and_run(dev);
 }
+
+/// Plan desktop, phase 7 (harness: "Help › About opens About"): the native methods a
+/// forms app's code calls stay permitted when the project file declares other
+/// permissions, so `native.window.open` is not refused at run time.
+#[test]
+fn a_forms_app_keeps_the_natives_its_code_calls_beside_the_project_permissions() {
+    let dir = tempfile::tempdir().expect("a project directory");
+    let root = dir.path();
+    std::fs::write(
+        root.join("lunar.project.json"),
+        r#"{"schema":1,"name":"menus","type":"app","main":"src/app.tsx","forms":true,"permissions":{"fs":["~/Documents"],"hostapi":["fs"]}}"#,
+    )
+    .unwrap();
+    std::fs::create_dir_all(root.join("src/forms")).unwrap();
+    std::fs::write(root.join("src/app.tsx"), "export default (<application id=\"menus\" mainForm=\"Main\" />);\n").unwrap();
+    std::fs::write(
+        root.join("src/forms/main.tsx"),
+        "import { View, action } from '@desktop/forms';\nimport { native } from '@desktop/api';\n\
+         export class Main extends View {\n  @action aboutClick(): void { void native.window.open('About'); }\n\
+         content() {\n    return (\n      <form name=\"Main\">\n        <button name=\"about\" onClick={this.aboutClick} />\n      </form>\n    );\n  }\n}\n",
+    )
+    .unwrap();
+    let project = lunarstorm_project_file::load(root).expect("the project loads");
+    let app = lunarstorm_desktop_compiler::forms_app(root, &project).expect("the app generates");
+    let permissions = &app.config["permissions"];
+    let native: Vec<&str> = permissions["native"].as_array().expect("native list").iter().filter_map(Value::as_str).collect();
+    assert!(native.contains(&"window.open"), "window.open is not permitted: {permissions}");
+    assert_eq!(permissions["fs"], json!(["~/Documents"]), "{permissions}");
+    assert_eq!(permissions["hostapi"], json!(["fs"]), "{permissions}");
+}

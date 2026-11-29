@@ -3612,8 +3612,12 @@ dependencies = [
 name = "lunarstorm-web"
 version = "0.1.0"
 dependencies = [
+ "lunarstorm-desktop-compiler",
+ "lunarstorm-host-desktop-backend",
  "lunarstorm-platform",
+ "lunarstorm-project-file",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

@@ -40,6 +40,32 @@ impl Target {
     }
 }
 
+/// The target an executable was built for, read from its header.
+///
+/// Fix (plan desktop, phase 4): `package` copied any `--runtime` into any `--target`
+/// layout, so a macOS `lunarstorm-release` packed for Windows gave an `.exe` that does
+/// not start. Decision: the header decides (Mach-O magic, PE `MZ`, ELF `\x7fELF`); a
+/// file name or extension check was rejected because release runtimes have no fixed name.
+///
+/// # Arguments
+/// * `header` - the first bytes of the executable (at least 4).
+///
+/// # Returns
+/// The target, or `None` for an unknown format.
+pub fn executable_target(header: &[u8]) -> Option<Target> {
+    /// Mach-O magics: 32/64-bit in both byte orders, and universal (fat) binaries.
+    const MACH_O: [[u8; 4]; 6] = [[0xfe, 0xed, 0xfa, 0xce], [0xce, 0xfa, 0xed, 0xfe], [0xfe, 0xed, 0xfa, 0xcf], [0xcf, 0xfa, 0xed, 0xfe], [0xca, 0xfe, 0xba, 0xbe], [0xbe, 0xba, 0xfe, 0xca]];
+    if header.starts_with(b"MZ") {
+        Some(Target::Windows)
+    } else if header.starts_with(b"\x7fELF") {
+        Some(Target::Linux)
+    } else if header.len() >= 4 && MACH_O.iter().any(|magic| header[..4] == *magic) {
+        Some(Target::MacOs)
+    } else {
+        None
+    }
+}
+
 /// File-system-safe executable name from the application name.
 ///
 /// # Arguments
@@ -75,9 +101,17 @@ pub fn exe_name(name: &str) -> String {
 /// The path of the packaged application.
 ///
 /// # Errors
-/// I/O failure, or the signing tool failed.
+/// I/O failure, the runtime was built for another target than `target`, or the
+/// signing tool failed.
 pub fn package(build: &BuildOutput, attachment: &[u8], runtime: &Path, out: &Path, target: Target, sign: Option<&str>) -> Result<PathBuf, String> {
     let io = |what: &Path, e: std::io::Error| format!("{}: {e}", what.display());
+    let mut header = [0u8; 4];
+    let read = std::io::Read::read(&mut std::fs::File::open(runtime).map_err(|e| io(runtime, e))?, &mut header).map_err(|e| io(runtime, e))?;
+    match executable_target(&header[..read]) {
+        Some(built) if built == target => {}
+        Some(built) => return Err(format!("{} is a {built:?} executable; --target is {target:?}", runtime.display())),
+        None => return Err(format!("{} is not an executable (no Mach-O, PE or ELF header)", runtime.display())),
+    }
     let app = &build.config.application;
     let exe = exe_name(&app.name);
     std::fs::create_dir_all(out).map_err(|e| io(out, e))?;
@@ -280,6 +314,23 @@ mod tests {
         dir
     }
 
+    /// Plan desktop, phase 4: a runtime built for another OS is refused, naming both.
+    #[test]
+    fn a_runtime_for_another_target_is_refused() {
+        let build = sample_build();
+        let dir = scratch("mismatch");
+        let attachment = write_archive(&build).unwrap();
+        let mac = dir.join("lunarstorm-release");
+        std::fs::write(&mac, [0xcf, 0xfa, 0xed, 0xfe, 0, 0]).unwrap();
+        let error = package(&build, &attachment, &mac, &dir.join("win"), Target::Windows, None).unwrap_err();
+        assert!(error.contains("MacOs") && error.contains("Windows"), "{error}");
+        assert!(!dir.join("win").exists(), "nothing is written for a refused runtime");
+        let text = dir.join("not-a-runtime");
+        std::fs::write(&text, b"#!/bin/sh").unwrap();
+        assert!(package(&build, &attachment, &text, &dir.join("linux"), Target::Linux, None).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn names() {
         assert_eq!(exe_name("Project Register"), "project-register");
@@ -292,6 +343,8 @@ mod tests {
         let dir = scratch("wl");
         let runtime = dir.join("lunarstorm-release");
         std::fs::write(&runtime, b"MZ prebuilt runtime").unwrap();
+        let elf = dir.join("lunarstorm-release-linux");
+        std::fs::write(&elf, b"\x7fELF prebuilt runtime").unwrap();
         let attachment = write_archive(&build).unwrap();
 
         let exe = package(&build, &attachment, &runtime, &dir.join("win"), Target::Windows, None).unwrap();
@@ -299,7 +352,7 @@ mod tests {
         assert!(bytes.starts_with(b"MZ prebuilt runtime"));
         assert_eq!(read_archive(split_overlay(&bytes).unwrap()).unwrap().config, build.config);
 
-        let linux = package(&build, &attachment, &runtime, &dir.join("linux"), Target::Linux, None).unwrap();
+        let linux = package(&build, &attachment, &elf, &dir.join("linux"), Target::Linux, None).unwrap();
         let bin = linux.join("project-register");
         assert_eq!(read_archive(&std::fs::read(attached_path(&bin)).unwrap()).unwrap().config, build.config);
         std::fs::remove_dir_all(&dir).unwrap();

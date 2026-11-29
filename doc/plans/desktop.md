@@ -104,7 +104,7 @@ no engine type, and a host gives it everything it may touch. The desktop host us
   declaration checks arguments at run time, becomes `.lunar/types/*.d.ts` for `tsc`, and becomes the
   typed `@lunarstorm/api` for the page. The backend, the page and the type check cannot drift.
 
-## 4. Where it stands (proven by `harness.py`, 23 checks)
+## 4. Where it stands (proven by `harness.py`)
 
 - `lunar create desktop` writes the forms starter; it builds type-checked; a type error in a form
   fails with TS2322; `lunar run`, `lunar debug` and the packed `.app` open its window and the page
@@ -114,32 +114,52 @@ no engine type, and a host gives it everything it may touch. The desktop host us
 
 ## 5. What comes next
 
-### 5.1 Automation channel (first)
-A debug-only channel in `lunarstorm-debug`, enabled by an environment variable: a local socket
-taking `click <form>.<control>`, `get <form>.<control>.<prop>`, `set …`, `menu <id>`, `close <form>`,
-injected as the envelopes a user's input produces. Gives the harness, `driver.sh` and agents real
-interaction without the macOS Accessibility permission. Never compiled into `lunarstorm-release`.
+### 5.1 Automation channel (done)
+`lunarstorm-debug` with `LUNARSTORM_AUTOMATION=<socket>` takes JSON lines (`forms`, `click`,
+`text`, `type`, `menu`, `close`; see `platform/desktop/app/README.md`). Clicks and typing go
+through the page, as a user's input does. It gives the harness, scripts and agents real
+interaction without the macOS Accessibility permission. It is behind the `automation` feature,
+so `lunarstorm-release` has none of it (`strings` finds no `LUNARSTORM_AUTOMATION`). Harness:
+"clicking Greet twice shows Hello ×2" and "without LUNARSTORM_AUTOMATION: no socket".
 
 ### 5.2 Defects to prove or clear
-- *Suspected:* every rebuild changes `backend.js` (rolldown embeds a temp path), so every edit
-  restarts the backend and loses its state. Test: set state by a click, edit the layout, read the
-  state back.
-- *Suspected:* `lunarstorm-pack` does not check that `--runtime` matches `--target`.
-- The desktop bridge exists twice (`desktop_bridge_natives.rs`, `web/src/worker.js`); generate both
-  from one declaration.
+- *Fixed:* every rebuild changed `backend.js`, so every edit restarted the backend and lost its
+  state. There were three causes, each with a test:
+  - rolldown's module comments named the per-build work directory (pipeline test);
+  - outlets' layout values were generated into the backend (pipeline test);
+  - a package backend compared by the `.jbn` digest, which covers the frontend resources, so a
+    page change counted as a backend change (`lunarstorm-host-desktop-backend` test). A package
+    now compares by engine, entry and modules.
+
+  The layout values now live in the host config (`initial`). A layout edit reaches the running
+  backend as `<control>.@layout` updates. Harness: "a layout edit keeps the backend's state".
+- *Fixed:* `lunarstorm-pack` copied any `--runtime` into any `--target` layout. It now reads the
+  runtime's header (Mach-O, PE, ELF) and refuses a mismatch, naming both
+  (`a_runtime_for_another_target_is_refused`).
+- *Fixed:* the browser host's bridge was a hand-written copy of the desktop bridge. `bridge.js`,
+  `api.js` and `hostapi/<area>.js` are now generated from the desktop host's declarations;
+  `worker.js` keeps the transport, and `the_worker_has_every_export_the_desktop_host_declares`
+  fails when its table lacks a declared export.
 
 ### 5.3 Gaps
-- `lunar run` on an app takes 16–25 s (a full release build every time): reuse `build/<name>.jbn`
-  when it is newer than the sources, as the project screen already judges.
-- `lunarstorm-web` only takes old output directories; serve a `lunar.project.json` app from the
-  same build.
-- `lunar publish` end to end with a test developer key; Windows and Linux packaging checks.
-- `hosts.md` still lists the desktop host's extensions as `()`; it installs HostApi.
+- *Done:* `lunar run` reuses `build/<name>.jbn` when it is newer than every source, `lunar` and
+  `lunarstorm-debug`. An unchanged starter opens its window in about 1 s (it was 16–25 s).
+- *Done:* `lunarstorm-web <project>` serves a `lunar.project.json` forms app from the desktop
+  compiler's generated source (`a_project_directory_is_served`). A non-forms app is refused: its
+  backend is compiled for the desktop host only.
+- *Done:* `lunar publish` in the harness with a developer key issued for the run (the
+  `test-root` feature of `lunarstorm-compiler`, on only in the harness build); CI job `release`
+  creates, builds, packs and starts the starter on Windows and Linux
+  (`platform/desktop/pack/scripts/launch.py`).
+- *Done:* `hosts.md` names the desktop host's extensions, `(HostApi<V, Areas>,)`.
 
 ### 5.4 Product
-- A starter that shows the platform: a menu, a file dialog, a second form, a saved setting.
-- Windows: several forms, window state kept between runs, trays, timers.
-- `lunar create desktop --template forms|web`.
+- *Done:* the starter shows the platform: File › Open… (a file dialog, read through
+  `lunarstorm:hostapi/fs` into a memo), File › Quit, Help › About (a second form), and its window
+  size kept in `~/Documents/<app>.settings.json`.
+- *Done:* `lunar create desktop --template forms|web`; `web` is the page app using
+  `@lunarstorm/api`.
+- Windows: trays, timers.
 
 ### Order
 5.1 → the backend-restart test (5.2) → the rest of 5.2 → 5.3 → 5.4. Each step adds its harness checks.

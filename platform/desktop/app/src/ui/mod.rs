@@ -83,6 +83,9 @@ pub enum UserEvent {
     Tray(tray_icon::TrayIconEvent),
     /// The embedded pipeline finished a build (debug runtime).
     Build(Box<Result<BuildOutput, Vec<Diagnostic>>>),
+    /// A request on the automation socket, and where its answer goes (debug binary).
+    #[cfg(feature = "automation")]
+    Automation(crate::automation::Request, std::sync::mpsc::Sender<Value>),
 }
 
 /// Starts the dev machinery once the event loop exists (debug runtime).
@@ -359,10 +362,11 @@ impl App {
         if let Err(e) = app.create_window(&main, target) {
             fatal(&format!("cannot create the main window: {e}"));
         }
+        let restore = app.mirror.restore(&config);
         app.runtime.send_blocking(HostMessage::Load {
             backend: app.build.backend.clone(),
             config,
-            restore: app.mirror.snapshot(),
+            restore,
             epoch: app.epoch,
         });
         app
@@ -521,6 +525,8 @@ impl App {
                 UserEvent::Menu(event) => self.on_menu(event.id().0.as_str()),
                 UserEvent::Tray(event) => self.on_tray(event),
                 UserEvent::Build(result) => self.on_build(*result, target),
+                #[cfg(feature = "automation")]
+                UserEvent::Automation(request, reply) => self.on_automation(request, reply),
             },
             _ => {}
         }
@@ -935,12 +941,68 @@ impl App {
         self.exit = true;
     }
 
+    /// Answers a request from the automation socket ([`crate::automation`]).
+    ///
+    /// Page requests run as a script in the form's WebView, so the page's own handlers
+    /// see a real click; menus and closing take the host's own paths.
+    ///
+    /// # Arguments
+    /// * `request` - the request.
+    /// * `reply` - where the answer goes; an answer that can no longer be delivered is dropped.
+    #[cfg(feature = "automation")]
+    fn on_automation(&mut self, request: crate::automation::Request, reply: std::sync::mpsc::Sender<Value>) {
+        use crate::automation::{answer_from_script, script, Request};
+        let fail = |reply: &std::sync::mpsc::Sender<Value>, error: String| {
+            let _ = reply.send(json!({ "ok": false, "error": error }));
+        };
+        match &request {
+            Request::Forms => {
+                let forms: Vec<Value> =
+                    self.windows.iter().map(|(name, fw)| json!({ "name": name, "ready": fw.ready, "title": fw.window.title() })).collect();
+                let _ = reply.send(json!({ "ok": true, "forms": forms }));
+            }
+            Request::Click { form, .. } | Request::Text { form, .. } | Request::Type { form, .. } => {
+                let Some(FormWindow { webview: Some(webview), ready, .. }) = self.windows.get(form) else {
+                    return fail(&reply, format!("no open form {form}"));
+                };
+                if !ready {
+                    return fail(&reply, format!("{form}: the page has not connected yet"));
+                }
+                let code = script(&request).expect("a page request has a script");
+                if let Err(error) = webview.evaluate_script_with_callback(&code, move |result| {
+                    let _ = reply.send(answer_from_script(&result));
+                }) {
+                    eprintln!("zebra: automation on {form}: {error}");
+                }
+            }
+            Request::Menu { owner, item } => match self.menus.id_of(owner, item).map(str::to_owned) {
+                Some(id) => {
+                    self.on_menu(&id);
+                    let _ = reply.send(json!({ "ok": true }));
+                }
+                None => fail(&reply, format!("no menu item {item} of {owner}")),
+            },
+            Request::Close { form } => {
+                if !self.windows.contains_key(form) {
+                    return fail(&reply, format!("no open form {form}"));
+                }
+                self.request_close(form);
+                let _ = reply.send(json!({ "ok": true }));
+            }
+        }
+    }
+
     /// Handles a menu click.
     ///
     /// # Arguments
     /// * `id` - menu id.
     fn on_menu(&mut self, id: &str) {
         let Some(item) = self.menus.clicked(id).cloned() else { return };
+        // A predefined `quit` item reached here (the automation channel; a native click is
+        // performed by the OS) ends the app the way closing the main form does.
+        if item.role.as_deref() == Some("quit") {
+            return self.quit();
+        }
         if item.events.iter().any(|e| e == "onClick") {
             self.component_event(&item.owner, &item.name, "onClick");
         }
@@ -1002,6 +1064,7 @@ impl App {
             return;
         }
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        let previous = self.config.clone();
         self.assets.replace(new.files.clone());
         self.config = Arc::new(new.config.clone());
         *self.shared.write().expect("config lock") = self.config.clone();
@@ -1083,9 +1146,28 @@ impl App {
             self.runtime.send_blocking(HostMessage::Load {
                 backend: self.build.backend.clone(),
                 config: self.config.clone(),
-                restore: self.mirror.snapshot(),
+                restore: self.mirror.restore(&self.config),
                 epoch: self.epoch,
             });
+        }
+        if !plan.backend && self.loaded {
+            // Fix (plan desktop, phase 2): a layout edit used to reload the backend, losing its
+            // state. The backend now stays; its controls take the new layout values as a
+            // props-only event `<control>.@layout` (no handler is ever connected to `@layout`;
+            // the forms runtime applies `payload.props` to the control before dispatching).
+            // Dropped alternative: a new host-to-backend message kind, which every host and
+            // the generated runtime would have had to learn.
+            let mut updates = Vec::new();
+            for form in &self.config.forms {
+                let Some(old) = previous.form(&form.name) else { continue };
+                for (control, props) in self.mirror.layout_changes(old, form) {
+                    let method = format!("{control}.@layout");
+                    updates.push(Envelope::new(Kind::Event, &form.name, self.epoch, &method, json!({ "props": props })));
+                }
+            }
+            for update in updates {
+                self.send_backend(update);
+            }
         }
         if plan.reload_all {
             self.broadcast("dev.reload", json!({ "stamp": stamp }));

@@ -12,11 +12,14 @@
 //! | `dev`      | debug runtime: file watcher and compiler thread                      |
 //! | `runtime`  | AppRuntime interface, build-time selection (`build.rs`), the Lunarstorm |
 //! |            | Runtime adapter and MockRuntime                                       |
+//! | `automation` | feature `automation`: the socket that drives a running app (debug) |
 //!
 //! Packaging is the `lunarstorm-pack` crate and the browser host the `lunarstorm-web`
 //! crate, both in `platform/`; the shipped process links neither.
 
 pub mod assets;
+#[cfg(feature = "automation")]
+pub mod automation;
 pub mod changes;
 pub mod dev;
 pub mod envelope;

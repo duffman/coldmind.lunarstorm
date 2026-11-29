@@ -380,8 +380,52 @@ pub fn create(kind: &'static str, main: &'static str, modes: &'static [&'static 
     Command::new("create", "create new project")
         .arg(Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory"))
         .arg(Arg::option("mode").choices(modes).default(modes[0]).about("the runtime it targets"))
-        .run(move |invocation| write(invocation, kind, main, files))
+        .run(move |invocation| write(invocation, kind, kind, main, files))
         .example(format!("lunar project {kind} create hello"))
+}
+
+/// One starter a type offers through `create --template <name>`.
+#[derive(Debug, Clone, Copy)]
+pub struct Template {
+    /// What `--template` names.
+    pub name: &'static str,
+    /// The folder of the product's files that holds this starter.
+    pub folder: &'static str,
+    /// Its entry file, as [`create`]'s `main`.
+    pub main: &'static str,
+    /// One line for `--help`.
+    pub about: &'static str,
+}
+
+/// The `create` action of a type with several starters: [`create`] plus
+/// `--template`, the first template being the default.
+///
+/// Decision (plan desktop, phase 7): the type stays one (`type` in
+/// `lunar.project.json` is the same for every starter); a template only picks the
+/// folder of files written. Separate types per starter were rejected: `lunar create
+/// desktop` must stay the way to make a desktop app.
+///
+/// # Arguments
+/// * `kind` - the type's name.
+/// * `templates` - the starters; at least one.
+/// * `modes` - as for [`create`].
+/// * `files` - the product's embedded files, `("<folder>/<path>", bytes)`.
+///
+/// # Returns
+/// The action.
+pub fn create_templates(kind: &'static str, templates: &'static [Template], modes: &'static [&'static str], files: &'static [(&'static str, &'static [u8])]) -> Command {
+    let names: Vec<&str> = templates.iter().map(|template| template.name).collect();
+    let about = templates.iter().map(|template| format!("{}: {}", template.name, template.about)).collect::<Vec<_>>().join("; ");
+    Command::new("create", "create new project")
+        .arg(Arg::positional("dir").value(ValueType::Path).default(".").about("the project directory"))
+        .arg(Arg::option("mode").choices(modes).default(modes[0]).about("the runtime it targets"))
+        .arg(Arg::option("template").choices(&names).default(templates[0].name).about(about))
+        .run(move |invocation| {
+            let chosen = invocation.values.text("template").unwrap_or(templates[0].name).to_owned();
+            let template = templates.iter().find(|template| template.name == chosen).ok_or_else(|| Failure::usage(format!("no template {chosen}")))?;
+            write(invocation, kind, template.folder, template.main, files)
+        })
+        .example(format!("lunar project {kind} create hello --template {}", templates[templates.len() - 1].name))
 }
 
 /// The `create` handler.
@@ -393,17 +437,18 @@ pub fn create(kind: &'static str, main: &'static str, modes: &'static [&'static 
 /// # Arguments
 /// * `invocation` - `dir` and `mode`.
 /// * `kind`, `main`, `files` - as given to [`create`].
+/// * `folder` - the folder of `files` to write: `kind`, or a [`Template`]'s folder.
 ///
 /// # Returns
 /// `0`.
 ///
 /// # Errors
 /// An existing project, no file for `main`, or an unwritable directory.
-fn write(invocation: &mut Invocation, kind: &str, main: &str, files: &[(&str, &[u8])]) -> Result<i32, Failure> {
+fn write(invocation: &mut Invocation, kind: &str, folder: &str, main: &str, files: &[(&str, &[u8])]) -> Result<i32, Failure> {
     let values = &invocation.values;
     let root = values.path("dir").unwrap_or_else(|| PathBuf::from("."));
     let mode = values.text("mode").unwrap_or("lunar").to_owned();
-    let prefix = format!("{kind}/");
+    let prefix = format!("{folder}/");
     let own: Vec<(&str, &[u8])> = files.iter().filter_map(|(path, bytes)| path.strip_prefix(prefix.as_str()).map(|p| (p, *bytes))).collect();
     if !own.iter().any(|(path, _)| *path == main) {
         return Err(Failure::failed(format!("type {kind} has no file {main} for \"main\"")));
@@ -462,7 +507,12 @@ fn write(invocation: &mut Invocation, kind: &str, main: &str, files: &[(&str, &[
         let project = if kind.is_cli() {
             cli_project(&name, kind, main, start)
         } else {
-            json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "main": main, "forms": true })
+            // Decision (plan desktop, phase 7): the forms starter opens text files and
+            // keeps its window size through the host's `fs` area, so the app is
+            // permitted `fs` under `~/Documents`, a root every desktop has (the host
+            // drops a root that does not exist).
+            json!({ "schema": lunarstorm_project_file::SCHEMA, "name": name, "version": "0.1.0", "type": kind.name(), "main": main, "forms": true,
+                    "permissions": { "fs": ["~/Documents"], "hostapi": ["fs"] } })
         };
         out.push((String::from(lunarstorm_project_file::FILE), (serde_json::to_string_pretty(&project).expect("JSON") + "\n").into_bytes()));
     }

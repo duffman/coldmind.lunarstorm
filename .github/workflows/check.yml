@@ -42,3 +42,34 @@ jobs:
         run: pnpm --filter @coldmind/config --filter @coldmind/bus --filter @coldmind/wire test
       - name: Scaffold, build, package and launch notes
         run: python3 platform/desktop/pack/scripts/smoke.py
+
+  # Plan desktop, phase 4: the release path on Windows and Linux. The starter is created,
+  # built, packed for the runner's OS and started; the job passes when its page connects.
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the repository Rust toolchain
+        run: rustup show active-toolchain
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Linux WebView and display
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev xvfb
+      - name: Install JavaScript workspace
+        shell: bash
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Build lunar, lunarstorm-pack and lunarstorm-release
+        run: cargo build --locked -p lunarstorm -p lunarstorm-pack --bins && cargo build --locked -p lunarstorm-platform --no-default-features --bin lunarstorm-release
+      - name: Create, build, pack and start the starter
+        shell: bash
+        run: python3 platform/desktop/pack/scripts/launch.py --bin-dir "$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug"

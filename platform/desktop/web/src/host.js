@@ -53,6 +53,10 @@
   const declared = (name, props) => !!table.controls[name] && Object.keys(props).every((p) => table.controls[name].props.includes(p));
 
   const worker = new Worker('/__zebra/worker.js', { type: 'module' });
+  // Decision (plan desktop, phase 2): the layout's values left backend.js for the host
+  // config (`initial`); the Worker's `restored()` hands them to the backend, so it gets
+  // them before it imports the backend.
+  worker.postMessage({ type: 'init', restore: Object.fromEntries(config.forms.map((f) => [f.name, f.initial ?? {}])) });
   /** @type {() => void} */
   let markLoaded;
   const loaded = new Promise((resolve) => (markLoaded = resolve));

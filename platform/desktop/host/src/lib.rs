@@ -136,12 +136,25 @@ impl Code {
 }
 
 impl PartialEq for Code {
-    /// Source compares by text, a package by its digest, so a rebuild that
-    /// changes nothing is not a change.
+    /// Source compares by text, a package by its code, so a rebuild that
+    /// changes no code is not a change.
+    ///
+    /// Fix (plan desktop, phase 2: a layout edit lost the backend's state): a package
+    /// compared by its digest, which covers its resources too, the frontend and the
+    /// host config among them; every layout edit in `lunar debug` therefore reloaded the
+    /// backend. Decision: two packages are the same backend when the engine, the entry
+    /// and every module (name, resolved imports, bytecode) are; resources are left to
+    /// the platform, which compares the host config and the frontend on its own.
     fn eq(&self, other: &Code) -> bool {
         match (self, other) {
             (Code::Text(a), Code::Text(b)) => a == b,
-            (Code::Package(a), Code::Package(b)) => a.digest() == b.digest(),
+            (Code::Package(a), Code::Package(b)) => {
+                let (x, y) = (a.manifest(), b.manifest());
+                x.engine == y.engine
+                    && x.entry == y.entry
+                    && x.modules.len() == y.modules.len()
+                    && x.modules.iter().zip(&y.modules).all(|(m, n)| m.name == n.name && m.imports == n.imports && a.bytecode(&m.name) == b.bytecode(&n.name))
+            }
             _ => false,
         }
     }
@@ -234,3 +247,32 @@ pub use desktop_bridge_natives::{compile, compile_source, declarations};
 use desktop_bridge_natives::{bindings, clear, dispatch, hook, settle, Work};
 use desktop_host_services::*;
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jbn::{Builder, Limits, Signer, Trusted};
+
+    /// A verified one-module package.
+    ///
+    /// # Arguments
+    /// * `bytecode` - the module's bytecode.
+    /// * `page` - a frontend resource, which is not backend code.
+    ///
+    /// # Returns
+    /// The package as [`Code`].
+    fn package(bytecode: &[u8], page: &[u8]) -> Code {
+        let signer = Signer::generate().unwrap();
+        let mut builder = Builder::new("app", "1.0.0", 1, "quickjs", "/app/main.js");
+        builder.module("/app/main.js", bytecode.to_vec(), Vec::new()).resource("frontend/index.html", page.to_vec());
+        let bytes = builder.build(&signer).unwrap();
+        let trust = TrustStore { signers: vec![Trusted { public_key: signer.public_key(), packages: Vec::new(), minimum_release: 0 }] };
+        Code::Package(Arc::new(Package::open(&bytes, &trust, &Limits::default()).unwrap()))
+    }
+
+    #[test]
+    fn a_package_is_the_same_backend_while_its_modules_are_the_same() {
+        assert!(package(b"code", b"<p>a</p>") == package(b"code", b"<p>b</p>"), "a frontend edit changed the backend");
+        assert!(package(b"code", b"<p>a</p>") != package(b"other", b"<p>a</p>"), "a module edit kept the backend");
+    }
+}

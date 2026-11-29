@@ -472,6 +472,63 @@ impl Mirror {
         }
         Value::Object(out)
     }
+
+    /// What a new backend instance starts from: the layout's values (`FormConfig::initial`)
+    /// overlaid with the mirrored ones, as `{Form: {Control: {prop: value}}}`.
+    ///
+    /// Decision (plan desktop, phase 2): the layout's values left `backend.js`, so the first
+    /// instance gets them here as well as a reloaded one; a mirrored value wins, since it is
+    /// what the page shows.
+    ///
+    /// # Arguments
+    /// * `config` - the host configuration.
+    ///
+    /// # Returns
+    /// The restore payload.
+    pub fn restore(&self, config: &HostConfig) -> Value {
+        let Value::Object(mut out) = self.snapshot() else { unreachable!("snapshot is an object") };
+        for form in &config.forms {
+            let Value::Object(controls) = out.entry(form.name.clone()).or_insert_with(|| Value::Object(Map::new())) else { continue };
+            for (control, initial) in &form.initial {
+                let Value::Object(props) = controls.entry(control.clone()).or_insert_with(|| Value::Object(Map::new())) else { continue };
+                for (prop, value) in initial {
+                    props.entry(prop.clone()).or_insert_with(|| value.clone());
+                }
+            }
+        }
+        Value::Object(out)
+    }
+
+    /// The layout values a running backend must take after a layout edit: the props whose
+    /// value in `new` differs from `old`, minus those the mirror holds (the backend wrote
+    /// them, or the page reported them, so the backend has them already).
+    ///
+    /// Decision (plan desktop, phase 2): a layout edit keeps the backend; this is how its
+    /// controls learn the new layout values.
+    ///
+    /// # Arguments
+    /// * `old` - the form as the running backend got it.
+    /// * `new` - the form after the edit.
+    ///
+    /// # Returns
+    /// Control to the props to set, in name order; empty when nothing changed.
+    pub fn layout_changes(&self, old: &FormConfig, new: &FormConfig) -> Vec<(String, Map<String, Value>)> {
+        let mirrored = self.form(&new.name);
+        let mut out = Vec::new();
+        for (control, values) in &new.initial {
+            let before = old.initial.get(control);
+            let held = mirrored.get(control).and_then(Value::as_object);
+            let changed: Map<String, Value> = values
+                .iter()
+                .filter(|(prop, value)| before.and_then(|b| b.get(*prop)) != Some(*value) && !held.is_some_and(|h| h.contains_key(*prop)))
+                .map(|(prop, value)| (prop.clone(), value.clone()))
+                .collect();
+            if !changed.is_empty() {
+                out.push((control.clone(), changed));
+            }
+        }
+        out
+    }
 }
 
 #[cfg(test)]
@@ -490,7 +547,7 @@ mod tests {
             "NameEdit".to_owned(),
             ControlEntry { kind: "edit".into(), props: vec!["text".into(), "enabled".into()], events: vec!["onChange".into()], popup_menu: None },
         );
-        FormConfig { name: "MainForm".into(), page: "index.html".into(), props: Map::new(), events: vec![], controls }
+        FormConfig { name: "MainForm".into(), page: "index.html".into(), props: Map::new(), events: vec![], controls, initial: BTreeMap::new() }
     }
 
     /// Serializes a WebView event.
@@ -607,5 +664,32 @@ mod tests {
         };
         mirror.retain_existing(&config);
         assert_eq!(mirror.snapshot(), json!({"MainForm": {"NameEdit": {"text": "kept"}}}));
+    }
+
+    #[test]
+    fn a_backend_starts_from_the_layout_and_takes_only_unheld_layout_edits() {
+        let mut old = form();
+        old.initial.insert("NameEdit".into(), json!({"text": "a", "hint": "h"}).as_object().unwrap().clone());
+        let mut new = old.clone();
+        new.initial.insert("NameEdit".into(), json!({"text": "b", "hint": "h2"}).as_object().unwrap().clone());
+        let mut mirror = Mirror::default();
+        let config = HostConfig {
+            schema: 1,
+            application: crate::manifest::Application { main_form: "MainForm".into(), ..Default::default() },
+            forms: vec![old.clone()],
+            menus: vec![],
+            trays: vec![],
+            timers: vec![],
+            actions: vec![],
+            documents: vec![],
+            permissions: Default::default(),
+            limits: Default::default(),
+        };
+        assert_eq!(mirror.restore(&config), json!({"MainForm": {"NameEdit": {"text": "a", "hint": "h"}}}));
+        mirror.set("MainForm", "NameEdit", json!({"text": "typed"}).as_object().unwrap());
+        assert_eq!(mirror.restore(&config), json!({"MainForm": {"NameEdit": {"text": "typed", "hint": "h"}}}));
+        // `text` is held by the mirror, so only `hint` reaches the running backend.
+        assert_eq!(mirror.layout_changes(&old, &new), vec![("NameEdit".to_string(), json!({"hint": "h2"}).as_object().unwrap().clone())]);
+        assert!(mirror.layout_changes(&new, &new).is_empty());
     }
 }
