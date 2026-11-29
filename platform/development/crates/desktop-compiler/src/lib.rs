@@ -37,6 +37,84 @@ pub const HOST_CONFIG: &str = "host.json";
 /// The prefix of the frontend resources.
 pub const FRONTEND: &str = "frontend/";
 
+/// A forms app as generated source: what [`Desktop`] compiles into a package, and
+/// what the browser host (`lunarstorm-web`) serves as it is.
+pub struct FormsApp {
+    /// The bundled backend ES module.
+    pub backend: String,
+    /// The generated frontend files, by path under `frontend/`.
+    pub frontend: Vec<(String, String)>,
+    /// The host configuration (`host.json`), with the project's permissions, limits,
+    /// version, menus, trays and timers.
+    pub config: Value,
+}
+
+/// Generates a forms app and completes its host configuration from the project file.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `project` - the loaded project.
+///
+/// # Returns
+/// The app's backend, frontend and host configuration.
+///
+/// # Errors
+/// The form model's or the backend bundler's error.
+pub fn forms_app(root: &Path, project: &Project) -> Result<FormsApp, String> {
+    let forms::CompiledProject { backend, frontend, host_config: mut config, .. } = forms::compile(root).map_err(|error| error.to_string())?;
+    // Fix (plan desktop, phase 7; test
+    // `a_forms_app_keeps_the_natives_its_code_calls_beside_the_project_permissions`):
+    // the project's permissions replaced the generated ones, so the native methods the
+    // pipeline derived from the code were dropped and `native.window.open` was refused
+    // at run time. Decision: the project file gives fs, executables, env and hostapi;
+    // `native` is the generated list plus any the project file adds, without duplicates.
+    let derived: Vec<String> = config["permissions"]["native"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+    let mut permissions = serde_json::to_value(&project.permissions).map_err(|error| error.to_string())?;
+    let mut native = derived;
+    for method in &project.permissions.native {
+        if !native.contains(method) {
+            native.push(method.clone());
+        }
+    }
+    permissions["native"] = json!(native);
+    config["permissions"] = permissions;
+    config["limits"] = serde_json::to_value(&project.limits).map_err(|error| error.to_string())?;
+    config["application"]["version"] = json!(project.version);
+    for (field, entries) in [("menus", &project.menus), ("trays", &project.trays), ("timers", &project.timers)] {
+        if let Some(generated) = config[field].as_array_mut() {
+            generated.extend(entries.iter().cloned());
+        }
+    }
+    Ok(FormsApp { backend, frontend, config })
+}
+
+/// A `lunar.project.json` app for the browser host: the backend stays source, since a
+/// browser Worker runs JavaScript, not the desktop host's bytecode.
+///
+/// Decision (plan desktop, phase 6): only forms apps, whose backend the pipeline
+/// bundles into one ES module. A non-forms app's backend is a module graph compiled by a
+/// desktop host Runtime, with no single-module source to hand a Worker; it is refused
+/// with that reason rather than served half-working.
+///
+/// # Arguments
+/// * `root` - the project directory.
+///
+/// # Returns
+/// The generated app.
+///
+/// # Errors
+/// The project does not load, is not an app, is not a forms app, or does not generate.
+pub fn browser(root: &Path) -> Result<FormsApp, String> {
+    let project = lunarstorm_project_file::load(root).map_err(|error| error.to_string())?;
+    if project.kind != Kind::App {
+        return Err(format!("{}: the browser host runs apps (type app)", root.display()));
+    }
+    if !project.forms {
+        return Err(format!("{}: the browser host runs forms apps; this app's backend is compiled for the desktop host only", root.display()));
+    }
+    forms_app(root, &project)
+}
+
 /// The desktop host as a build target.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Desktop;
@@ -102,16 +180,7 @@ impl Target for Desktop {
     }
 
     fn compile_forms(&self, root: &Path, project: &Project, release: u64) -> Result<Builder, String> {
-        let forms::CompiledProject { backend, frontend, host_config: mut config, .. } = forms::compile(root).map_err(|error| error.to_string())?;
-        config["permissions"] = serde_json::to_value(&project.permissions).map_err(|error| error.to_string())?;
-        config["limits"] = serde_json::to_value(&project.limits).map_err(|error| error.to_string())?;
-        config["application"]["version"] = json!(project.version);
-        for (field, entries) in [("menus", &project.menus), ("trays", &project.trays), ("timers", &project.timers)] {
-            if let Some(generated) = config[field].as_array_mut() {
-                generated.extend(entries.iter().cloned());
-            }
-        }
-
+        let FormsApp { backend, frontend, config } = forms_app(root, project)?;
         let mut builder = lunarstorm_host_desktop_backend::compile_source(root, &root.join(forms::APPLICATION), backend.into_bytes(), &project.name, &project.version, release)?;
         builder.resource(HOST_CONFIG, serde_json::to_vec_pretty(&config).map_err(|error| error.to_string())?);
         for (path, source) in frontend {

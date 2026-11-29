@@ -287,9 +287,20 @@ fn publish(invocation: &mut Invocation) -> Result<i32, Failure> {
 fn run_project(root: &Path, args: &[String]) -> Result<i32, Failure> {
     let project = load(root)?;
     if project.kind == Kind::App {
-        let built = compile(root, &project, &Key::Development, 1)?;
-        let mut command = std::process::Command::new(beside_this("lunarstorm-debug"));
-        command.arg("--release").arg(&built.package).arg(&built.trust);
+        let runner = beside_this("lunarstorm-debug");
+        let tools = [std::env::current_exe().ok(), Some(runner.clone())];
+        let (package, trust) = match up_to_date(root, &project.name, tools.iter().flatten()) {
+            Some(found) => {
+                eprintln!("{}: up to date", found.0.display());
+                found
+            }
+            None => {
+                let built = compile(root, &project, &Key::Development, 1)?;
+                (built.package, built.trust)
+            }
+        };
+        let mut command = std::process::Command::new(runner);
+        command.arg("--release").arg(&package).arg(&trust);
         return spawn(command);
     }
     let mut command = std::process::Command::new(std::env::current_exe().map_err(|e| Failure::failed(e.to_string()))?);
@@ -352,6 +363,34 @@ fn spawn(mut command: std::process::Command) -> Result<i32, Failure> {
     Ok(status.code().unwrap_or(1))
 }
 
+/// The project's built package, when it is newer than everything it was built from.
+///
+/// Decision (plan desktop, phase 3): `lunar run` on a desktop app built a release package
+/// on every start (16–25 s in the harness). It now reuses `build/<name>.jbn` by the rule
+/// the project screen shows ("up to date"): no source newer than the package, where
+/// sources are every file but build output, dot directories and `node_modules`
+/// (`lunar.project.json` and `lunar-lock.json` are sources). The tools count too: a newer
+/// `lunar` or `lunarstorm-debug` may compile or check differently, so it rebuilds.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `name` - the package name.
+/// * `tools` - the executables the package must be newer than.
+///
+/// # Returns
+/// `(package, trust)` when both exist and the package is newer than every source and tool.
+fn up_to_date<'p>(root: &Path, name: &str, tools: impl Iterator<Item = &'p PathBuf>) -> Option<(PathBuf, PathBuf)> {
+    let package = lunarstorm_compiler::package_path(root, name);
+    let trust = package.with_file_name("trust.json");
+    let built = std::fs::metadata(&package).and_then(|meta| meta.modified()).ok()?;
+    if !trust.is_file() {
+        return None;
+    }
+    let tool_times = tools.filter_map(|tool| std::fs::metadata(tool).and_then(|meta| meta.modified()).ok());
+    let newest = crate::overview::newest_source(root).into_iter().chain(tool_times).max();
+    newest.is_none_or(|at| at < built).then_some((package, trust))
+}
+
 /// # Arguments
 /// * `name` - an executable's name.
 ///
@@ -364,4 +403,49 @@ fn beside_this(name: &str) -> PathBuf {
         .and_then(|exe| exe.parent().map(|dir| dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))))
         .filter(|path| path.is_file())
         .unwrap_or_else(|| PathBuf::from(name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, SystemTime};
+
+    /// Writes a file and sets its modification time.
+    ///
+    /// # Arguments
+    /// * `path` - the file.
+    /// * `at` - its modification time.
+    fn touch(path: &Path, at: SystemTime) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b"x").unwrap();
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(at).unwrap();
+    }
+
+    #[test]
+    fn a_package_is_reused_only_while_nothing_it_was_built_from_is_newer() {
+        // Scratch in the repo's .scratch/ (git-ignored); unit tests have no CARGO_TARGET_TMPDIR.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.scratch/up-to-date");
+        let _ = std::fs::remove_dir_all(&root);
+        let now = SystemTime::now();
+        let (old, built, newer) = (now - Duration::from_secs(300), now - Duration::from_secs(200), now - Duration::from_secs(100));
+        touch(&root.join("lunar.project.json"), old);
+        touch(&root.join("src/forms/main.tsx"), old);
+        touch(&root.join("node_modules/x/index.js"), newer);
+        touch(&root.join(".lunar/types/index.d.ts"), newer);
+        let tool = root.join("tool");
+        touch(&tool, old);
+        let package = lunarstorm_compiler::package_path(&root, "app");
+        touch(&package, built);
+        assert_eq!(up_to_date(&root, "app", [&tool].into_iter()), None, "no trust.json: not reused");
+        touch(&package.with_file_name("trust.json"), built);
+        assert_eq!(up_to_date(&root, "app", [&tool].into_iter()), Some((package.clone(), package.with_file_name("trust.json"))));
+        touch(&tool, newer);
+        assert_eq!(up_to_date(&root, "app", [&tool].into_iter()), None, "a newer tool rebuilds");
+        touch(&tool, old);
+        touch(&root.join("src/forms/main.tsx"), newer);
+        assert_eq!(up_to_date(&root, "app", [&tool].into_iter()), None, "a newer source rebuilds");
+        touch(&root.join("src/forms/main.tsx"), old);
+        touch(&root.join("lunar-lock.json"), newer);
+        assert_eq!(up_to_date(&root, "app", [&tool].into_iter()), None, "a newer lockfile rebuilds");
+    }
 }

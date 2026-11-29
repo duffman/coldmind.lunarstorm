@@ -131,6 +131,46 @@ pub fn bridge_table(form: &Element) -> Map<String, Json> {
     controls.into_iter().collect()
 }
 
+/// The layout's values of the controls the backend sees: control to every prop, the
+/// element's literal or the schema default.
+///
+/// Decision (plan desktop, phase 2): these live in the host config, not in
+/// `backend.js`, so a layout edit leaves the backend artifact unchanged and dev keeps
+/// the running backend (see `backend::controls`). The host hands them to the backend
+/// through `restored()`, overlaid with the values it mirrors. The set of controls is the
+/// backend's: named, known kinds, exposed by the form.
+///
+/// # Arguments
+/// * `form` - the form.
+///
+/// # Returns
+/// Control name to `{prop: value}`.
+pub fn initial_values(form: &Form) -> Map<String, Json> {
+    let root = &form.root;
+    let mut out = Map::new();
+    root.walk(&mut |element| {
+        if std::ptr::eq(element, root) || element.name.is_empty() || !form.exposes(&element.name) {
+            return;
+        }
+        let Some(kind) = schema::lookup(element.tag) else { return };
+        // Every prop, the schema default where the element sets none: deleting an
+        // attribute is a layout edit that the backend must see as well.
+        let values: Map<String, Json> = kind
+            .all_props()
+            .map(|spec| (spec.name.to_string(), element.prop(spec.name).map_or_else(|| crate::backend::default_value(spec), literal)))
+            .collect();
+        out.insert(element.name.clone(), Json::Object(values));
+    });
+    out
+}
+
+/// The bridge table of one form, narrowed to what its backend class exposes.
+///
+/// # Arguments
+/// * `form` - the form.
+///
+/// # Returns
+/// Control name to its table entry.
 fn form_bridge_table(form: &Form) -> Map<String, Json> {
     let mut table = bridge_table(&form.root);
     if form.backend.is_some() {
@@ -265,6 +305,10 @@ pub fn host_config(project: &Project) -> Json {
             "events": connected(&form.root),
             "controls": form_bridge_table(form),
         }));
+        let initial = initial_values(form);
+        if !initial.is_empty() {
+            forms.last_mut().expect("just pushed")["initial"] = Json::Object(initial);
+        }
     }
 
     let documents: Vec<Json> =

@@ -10,4 +10,4 @@
 pub mod command;
 pub use lunarstorm_compiler::developer;
 
-pub use command::{create, package, Registration, Type};
+pub use command::{create, create_templates, package, Registration, Template, Type};

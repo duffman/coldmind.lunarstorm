@@ -103,6 +103,11 @@ pub struct FormConfig {
     /// Property and event table of every control in the form (4d).
     #[serde(default)]
     pub controls: BTreeMap<String, ControlEntry>,
+    /// The layout's values of the controls the backend sees, `{control: {prop: value}}`.
+    /// Decision (plan desktop, phase 2): kept here, out of `backend.js`, so a layout edit
+    /// does not reload the backend; the backend gets them through `restored()`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub initial: BTreeMap<String, Map<String, Value>>,
 }
 
 /// One control's row in the shared property and event table.

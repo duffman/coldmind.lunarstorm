@@ -6,15 +6,18 @@ in the tab. A developer tool; the shipped desktop process never links it.
 
 ## Public surface
 
-Binary `lunarstorm-web <project> [--port <n>]`: builds the project once with
-`run_guarded(OutputDirPipeline)` and serves it on `http://127.0.0.1:<port>` (default 7878;
+Binary `lunarstorm-web <project> [--port <n>]`: builds the project once (a
+`lunar.project.json` forms app through `browser::project_build`, which takes the desktop
+compiler's generated source; any other directory with `run_guarded(OutputDirPipeline)`) and
+serves it on `http://127.0.0.1:<port>` (default 7878;
 `0` picks a free port; the bound address is printed). Exit 2 on bad arguments, 1 on build
 errors (printed as `<file>: <message>`) or a bind failure.
 
 `src/browser.rs`: `serve(build, listener)`, `page(build)` (injects `host.js` then the
 desktop shell first in `<head>`, replacing `__ZEBRA_CONFIG__` and `__ZEBRA_BOOT__`) and
 `resolve`. Routes: frontend files from the build, and under `/__zebra/`: `worker.js`,
-`backend.js` (bare `@desktop/*` imports rewritten), `bridge.js`, `api.js`.
+`backend.js` (bare host imports rewritten), `bridge.js`, `api.js` and `hostapi/<area>.js`,
+generated from the desktop host's declarations (`worker_module`).
 
 ## How it fits
 
@@ -44,5 +47,10 @@ The in-page host (`src/host.js`) and Worker (`src/worker.js`) have no automated 
   only, `no-store`. No HTTP crate by design.
 - The config is inlined into a `<script>`; `</` is escaped as `<\/` so a `</script>` in a
   JSON string cannot close it.
-- `BRIDGE_MODULE` and `API_MODULE` are copies of the modules the desktop process's former JS
-  thread provided; the Worker is their only consumer.
+- `bridge.js`, `api.js` and `hostapi/<area>.js` are generated from
+  `lunarstorm_host_desktop_backend::declarations()`, so they export what the desktop host
+  declares; `worker.js` holds only the transport and its module table, and the test
+  `the_worker_has_every_export_the_desktop_host_declares` fails when the table lacks one.
+  HostApi calls go to the page host as native calls, which refuses them (no browser `fs`).
+- A `lunar.project.json` app must be a forms app: another app's backend is a module graph
+  compiled for the desktop host, with no single source module for the Worker.

@@ -36,18 +36,23 @@ fn template() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../platform/desktop/types/app")
 }
 
+/// The template is the plan desktop, phase 7 starter: `Main` (greeting, a File and Help
+/// menu, a memo for an opened file, its window size kept) and `About`.
 #[test]
-fn the_app_template_is_one_valid_unified_form() {
+fn the_app_template_is_valid_unified_forms() {
     let extraction = extract(&template());
     assert_eq!(extraction.diagnostics, vec![], "the template must be a valid model");
     let project = extraction.project.expect("a valid project has a model");
     assert_eq!(project.application.prop("mainForm"), Some(&Value::Text("Main".into())));
 
-    assert_eq!(project.forms.len(), 1);
-    let form = &project.forms[0];
-    assert_eq!((form.name.as_str(), form.view.as_path()), ("Main", Path::new("src/forms/main.tsx")));
-    assert_eq!(form.outlets, ["greeting"]);
-    assert_eq!(form.actions, ["greetClick"]);
+    let mut names: Vec<&str> = project.forms.iter().map(|form| form.name.as_str()).collect();
+    names.sort();
+    assert_eq!(names, ["About", "Main"]);
+    let form = project.forms.iter().find(|form| form.name == "Main").expect("Main");
+    assert_eq!(form.view.as_path(), Path::new("src/forms/main.tsx"));
+    assert_eq!(form.outlets, ["greeting", "note", "status"]);
+    assert_eq!(form.actions, ["greetClick", "openClick", "aboutClick", "formCreate", "formClose"]);
+    assert_eq!(find(&form.root, "about").prop("onClick"), Some(&Value::Handler("aboutClick".into())));
     assert_eq!(find(&form.root, "greet").prop("onClick"), Some(&Value::Handler("greetClick".into())));
     let backend = form.backend.as_deref().expect("a unified form has a backend half");
     assert!(backend.contains("get greeting() { return this.find<Label>(\"greeting\"); }"), "{backend}");

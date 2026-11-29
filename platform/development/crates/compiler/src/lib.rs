@@ -177,7 +177,8 @@ pub fn build(root: &Path, target: &dyn Target, key: &Key, release: u64) -> Resul
         Key::Developer(file) => {
             let bytes = std::fs::read(file).map_err(|error| Error::Io(format!("{}: {error}", file.display())))?;
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-            let key = developer::DeveloperKey::open(&bytes, &developer::ROOT, now).map_err(|error| Error::Io(format!("{}: {error}", file.display())))?;
+            let root = developer::issuing_root().map_err(Error::Io)?;
+            let key = developer::DeveloperKey::open(&bytes, &root, now).map_err(|error| Error::Io(format!("{}: {error}", file.display())))?;
             let (metadata, who) = (key.metadata().to_vec(), key.developer.clone());
             (key.signer, metadata, who)
         }
@@ -360,6 +361,18 @@ fn tsc(root: &Path, config: &Path) -> Result<Option<String>, Error> {
     }
 }
 
+/// Where [`write`] puts a project's package.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `name` - the package name; `/` becomes `-` in the file name.
+///
+/// # Returns
+/// `<root>/build/<name>.jbn`; its trust file is `build/trust.json` beside it.
+pub fn package_path(root: &Path, name: &str) -> PathBuf {
+    root.join("build").join(format!("{}.jbn", name.replace('/', "-")))
+}
+
 /// Signs a package and writes it with a trust file that trusts its key.
 ///
 /// # Arguments
@@ -380,7 +393,7 @@ pub fn write(root: &Path, name: &str, mut builder: Builder, signer: &Signer, met
     }
     let bytes = builder.build(signer).map_err(|e| e.to_string())?;
     let build = root.join("build");
-    let package = build.join(format!("{}.jbn", name.replace('/', "-")));
+    let package = package_path(root, name);
     /// Names the file an I/O error concerns.
     fn cannot(path: &Path) -> impl Fn(std::io::Error) -> String + '_ {
         move |e| format!("{}: {e}", path.display())

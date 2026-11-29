@@ -148,7 +148,9 @@ w.onMessage((data) => ...); w.postMessage({ n: 1 }); await w.exited;   // {state
 ## Writing a host (checklist)
 
 1. Implement `Host`. Every method takes `&self`, so use interior mutability for state. State
-   `type Extensions<V: Vm> = ();` explicitly, because associated type defaults are unstable.
+   `type Extensions<V: Vm>` explicitly, because associated type defaults are unstable: `()` for
+   none, or a tuple such as the desktop backend's `(HostApi<V, Areas>,)`
+   (`platform/desktop/host/src/desktop_host_services.rs`).
 2. `Runtime::<QuickJs, MyHost>::new(host)?`, then optionally `limits(...)` and
    `register(bindings)`, then `start()`, then `load(Source::File | Text | Package)`.
 3. Drive it: `run()`, or `poll(Wait)` from your loop, or `hold(true)` + `post`.

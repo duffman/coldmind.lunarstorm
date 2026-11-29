@@ -1,7 +1,7 @@
 // Backend Worker of the browser host (spec 6.3, Browser): it gives the backend the same
 // `@desktop/bridge` and `@desktop/api` contract the JS thread's prelude does, over
 // postMessage. The server rewrites the backend's bare imports to /__zebra/bridge.js and
-// /__zebra/api.js, which read `globalThis.__zebra` set up here before the import.
+// /__zebra/api.js, which read `globalThis.__zebra.modules` set up here before the import.
 /** @type {((message: object) => unknown) | null} the generated form dispatch */
 let handler = null;
 /** @type {Map<string, Map<string, Record<string, unknown>>>} form -> control -> values */
@@ -10,6 +10,8 @@ const outbox = new Map();
 const pending = new Map();
 let nextCall = 0;
 let flushScheduled = false;
+/** @type {Record<string, Record<string, Record<string, unknown>>>} form -> control -> layout values, from `init` */
+let restore = {};
 
 /** Sends the property writes collected since the last flush, one update per form. */
 const flush = () => {
@@ -44,11 +46,13 @@ const bridge = Object.freeze({
     handler = fn;
   },
   /**
-   * Values carried over from a previous backend; the browser host never reloads.
-   * @returns {Record<string, Record<string, unknown>>} always empty
+   * The form's starting control values: the layout's (the host config's `initial`); the
+   * browser host never reloads, so nothing else is carried over.
+   * @param {string} form form name
+   * @returns {Record<string, Record<string, unknown>>} control -> values
    */
-  restored() {
-    return {};
+  restored(form) {
+    return restore[form] ?? {};
   },
 });
 
@@ -63,7 +67,19 @@ const native = new Proxy({}, {
   }),
 });
 
-globalThis.__zebra = Object.freeze({ bridge, native });
+// The modules the backend imports, by specifier. The served `/__zebra/bridge.js` and
+// `/__zebra/api.js` are generated from the desktop host's declarations and read their
+// exports from this table (browser.rs `worker_module`); a missing export fails the import.
+globalThis.__zebra = Object.freeze({
+  /** `lunarstorm:hostapi/<area>`: its functions are `native.<area>.<fn>`. */
+  hostapi: (area) => native[area],
+  modules: Object.freeze({
+    // modules:begin
+    '@desktop/bridge': Object.freeze({ setProperty: bridge.setProperty, serve: bridge.serve, restored: bridge.restored, default: bridge }),
+    '@desktop/api': Object.freeze({ native, default: native }),
+    // modules:end
+  }),
+});
 
 /**
  * Reports a backend error to the page host.
@@ -73,6 +89,12 @@ const report = (error) => postMessage({ type: 'error', message: String(error?.st
 console.log = (...args) => postMessage({ type: 'log', message: args.join(' ') });
 
 onmessage = ({ data }) => {
+  if (data.type === 'init') {
+    // The page host's first message; the backend is imported only after it.
+    restore = data.restore ?? {};
+    import('/__zebra/backend.js').then(() => postMessage({ type: 'loaded' }), report);
+    return;
+  }
   if (data.type === 'settle') {
     const call = pending.get(data.id);
     if (!call) return;
@@ -97,5 +119,3 @@ onmessage = ({ data }) => {
     report(error);
   }
 };
-
-import('/__zebra/backend.js').then(() => postMessage({ type: 'loaded' }), report);

@@ -64,4 +64,6 @@ desktop smoke test exercises the public command sequence and macOS launch.
 - On Windows the overlay is appended before `signtool` runs, because signtool puts the
   certificate table after it; signing first would break the trailer lookup.
 - Build the runtime with the `platform` profile, not `release` (abort-on-panic).
-- The `--runtime` binary is attached by copy; pack does not check it is a release runtime.
+- The `--runtime` binary is attached by copy. Its header must match `--target` (Mach-O for
+  macOS, PE `MZ` for Windows, ELF for Linux; `executable_target`), or nothing is written.
+  It is not checked to be a release runtime.

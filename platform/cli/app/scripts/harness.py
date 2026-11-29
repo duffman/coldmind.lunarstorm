@@ -39,6 +39,8 @@ import os
 import platform
 import shutil
 import signal
+import re
+import socket
 import subprocess
 import sys
 import time
@@ -76,7 +78,7 @@ DESKTOP_INPUT = "a.b"
 DESKTOP_OUTPUT = "a\\.b"
 
 # What `lunar create desktop` writes, besides generated node_modules/ and .lunar/.
-STARTER_FILES = {".gitignore", "README.md", "lunar.project.json", "src/app.tsx", "src/forms/main.tsx", "tsconfig.json"}
+STARTER_FILES = {".gitignore", "README.md", "lunar.project.json", "src/app.tsx", "src/forms/about.tsx", "src/forms/main.tsx", "tsconfig.json"}
 # The starter form's caption, which is its window's title.
 STARTER_TITLE = "Lunarstorm"
 # The host's line once a window's page has run and reached its backend.
@@ -195,15 +197,59 @@ class Window:
 
     tool = None  # the compiled WINDOWS_SWIFT, built on first use
 
-    def __init__(self, command, log):
-        """Starts `command`, its output going to `log`."""
+    def __init__(self, command, log, automate=False):
+        """Starts `command`, its output going to `log`; with `automate`, the app listens on
+        the automation socket (`LUNARSTORM_AUTOMATION`, lunarstorm-debug only) next to the log."""
         if Window.tool is None:
             source, Window.tool = WORK / "windows.swift", WORK / "windows"
             source.write_text(WINDOWS_SWIFT)
             subprocess.run(["swiftc", "-O", "-o", str(Window.tool), str(source)], check=True, capture_output=True)
         self.log_path = log
         self.log = open(log, "w")
-        self.process = subprocess.Popen([str(part) for part in command], stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+        self.socket_path = log.with_suffix(".sock") if automate else None
+        self.channel = None
+        environment = dict(os.environ)
+        environment.pop("LUNARSTORM_AUTOMATION", None)
+        if self.socket_path:
+            environment["LUNARSTORM_AUTOMATION"] = str(self.socket_path)
+        self.process = subprocess.Popen([str(part) for part in command], stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=environment)
+
+    def ask(self, request, check=True):
+        """Sends one automation request; returns the answer, failing the check on `ok: false`
+        unless `check` is false (polling: the element may not be rendered yet)."""
+        if self.channel is None:
+            self.wait("the automation socket", lambda: self.socket_path.exists(), 60)
+            connection = socket.socket(socket.AF_UNIX)
+            connection.connect(str(self.socket_path))
+            self.channel = (connection, connection.makefile("r"))
+        connection, lines = self.channel
+        connection.sendall((json.dumps(request) + "\n").encode())
+        answer = json.loads(lines.readline() or '{"ok": false, "error": "the app closed the socket"}')
+        expect(answer.get("ok") or not check, f"automation {json.dumps(request)} answered {json.dumps(answer, ensure_ascii=False)}", self.output()[-3000:])
+        return answer
+
+    def ready(self, form="Main"):
+        """Waits until the form's page has connected (automation `forms`)."""
+        ready = lambda: any(f["name"] == form and f["ready"] for f in self.ask({"op": "forms"})["forms"])
+        return self.wait(f"{form}'s page ready", ready, 90)
+
+    def click(self, control, form="Main"):
+        """Clicks a control of the form's page."""
+        self.ask({"op": "click", "form": form, "control": control})
+
+    def wait_text(self, control, text, form="Main", seconds=10):
+        """Waits until a control of the form's page shows `text`; returns it."""
+        seen = []
+
+        def shows():
+            answer = self.ask({"op": "text", "form": form, "control": control}, check=False)
+            seen.append(answer.get("text") if answer.get("ok") else answer.get("error"))
+            return seen[-1] == text
+
+        try:
+            return self.wait(f"{form}.{control} showing {text!r}", shows, seconds) and text
+        except Failed as failure:
+            raise Failed(f"{failure}\n--- last shown ---\n{seen[-1] if seen else '(nothing)'!r}")
 
     def titles(self):
         """The titles of the group's on-screen windows (`lunar` starts lunarstorm-debug as a child)."""
@@ -301,13 +347,82 @@ def starter_checks(h):
         return next(line.strip() for line in err.splitlines() if "TS2322" in line)
 
     def run_release():
-        window = Window([h.lunar, "run", project], base / "run.log")
+        window = Window([h.lunar, "run", project], base / "run.log", automate=True)
         try:
             title = window.wait_title(STARTER_TITLE)
             line = window.wait_connected()
+            window.ready()
+            window.click("greet")
+            shown = window.wait_text("greeting", "Hello ×1")
         finally:
             window.stop()
-        return f"window {title!r}\n{line}"
+        return f"window {title!r}\n{line}\nclicked Greet: the label shows {shown!r}"
+
+    def run_again():
+        started = time.time()
+        window = Window([h.lunar, "run", project], base / "again.log")
+        try:
+            window.wait_title(STARTER_TITLE, 30)
+            took = time.time() - started
+            reused = window.output()
+        finally:
+            window.stop()
+        expect("up to date" in reused, "the second lunar run rebuilt an unchanged project", reused)
+        expect(took < 5, f"the second lunar run took {took:.1f}s to open its window (limit 5s)", reused)
+        form.touch()
+        window = Window([h.lunar, "run", project], base / "touched.log")
+        try:
+            window.wait_title(STARTER_TITLE)
+            rebuilt = window.output()
+        finally:
+            window.stop()
+        expect("up to date" not in rebuilt and "development key" in rebuilt, "lunar run after touching the form did not rebuild", rebuilt)
+        return f"unchanged: window in {took:.1f}s, {next(l for l in reused.splitlines() if 'up to date' in l).strip()}\nform touched: rebuilt"
+
+    def debug_clicks():
+        window = Window([h.lunar, "debug", project], base / "clicks.log", automate=True)
+        try:
+            window.ready()
+            before = window.wait_text("greeting", "Hello")
+            window.click("greet")
+            window.click("greet")
+            shown = window.wait_text("greeting", "Hello ×2")
+        finally:
+            window.stop()
+        return f"label {before!r} → {shown!r} after two clicks on Greet"
+
+    def state_survives_layout_edit():
+        # Plan desktop, phase 2: a layout-only edit must refresh the page, not restart the
+        # backend, so the click count the backend holds goes on from where it was.
+        source = form.read_text()
+        edited = source.replace('caption="Greet"', 'caption="Greet again"')
+        expect(edited != source, "the starter has no Greet button caption; update the harness", source)
+        window = Window([h.lunar, "debug", project], base / "state.log", automate=True)
+        try:
+            window.ready()
+            window.wait_text("greeting", "Hello")  # rendered: `ready` is the page's hello, before its first render
+            window.click("greet")
+            window.wait_text("greeting", "Hello ×1")
+            form.write_text(edited)
+            window.wait_text("greet", "Greet again", seconds=60)
+            window.click("greet")
+            shown = window.wait_text("greeting", "Hello ×2")
+        finally:
+            window.stop()
+            form.write_text(source)
+        return f"clicked, edited the button caption (page shows 'Greet again'), clicked: label {shown!r}"
+
+    def no_variable_no_socket():
+        window = Window([h.lunar, "debug", project], base / "plain.log")
+        try:
+            window.wait_connected()
+            out = window.output()
+        finally:
+            window.stop()
+        expect("automation on" not in out, "the app listened without LUNARSTORM_AUTOMATION", out)
+        stray = [p.name for p in base.glob("*.sock") if p.name != "run.sock" and p.name != "clicks.sock"]
+        expect(not stray, f"socket files without the variable: {stray}")
+        return "no automation line, no socket file"
 
     def debug_edit():
         source = form.read_text()
@@ -334,14 +449,74 @@ def starter_checks(h):
             window.stop()
         return f"{bundle.name}: window {title!r}\n{line}"
 
+    def menu_about_quit():
+        """The starter's menus: Help › About opens the About form, File › Quit ends the app."""
+        window = Window([h.lunar, "debug", project], base / "menus.log", automate=True)
+        try:
+            window.ready()
+            window.ask({"op": "menu", "owner": "Main", "item": "about"})
+            window.ready("About")
+            window.ask({"op": "menu", "owner": "Main", "item": "quit"})
+            window.wait("the app quit", lambda: window.process.poll() is not None, 15)
+        finally:
+            window.stop()
+        return "Help › About: About's page ready\nFile › Quit: the app exited"
+
+    def web_template():
+        """`lunar create desktop --template web`: the page app builds type-checked and its page connects."""
+        web = base / "webapp"
+        h.ok(base, "create", "desktop", "webapp", "--template", "web")
+        written = project_file(web)
+        expect(written.get("type") == "app" and written.get("frontend", {}).get("root") == "frontend", "the web template's lunar.project.json", json.dumps(written, indent=2))
+        h.ok(web, "build")
+        expect((web / "build" / "webapp.jbn").is_file(), "no build/webapp.jbn")
+        window = Window([h.lunar, "run", web], base / "webapp.log")
+        try:
+            line = window.wait_connected()
+        finally:
+            window.stop()
+        return line
+
+    def publish():
+        """`lunar publish` with a developer key issued for this run: a signed app in build/publish/ that starts."""
+        issue = h.lunar.parent / "examples" / "issue"
+        expect(issue.is_file(), f"missing {issue} (the harness build makes it)")
+        root_der = base / "root.der"
+        made = subprocess.run([str(issue), "root", str(root_der)], capture_output=True, text=True)
+        expect(made.returncode == 0, f"issue root exited {made.returncode}", made.stdout + made.stderr)
+        numbers = re.search(r"\[([0-9,\s]+)\]", made.stdout)
+        expect(numbers is not None, "issue root printed no public key", made.stdout)
+        root = "".join(f"{int(n):02x}" for n in numbers.group(1).replace(" ", "").split(",") if n)
+        key = subprocess.run([str(issue), "developer", str(root_der), "harness", "1"], capture_output=True, text=True)
+        expect(key.returncode == 0, f"issue developer exited {key.returncode}", key.stdout + key.stderr)
+        key_file = base / "developer.json"
+        key_file.write_text(key.stdout)
+        status, out, err = h.run(project, "publish", "--key", key_file, env={"LUNARSTORM_TEST_ROOT": root})
+        expect(status == 0, f"lunar publish exited {status}", out + err)
+        apps = list((project / "build" / "publish").glob("*.app"))
+        expect(len(apps) == 1, "build/publish holds no app bundle", "\n".join(str(p) for p in (project / "build" / "publish").rglob("*")))
+        window = Window([next((apps[0] / "Contents" / "MacOS").iterdir())], base / "published.log")
+        try:
+            line = window.wait_connected()
+        finally:
+            window.stop()
+        return f"{apps[0].name} signed by developer 'harness'\n{line}"
+
     return [
         ("lunar create desktop starter: the files and lunar.project.json", create),
         ("project screen of the starter", screen),
         ("lunar build: the untouched starter, type-checked", build),
         ("lunar build: a type error in the form fails with TS2322", type_error),
-        ("lunar run: the starter's window opens and its page reaches the backend", run_release),
+        ("lunar run: the starter's window opens, its page reaches the backend, Greet answers", run_release),
+        ("lunar run again: the unchanged package is reused (< 5 s), a touched form rebuilds", run_again),
+        ("lunar debug: clicking Greet twice shows Hello ×2 (automation socket)", debug_clicks),
+        ("lunar debug without LUNARSTORM_AUTOMATION: no socket", no_variable_no_socket),
+        ("lunar debug: a layout edit keeps the backend's state (Hello ×2 after the edit)", state_survives_layout_edit),
         ("lunar debug: a source edit reaches the open window", debug_edit),
         ("lunarstorm-pack: the packed starter opens its window", packed),
+        ("lunar publish with a developer key: build/publish holds a signed app that starts", publish),
+        ("the starter's menus: Help › About opens About, File › Quit exits", menu_about_quit),
+        ("lunar create desktop --template web: builds type-checked, its page connects", web_template),
     ]
 
 
@@ -508,8 +683,12 @@ def binaries(args):
     """The directory holding the four binaries, building them unless --bin-dir."""
     if args.bin_dir:
         return args.bin_dir.resolve()
-    print("+ cargo build -p lunarstorm -p lunarstorm-platform -p lunarstorm-pack --bins", flush=True)
-    subprocess.run(["cargo", "build", "-p", "lunarstorm", "-p", "lunarstorm-platform", "-p", "lunarstorm-pack", "--bins"], cwd=ROOT, check=True)
+    # `test-root`: this lunar accepts a developer key issued by a root made for the run
+    # (`lunar publish` check); the `issue` example makes that root and key.
+    command = ["cargo", "build", "-p", "lunarstorm", "-p", "lunarstorm-platform", "-p", "lunarstorm-pack", "--bins",
+               "-p", "lunarstorm-project", "--example", "issue", "--features", "lunarstorm-compiler/test-root"]
+    print("+ " + " ".join(command), flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
     metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=ROOT))
     return Path(metadata["target_directory"]) / "debug"
 

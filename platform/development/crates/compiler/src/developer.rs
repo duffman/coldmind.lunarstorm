@@ -32,6 +32,30 @@ pub const ROOT: [u8; 32] = [
     53, 217,
 ];
 
+/// The root developer keys are checked against: [`ROOT`], or with the `test-root`
+/// feature, the key named by `LUNARSTORM_TEST_ROOT` when it is set.
+///
+/// # Returns
+/// The root public key.
+///
+/// # Errors
+/// `LUNARSTORM_TEST_ROOT` is set but is not 64 hex digits (`test-root` only).
+pub fn issuing_root() -> Result<[u8; 32], String> {
+    #[cfg(feature = "test-root")]
+    if let Ok(hex) = std::env::var("LUNARSTORM_TEST_ROOT") {
+        let bad = || format!("LUNARSTORM_TEST_ROOT is not 64 hex digits: {hex}");
+        if hex.len() != 64 || !hex.is_ascii() {
+            return Err(bad());
+        }
+        let mut root = [0u8; 32];
+        for (index, byte) in root.iter_mut().enumerate() {
+            *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).map_err(|_| bad())?;
+        }
+        return Ok(root);
+    }
+    Ok(ROOT)
+}
+
 /// The domain separator of a certificate.
 const DOMAIN: &[u8] = b"lunarstorm-developer-v1\0";
 

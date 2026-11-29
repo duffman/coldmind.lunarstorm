@@ -31,8 +31,11 @@ path = "src/bin/release.rs"
 
 [features]
 # `devtools` turns on WebView devtools; the debug runtime is built with it (6.3).
-default = ["devtools"]
+default = ["devtools", "automation"]
 devtools = ["wry/devtools"]
+# `automation`: the LUNARSTORM_AUTOMATION socket that drives a running app (src/automation.rs);
+# only lunarstorm-debug starts it, and lunarstorm-release is built without default features.
+automation = []
 
 [dependencies]
 lunarstorm-host-desktop-backend = { path = "../host" }

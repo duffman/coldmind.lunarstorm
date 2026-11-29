@@ -213,7 +213,7 @@ fn web(url: &str) -> String {
 ///
 /// # Returns
 /// The time, or `None` when nothing can be read.
-fn newest_source(root: &Path) -> Option<SystemTime> {
+pub(crate) fn newest_source(root: &Path) -> Option<SystemTime> {
     let mut newest = None;
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
     while let Some(dir) = pending.pop() {

@@ -111,12 +111,14 @@ mod tests {
         assert!(build.backend.source().is_none());
         let runtime = root.join("runtime");
         std::fs::write(&runtime, b"MZ runtime").unwrap();
+        let elf = root.join("runtime-linux");
+        std::fs::write(&elf, b"\x7fELF runtime").unwrap();
         let exe = package::package(&build, &attachment, &runtime, &root.join("windows"), Target::Windows, None).unwrap();
         let bytes = std::fs::read(exe).unwrap();
         let packed = split_overlay(&bytes).unwrap();
         assert_eq!(packed, attachment);
         assert_eq!(read_release(packed).unwrap().config, build.config);
-        let linux = package::package(&build, &attachment, &runtime, &root.join("linux"), Target::Linux, None).unwrap();
+        let linux = package::package(&build, &attachment, &elf, &root.join("linux"), Target::Linux, None).unwrap();
         assert_eq!(std::fs::read(attached_path(&linux.join("notes"))).unwrap(), attachment);
         let mut tampered = package;
         *tampered.last_mut().unwrap() ^= 1;

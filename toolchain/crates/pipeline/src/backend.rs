@@ -38,7 +38,13 @@ const RUNTIME: &str = include_str!("../assets/forms.ts");
 pub const RUNTIME_MODULE: &str = "@desktop/forms";
 
 /// The modules the host provides; never bundled.
-pub const HOST_MODULES: [&str; 2] = ["@desktop/bridge", "@desktop/api"];
+///
+/// Decision (plan desktop, phase 7): `lunarstorm:hostapi/fs` is listed, so a form's
+/// backend reads and writes files through the host's `fs` area (the starter opens a
+/// text file and keeps its settings with it). Each HostApi module is named, since
+/// rolldown's `external` takes names; a new host area is added here when a backend
+/// needs it.
+pub const HOST_MODULES: [&str; 3] = ["@desktop/bridge", "@desktop/api", "lunarstorm:hostapi/fs"];
 
 /// The value a prop has when the view resource does not set it.
 ///
@@ -64,8 +70,8 @@ pub fn default_value(spec: &PropSpec) -> Json {
     }
 }
 
-/// Builds the control table of one owner: name to `[kind, initial values]` for
-/// every named element under `root`.
+/// Builds the control table of one owner: name to `[kind, schema defaults]` for
+/// every named element under `root` the form exposes.
 ///
 /// # Arguments
 /// * `form` - the form and its bridge exposure rules.
@@ -80,13 +86,14 @@ fn controls(form: &Form) -> Map<String, Json> {
             return;
         }
         let Some(kind) = schema::lookup(element.tag) else { return };
+        // Fix (plan desktop, phase 2): the layout's own values (a caption) were written
+        // here, so a layout edit changed backend.js and dev reloaded the backend, losing
+        // its state. Decision: the table holds schema defaults only; the layout values
+        // are the host config's `initial` (see `host::initial_values`), which the backend
+        // receives through `restored()` at start and as `<control>.@layout` updates in dev.
         let mut values = Map::new();
         for spec in kind.all_props() {
-            let value = match element.prop(spec.name) {
-                Some(value) => literal(value),
-                None => default_value(spec),
-            };
-            values.insert(spec.name.to_string(), value);
+            values.insert(spec.name.to_string(), default_value(spec));
         }
         table.insert(element.name.clone(), json!([element.tag, values]));
     });
@@ -230,6 +237,38 @@ impl Drop for WorkDir {
     }
 }
 
+/// Removes the work directory's name from the bundler's module comments.
+///
+/// Fix (plan desktop, phase 2: a layout edit lost the backend's state): the bundler
+/// heads each module with a `// <path>` comment, and the work directory's name is new
+/// on every build (see [`WorkDir::new`]). Every rebuild therefore produced a different
+/// `backend.js`, and dev (`changes::classify`) reloaded the backend after any edit, a
+/// caption included. Decision: those comment lines keep only the file name
+/// (`// forms.ts`, `// entry.js`); the work directory stays unique, since concurrent
+/// builds need that. Dropped alternative: a fixed work directory name, which would
+/// bring back the shared-directory race.
+///
+/// # Arguments
+/// * `code` - the bundled module.
+/// * `work` - the work directory of this run.
+///
+/// # Returns
+/// The module with stable comments.
+fn stable_comments(code: &str, work: &Path) -> String {
+    let Some(name) = work.file_name().map(|name| format!("{}/", name.to_string_lossy())) else { return code.to_owned() };
+    let mut out = String::with_capacity(code.len());
+    for line in code.split_inclusive('\n') {
+        match (line.starts_with("// "), line.find(&name)) {
+            (true, Some(at)) => {
+                out.push_str("// ");
+                out.push_str(&line[at + name.len()..]);
+            }
+            _ => out.push_str(line),
+        }
+    }
+    out
+}
+
 /// Generates and bundles the backend artifact of a project.
 ///
 /// # Arguments
@@ -291,7 +330,7 @@ pub fn generate(project: &Project, root: &Path) -> Result<String, String> {
             Output::Asset(_) => None,
         });
         match (chunks.next(), chunks.next()) {
-            (Some(chunk), None) => Ok(chunk.code.clone()),
+            (Some(chunk), None) => Ok(stable_comments(&chunk.code, &work.0)),
             // The host loads exactly one module; a dynamic import would need a second.
             _ => Err("the backend must bundle into one module; remove dynamic imports from form classes and models".into()),
         }

@@ -34,6 +34,8 @@ pub struct ItemRef {
     pub events: Vec<String>,
     /// Action the item executes, if any.
     pub action: Option<String>,
+    /// Predefined role (`quit`, `copy`, …) of the item, if any.
+    pub role: Option<String>,
     /// Native handle.
     handle: Option<Handle>,
 }
@@ -99,13 +101,26 @@ impl Menus {
             self.names.insert((owner.to_owned(), cfg.name.clone()), id.clone());
             self.items.insert(
                 id.clone(),
-                ItemRef { owner: owner.to_owned(), name: cfg.name.clone(), events: cfg.events.clone(), action: cfg.action.clone(), handle },
+                ItemRef {
+                    owner: owner.to_owned(),
+                    name: cfg.name.clone(),
+                    events: cfg.events.clone(),
+                    action: cfg.action.clone(),
+                    role: cfg.role.clone(),
+                    handle,
+                },
             );
         };
         if caption == "-" {
             return Box::new(PredefinedMenuItem::separator());
         }
         if let Some(role) = &cfg.role {
+            // Fix (plan desktop, phase 7; harness "the starter's menus: … File › Quit exits"):
+            // role items were never recorded, so the automation `menu` op answered "no menu
+            // item quit". They are recorded by name with their role (no handle: predefined
+            // items take no property writes), and `on_menu` performs the `quit` role through
+            // the host's own quit path.
+            record(None);
             let text = (!caption.is_empty()).then_some(caption.as_str());
             let about = AboutMetadata {
                 name: Some(config.application.name.clone()),
@@ -145,7 +160,7 @@ impl Menus {
             self.names.insert((owner.to_owned(), cfg.name.clone()), id.clone());
             self.items.insert(
                 id.clone(),
-                ItemRef { owner: owner.to_owned(), name: cfg.name.clone(), events: vec![], action: None, handle: Some(Handle::Sub(sub.clone())) },
+                ItemRef { owner: owner.to_owned(), name: cfg.name.clone(), events: vec![], action: None, role: None, handle: Some(Handle::Sub(sub.clone())) },
             );
             return Box::new(sub);
         }
@@ -172,6 +187,19 @@ impl Menus {
     /// The item.
     pub fn clicked(&self, id: &str) -> Option<&ItemRef> {
         self.items.get(id)
+    }
+
+    /// The menu id of a named item, as a click on it reports it.
+    ///
+    /// # Arguments
+    /// * `owner` - owning form or `@application`.
+    /// * `name` - the item's name.
+    ///
+    /// # Returns
+    /// The id, or `None` when no such item was built.
+    #[cfg(feature = "automation")]
+    pub fn id_of(&self, owner: &str, name: &str) -> Option<&str> {
+        self.names.get(&(owner.to_owned(), name.to_owned())).map(String::as_str)
     }
 
     /// Applies property values written by the backend to a menu item.
