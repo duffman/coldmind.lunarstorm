@@ -26,3 +26,6 @@ serde_json.workspace = true
 tempfile.workspace = true
 # The tests run the commands through the real command-line host.
 lunar-cli-host = { path = "../../crates/cli-host" }
+
+[lib]
+path = "src/lunar_project.rs"

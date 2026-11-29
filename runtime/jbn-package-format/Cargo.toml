@@ -23,3 +23,6 @@ getrandom = "0.3"
 zeroize = "1"
 serde_json.workspace = true
 zstd = { version = "0.13", optional = true }
+
+[lib]
+path = "src/lunar_jbn_package_format.rs"

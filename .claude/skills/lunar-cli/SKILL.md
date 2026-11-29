@@ -41,7 +41,7 @@ Mounted packages today: `runtime` (`run`, `debug`, `jbn`, `types`), `build` (`bu
 4. **Mount.** In `platform/cli/app/Cargo.toml`, add the crate as an
    `optional = true` dependency and a feature named after the package
    (`<id> = ["dep:<crate>"]`). Add the feature to `default` unless the user says
-   otherwise. In `platform/cli/app/src/main.rs`, add
+   otherwise. In `platform/cli/app/src/lunar.rs`, add
    `#[cfg(feature = "<id>")] let cli = cli.package(<crate>::command::package());` and a
    row in the module doc table.
 5. **Test** (see Verify), then **document**: add a row to the package table and the

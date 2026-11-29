@@ -20,3 +20,6 @@ serde_json.workspace = true
 # The desktop host's declarations: the real input the desktop compiler passes.
 lunar-host-desktop-backend = { path = "../../../desktop/host" }
 tempfile.workspace = true
+
+[lib]
+path = "src/lunar_hostapi_client.rs"

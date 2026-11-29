@@ -1,5 +1,5 @@
 //! The package manager on the `lunar` command line, built on jetpack with the
-//! [`Http`] transport. `platform/cli/app/src/main.rs` mounts [`package`] behind the
+//! [`Http`] transport. `platform/cli/app/src/lunar.rs` mounts [`package`] behind the
 //! `packages` feature.
 //!
 //! ```text

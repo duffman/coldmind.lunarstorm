@@ -4,7 +4,7 @@
 # The packages it mounts are chosen here, one Cargo feature each, so a build can
 # carry any subset: `cargo build -p lunar --no-default-features --features build`
 # gives a CLI with only `build`. Mounting a new package = an optional dependency, a
-# feature, and one `.package(...)` line in `src/main.rs` (see doc/cli.md).
+# feature, and one `.package(...)` line in `src/lunar.rs` (see doc/cli.md).
 [package]
 name = "lunar"
 version = "0.1.0"
@@ -14,7 +14,7 @@ description = "LunarStorm command line: the runtime (`run`), the project tools (
 
 [[bin]]
 name = "lunar"
-path = "src/main.rs"
+path = "src/lunar.rs"
 
 [features]
 default = ["runtime", "build", "frontend", "project", "packages"]

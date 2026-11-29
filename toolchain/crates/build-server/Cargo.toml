@@ -7,11 +7,12 @@ publish = false
 description = "Generic build server using the toolchain compiler, development server and bundler"
 
 [lib]
+path = "src/ls_build_server.rs"
 name = "ls_build_server"
 
 [[bin]]
 name = "ls-build-server"
-path = "src/main.rs"
+path = "src/ls_build_server_main.rs"
 
 [dependencies]
 anyhow.workspace = true

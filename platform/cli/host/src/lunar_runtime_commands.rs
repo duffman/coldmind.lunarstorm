@@ -1,7 +1,7 @@
 //! The `runtime` package of the `lunar` command line: `run`, `debug` and `jbn`.
 //!
 //! Every crate that adds commands to `lunar` exposes them from `src/command.rs` as
-//! `command::package()`; `platform/cli/app/src/main.rs` mounts this one behind the
+//! `command::package()`; `platform/cli/app/src/lunar.rs` mounts this one behind the
 //! `runtime` feature. The host (`lunar-cli-host`) parses the command line,
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!

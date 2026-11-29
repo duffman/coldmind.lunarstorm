@@ -35,3 +35,6 @@ lunar-cli-host = { path = "../../crates/cli-host" }
 [[test]]
 name = "command"
 required-features = ["command"]
+
+[lib]
+path = "src/jetpack.rs"

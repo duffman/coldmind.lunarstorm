@@ -4,7 +4,7 @@
 |---|---|---|
 | **Runtime** | one VM instance + its event loop + module loader + fs/net, on one thread; `Runtime<V, H>` | `event-loop-runtime/src/runtime_instance.rs` |
 | **host** | the program that owns a Runtime and answers `Host` (stdio, exit, policy, clocks) | `event-loop-runtime/src/host_services_trait.rs`, `platform/cli/host`, `platform/desktop/host` |
-| **VM** / **engine** | the contract (`Vm` marker type) / the thing behind it (quickjs-ng) | `engine-contract/src/lib.rs` |
+| **VM** / **engine** | the contract (`Vm` marker type) / the thing behind it (quickjs-ng) | `engine-contract/src/lunar_engine_contract.rs` |
 | **adapter** | the crate implementing the contract for one engine | `engines/quickjs` |
 | **Instance** | engine heap + GC + job queue + limits + interrupt (`JSRuntime`) | contract |
 | **Context** | one realm (`JSContext`) | contract |
@@ -43,7 +43,7 @@
 | **hold** | host keeps an idle loop alive for posted work | `Runtime::hold` |
 | **pulse** | counter, odd while JS runs; read by a budget watchdog | `Runtime::pulse`, `Host::PULSE` |
 | **epoch** | one desktop backend instance; reload = new Runtime with the next epoch | `platform/desktop/host` |
-| **Shell** | what the desktop process implements for the backend thread | `platform/desktop/host/src/lib.rs` |
+| **Shell** | what the desktop process implements for the backend thread | `platform/desktop/host/src/lunar_host_desktop_backend.rs` |
 | **worker** | `lunar:worker`: a full Runtime on its own thread and VM | `event-loop-runtime/src/worker_threads_module.rs` |
 | **facade** / **body** | a CommonJS file's `#esm` re-export module / the module holding its code | `module-sources/src/load_time_esm_transforms.rs` |
 | **`.jbn`** | signed package: CBOR manifest + Ed25519 signature + bytecode blobs + import table | `runtime/jbn-package-format` |

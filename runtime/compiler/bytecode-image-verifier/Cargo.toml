@@ -12,3 +12,6 @@ sha2="0.10.9"
 
 [build-dependencies]
 sha2="0.10.9"
+
+[lib]
+path = "src/qjs_bytecode_image_verifier.rs"

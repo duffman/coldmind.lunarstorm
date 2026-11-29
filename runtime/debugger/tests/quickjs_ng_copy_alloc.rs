@@ -3,6 +3,7 @@
 use coldmind_runtime::{engine::*, engines::quickjs_ng::QuickJsNgEngine};
 #[path = "support/copy_allocator.rs"]
 mod allocator;
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 
 #[test]

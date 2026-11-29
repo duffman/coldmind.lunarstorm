@@ -12,3 +12,6 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Command-line package contract: command trees, argument specs, invocations and contexts"
+
+[lib]
+path = "src/lunar_cli_contract.rs"

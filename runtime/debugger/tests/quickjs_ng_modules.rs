@@ -1,6 +1,7 @@
 //! Real native static graph behavior. Tests execute during final qualification only.
 #![cfg(feature = "quickjs-ng")]
 #[path = "support/no_services.rs"]
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{engine::*, engines::quickjs_ng::QuickJsNgEngine};
 fn source(text: &str) -> ScriptSource {

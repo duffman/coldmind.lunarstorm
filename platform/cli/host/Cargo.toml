@@ -32,3 +32,6 @@ serde_json.workspace = true
 lunar-typescript-declarations = { path = "../../../runtime/typescript-declarations" }
 lunar-host-desktop-backend = { path = "../../desktop/host", default-features = false }
 libc = "0.2"
+
+[lib]
+path = "src/lunar_host_command_line.rs"

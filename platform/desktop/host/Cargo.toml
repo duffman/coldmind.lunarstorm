@@ -57,3 +57,6 @@ required-features = ["shell"]
 [dev-dependencies]
 # tests/desktop_backend_lifecycle.rs writes a backend to disk to package it.
 tempfile.workspace = true
+
+[lib]
+path = "src/lunar_host_desktop_backend.rs"

@@ -1,3 +1,4 @@
+#[path = "support/jetpack_test_support.rs"]
 mod support;
 use jetpack::{lockfile::Lockfile, peer};
 use serde_json::json;

@@ -24,7 +24,7 @@ BENCH        runtime/benchmarks   http/tcp/loop benchmarks against node and bun
 The rule at both of `runtime/event-loop-runtime`'s boundaries: it names no engine type and no host type.
 `Runtime<V: Vm, H: Host>` is monomorphized, so a call into the engine or the host is a direct
 call. Engines and hosts are chosen in exactly two places: `Runtime::<QuickJs, CliHost>` in
-`platform/cli/host/src/lunar_runtime_commands.rs`, and `pub type Engine = QuickJs` in `platform/desktop/host/src/lib.rs`.
+`platform/cli/host/src/lunar_runtime_commands.rs`, and `pub type Engine = QuickJs` in `platform/desktop/host/src/lunar_host_desktop_backend.rs`.
 
 Much of this was ported from an earlier project, *jetbunny*, and the name survives in the
 engine patches (`jetbunny-*-v1`), in `JS_Jetbunny*` symbols, in `debugger/tests/jetbunny_*`, and

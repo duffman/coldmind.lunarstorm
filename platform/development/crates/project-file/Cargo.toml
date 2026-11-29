@@ -16,3 +16,6 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[lib]
+path = "src/lunar_project_file.rs"

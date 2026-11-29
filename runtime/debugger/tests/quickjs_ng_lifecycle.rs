@@ -9,6 +9,7 @@ use coldmind_runtime::{
     vm::*,
 };
 use std::{cell::RefCell, rc::Rc};
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 
 fn source(text: &str) -> ScriptSource {

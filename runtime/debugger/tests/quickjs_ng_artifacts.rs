@@ -2,6 +2,7 @@
 #![cfg(feature = "quickjs-ng")]
 
 use coldmind_runtime::{engine::*, engines::quickjs_ng::QuickJsNgEngine};
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 
 fn source(program: &str) -> ScriptSource {

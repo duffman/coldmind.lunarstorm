@@ -30,3 +30,6 @@ serde_json = "1"
 tauri = { version = "2", default-features = false, features = ["test"] }
 tokio = { version = "1", features = ["rt", "net", "sync", "time"] }
 tempfile.workspace = true
+
+[lib]
+path = "src/tauri_plugin_devtools.rs"

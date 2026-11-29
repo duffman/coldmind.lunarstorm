@@ -56,7 +56,7 @@ cargo build --profile platform --no-default-features --bin lunar-release --bin l
 ## AppRuntime (provisional)
 
 The host talks to the app's runtime only through `runtime::AppRuntime`
-(`desktop/app/src/runtime/mod.rs`): `send` / `send_blocking` carry `HostMessage` (`Load`,
+(`desktop/app/src/runtime.rs`): `send` / `send_blocking` carry `HostMessage` (`Load`,
 validated `event`/`request`/`cancel` envelopes, `Stop`); the runtime answers with
 `RuntimeMessage` through `RuntimeContext::out`. It must report `Loaded` for every `Load`
 and answer every `request`.

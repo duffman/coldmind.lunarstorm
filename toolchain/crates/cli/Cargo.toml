@@ -13,7 +13,7 @@ description = "lunar serve, bundle, preview and transpile: frontend development 
 # `lunar`, and those tests run against that binary in platform/cli/app/tests.
 [lib]
 name = "devtools_cli"
-path = "src/lib.rs"
+path = "src/devtools_cli.rs"
 
 [dependencies]
 anyhow.workspace = true

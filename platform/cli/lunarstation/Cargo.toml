@@ -5,7 +5,7 @@
 # package switches, so `cargo build -p lunarstation --no-default-features --features
 # build` gives a `lunarstation` with only `build`. Its own commands go in as one more
 # package: an optional dependency, a feature, and one `.package(...)` line in
-# `src/main.rs`.
+# `src/lunarstation.rs`.
 [package]
 name = "lunarstation"
 version = "0.1.0"
@@ -15,7 +15,7 @@ description = "Lunarstation command line: the LunarStorm packages mounted on the
 
 [[bin]]
 name = "lunarstation"
-path = "src/main.rs"
+path = "src/lunarstation.rs"
 
 [features]
 default = ["runtime", "build", "frontend", "project", "packages"]

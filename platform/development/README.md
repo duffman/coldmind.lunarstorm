@@ -54,7 +54,7 @@ with `no tsconfig.json`. A dev build (`lunar debug`) is not type-checked. Packag
 ## Public surface
 
 - `command::package()`: the `build` package (`build`, `publish`, `dev`) with the project screen as its context section.
-- `command::projects() -> (Runner, Runner)`: the `run` and `debug` runners for a project directory, handed to the runtime package by `platform/cli/app/src/main.rs`.
+- `command::projects() -> (Runner, Runner)`: the `run` and `debug` runners for a project directory, handed to the runtime package by `platform/cli/app/src/lunar.rs`.
 - `command::Runner`: `fn(&Path, &[String]) -> Result<i32, Failure>`.
 - `overview::sections()`: the project screen.
 - `target(kind) -> &dyn Target`.

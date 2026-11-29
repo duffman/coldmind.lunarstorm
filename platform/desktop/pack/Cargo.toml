@@ -10,7 +10,7 @@ description = "LunarStorm platform: packages an application for macOS, Windows a
 
 [[bin]]
 name = "lunar-pack"
-path = "src/main.rs"
+path = "src/lunar_pack.rs"
 
 [dependencies]
 lunar-platform = { path = "../app", default-features = false }

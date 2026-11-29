@@ -2,7 +2,7 @@
 
 One folder, two packages (plan D6):
 
-- the Cargo crate **`lunar-typescript-declarations`** (`src/lib.rs`): turns the Runtime's
+- the Cargo crate **`lunar-typescript-declarations`** (`src/lunar_typescript_declarations.rs`): turns the Runtime's
   declarations (`ModuleDecl`, `Item`, `Ty` in `runtime/engine-contract/src/native_declarations.rs`) into `.d.ts`;
 - the npm package **`lunartypes`** (`package.json`): those files, generated into
   `dist/` and committed.

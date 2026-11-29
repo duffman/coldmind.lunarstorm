@@ -15,3 +15,6 @@ lunar-jbn-package-format = { path = "../../../../runtime/jbn-package-format" }
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[lib]
+path = "src/lunar_cli_compiler.rs"

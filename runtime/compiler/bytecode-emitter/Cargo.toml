@@ -8,3 +8,6 @@ license="MIT"
 qjs-scalar-ssa-ir={path="../scalar-ssa-ir"}
 qjs-js-parser-frontend={path="../js-parser-frontend"}
 qjs-bytecode-image-verifier={path="../bytecode-image-verifier"}
+
+[lib]
+path = "src/qjs_bytecode_emitter.rs"

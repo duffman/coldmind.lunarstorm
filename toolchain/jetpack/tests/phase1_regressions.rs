@@ -1,4 +1,5 @@
 //! Phase 1 correctness regressions, running entirely against a mock registry.
+#[path = "support/jetpack_test_support.rs"]
 mod support;
 use jetpack::{
     lockfile::Lockfile,

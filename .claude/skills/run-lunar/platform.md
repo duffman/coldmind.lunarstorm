@@ -21,7 +21,7 @@ carries its packages in the `.jbn`; it runs with `node_modules` gone.
 
 ## `lunar`: the command line (`platform/cli/app`)
 
-`src/main.rs` mounts one package per Cargo feature on `crates/cli-host`. The default features are
+`src/lunar.rs` mounts one package per Cargo feature on `crates/cli-host`. The default features are
 all five:
 
 | feature | package (crate) | commands |

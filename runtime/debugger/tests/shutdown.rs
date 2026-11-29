@@ -1,4 +1,5 @@
 //! Real owner teardown, destructor containment, and stale producer isolation.
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{debug::DebugRequirements, engine::*, scheduler::*, vm::*};
 use std::{

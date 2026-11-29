@@ -9,6 +9,7 @@ publish = false
 description = "Model extraction: reads app.tsx and every view resource from the AST, never executes them"
 
 [lib]
+path = "src/lunar_model.rs"
 name = "lunar_model"
 
 [dependencies]

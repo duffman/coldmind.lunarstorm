@@ -31,8 +31,8 @@ into the platform binary; it is never loaded at run time.
 | `native.<ns>.<method>(...)` | `platform/desktop/host/src/desktop_bridge_natives.rs`, a `Proxy` over any namespace and method | no change for a flat namespace: it already resolves. Groups need a deeper path (`groups.md`) |
 | the gate | `HostConfig::allows_native` (`platform/desktop/app/src/manifest.rs`), called from `platform/desktop/app/src/runtime/lunar.rs` before routing | decides `ns.method` or `ns.*` |
 | the router | `NativeServices::call` (`platform/desktop/app/src/native.rs`), a `match call.ns` over the built-ins | gains an extension map after the built-ins |
-| `NativeRouter::release_epoch` | `platform/desktop/app/src/runtime/mod.rs` | called when a backend is retired (§6.2) |
-| `NativeCall`, `Completer` | `platform/desktop/app/src/runtime/mod.rs` | what a command receives and answers with |
+| `NativeRouter::release_epoch` | `platform/desktop/app/src/runtime.rs` | called when a backend is retired (§6.2) |
+| `NativeCall`, `Completer` | `platform/desktop/app/src/runtime.rs` | what a command receives and answers with |
 
 ## Crate layout
 
@@ -44,7 +44,7 @@ into the platform binary; it is never loaded at run time.
 
 Decision: the trait lives in its own crate (self-contained parts are their own package), so an extension
 does not build `tao`, `wry` or the runtime. `NativeCall` and `Completer` move there from
-`platform/desktop/app/src/runtime/mod.rs`; `lunar-platform` re-exports them.
+`platform/desktop/app/src/runtime.rs`; `lunar-platform` re-exports them.
 
 ## The `Extension` trait
 

@@ -1,5 +1,7 @@
 //! Engine registry selection: an engine is chosen explicitly by id, never by default.
 
+#[path = "support/lunar_debugger_test_support.rs"]
+
 mod support;
 use coldmind_runtime::{engine::*, engines::*};
 use std::{cell::Cell, rc::Rc};

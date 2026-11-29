@@ -32,3 +32,6 @@ thiserror.workspace = true
 proptest.workspace = true
 tempfile.workspace = true
 oj_env.workspace = true
+
+[lib]
+path = "src/oj_compiler.rs"

@@ -11,3 +11,6 @@ description = "LunarStorm extensions: names, manifest, plugin hosts and load-tim
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
+
+[lib]
+path = "src/lunar_extension.rs"

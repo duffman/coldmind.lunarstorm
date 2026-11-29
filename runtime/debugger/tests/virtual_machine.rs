@@ -1,4 +1,5 @@
 //! Phase 9: the public facade owns one bridge/context and uses scheduler turns.
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{debug::DebugRequirements, engine::*, scheduler::ScriptErrorPolicy, vm::*};
 use static_assertions::{assert_impl_all, assert_not_impl_any};

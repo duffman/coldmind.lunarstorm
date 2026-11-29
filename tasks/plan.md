@@ -35,7 +35,7 @@ structure can be tested (worker threads, Task 4), the plan says so and names the
 
 #### Task 1: Links cannot widen a root (review #1, plan review #5, #6)
 
-**Description:** In `within()` (`platform/desktop/host/src/lib.rs`), a component that
+**Description:** In `within()` (`platform/desktop/host/src/lunar_host_desktop_backend.rs`), a component that
 `symlink_metadata` reports as a symlink but that cannot be canonicalised refuses the path (D5).
 In `fs.rs`, an existing regular file with `nlink > 1` is refused (D4), using the `fstat` of
 Task 3. Comments at both sites name the defect, the decision and the dropped alternative.
@@ -50,7 +50,7 @@ Task 3. Comments at both sites name the defect, the decision and the dropped alt
 
 **Verification:** `cargo test -p lunar-host-desktop --test backend`
 **Dependencies:** Task 3 (for the hard-link half: it uses the open handle's `fstat`) ·
-**Files:** `platform/desktop/host/src/lib.rs`, `src/fs.rs`, `tests/backend.rs` · **Scope:** S
+**Files:** `platform/desktop/host/src/lunar_host_desktop_backend.rs`, `src/fs.rs`, `tests/backend.rs` · **Scope:** S
 
 #### Task 2: The backend's `node:fs` no longer inherits `permissions.fs` (D1)
 
@@ -67,7 +67,7 @@ as both.
 - [ ] `tests/e2e_hostapi.rs` (WebView `fs.readText` under `permissions.fs`) stays green.
 
 **Verification:** `cargo test -p lunar-platform` · `cargo test -p lunar-host-desktop`
-**Dependencies:** None · **Files:** `platform/desktop/host/src/lib.rs`, `src/main.rs`,
+**Dependencies:** None · **Files:** `platform/desktop/host/src/lunar_host_desktop_backend.rs`, `src/main.rs`,
 `tests/backend.rs` (the `Program` literal), `platform/desktop/app/src/runtime/lunar.rs`,
 `platform/desktop/app/src/runtime/tests.rs` · **Scope:** M
 
@@ -120,7 +120,7 @@ does the same before truncating. `list` maps `NotADirectory` to `ENOTDIR`.
 
 **Verification:** `cargo test -p lunar-host-desktop` · `cargo test -p lunar-platform --test e2e_hostapi`
 **Dependencies:** Tasks 1, 3 (their checks move into the job unchanged) · **Files:**
-`platform/desktop/host/src/lib.rs`, `src/fs.rs`, `js/desktop.js` · **Scope:** M
+`platform/desktop/host/src/lunar_host_desktop_backend.rs`, `src/fs.rs`, `js/desktop.js` · **Scope:** M
 
 #### Task 5: Results are bounded (review #3, plan review #4, #8, #13)
 
@@ -144,7 +144,7 @@ and window).
 
 #### Task 6: A new page does not inherit the old page's calls (review #2, plan review #2, #9)
 
-**Description:** Implement D8 in `on_ipc`'s `Inbound::Hello` (`platform/desktop/app/src/ui/mod.rs`).
+**Description:** Implement D8 in `on_ipc`'s `Inbound::Hello` (`platform/desktop/app/src/ui.rs`).
 
 **Acceptance criteria:**
 - [ ] New e2e test `a_reloaded_page_does_not_inherit_the_old_pages_calls` with its own fixture
@@ -158,7 +158,7 @@ and window).
   - Expected `reload.txt == "ok"`; today it is `"EREFUSED"` (red).
 
 **Verification:** `cargo test -p lunar-platform --test e2e_hostapi`
-**Dependencies:** None · **Files:** `platform/desktop/app/src/ui/mod.rs`,
+**Dependencies:** None · **Files:** `platform/desktop/app/src/ui.rs`,
 `platform/desktop/app/tests/e2e_hostapi.rs` · **Scope:** S
 
 #### Task 7: At most `MAX_CALLS` in flight per form (review #4)
@@ -171,7 +171,7 @@ and window).
   `codes.txt`. Expected: 64 × `ok`, 1 × `EAGAIN`; today 65 × `ok` (red).
 
 **Verification:** `cargo test -p lunar-platform --test e2e_hostapi`
-**Dependencies:** Task 6 · **Files:** `platform/desktop/app/src/ui/mod.rs`,
+**Dependencies:** Task 6 · **Files:** `platform/desktop/app/src/ui.rs`,
 `platform/desktop/app/tests/e2e_hostapi.rs` · **Scope:** S
 
 ### Checkpoint: Robustness
@@ -184,7 +184,7 @@ and window).
 
 #### Task 8: Every runtime answers every call (D9)
 
-**Description:** The contract line in `platform/desktop/app/src/runtime/mod.rs` says every `call`
+**Description:** The contract line in `platform/desktop/app/src/runtime.rs` says every `call`
 gets a `result`. `MockRuntime` answers `EUNAVAIL` with the call's id.
 
 **Acceptance criteria:**
@@ -192,18 +192,18 @@ gets a `result`. `MockRuntime` answers `EUNAVAIL` with the call's id.
   `EUNAVAIL` and the same id within 1 s. Today nothing arrives (red, by `recv_timeout`).
 
 **Verification:** `cargo test -p lunar-platform` · **Dependencies:** None ·
-**Files:** `src/runtime/mock.rs`, `src/runtime/mod.rs`, `src/runtime/tests.rs` · **Scope:** S
+**Files:** `src/runtime/mock.rs`, `src/runtime.rs`, `src/runtime/tests.rs` · **Scope:** S
 
 #### Task 9: One list of areas (D10)
 
-**Description:** `pub type Areas = (Fs,)` in `platform/desktop/host/src/lib.rs`; `spec()` and
+**Description:** `pub type Areas = (Fs,)` in `platform/desktop/host/src/lunar_host_desktop_backend.rs`; `spec()` and
 `Extensions` use it. Refactor only.
 
 **Acceptance criteria:**
 - [ ] `the_spec_lists_the_fs_area` and the e2e tests green, unchanged.
 
 **Verification:** `cargo test -p lunar-host-desktop` · **Dependencies:** None ·
-**Files:** `platform/desktop/host/src/lib.rs` · **Scope:** XS
+**Files:** `platform/desktop/host/src/lunar_host_desktop_backend.rs` · **Scope:** XS
 
 #### Task 10: Write the call contract down (D6, D11, D12)
 
@@ -217,7 +217,7 @@ gets a `result`. `MockRuntime` answers `EUNAVAIL` with the call's id.
   cannot reach, that `writeText` is bounded by `MAX_MESSAGE` (1 MiB), and that after
   `ETIMEDOUT`/`ERELOAD` the operation may have run.
 - `shell.js` records D12 (writable `__zebraReceive`).
-- `ui/mod.rs` `Inbound::Call` records D12 (no modal block).
+- `ui.rs` `Inbound::Call` records D12 (no modal block).
 - `tests/e2e_hostapi.rs` header lists the three tests and the desktop-session requirement
   (macOS: a logged-in session; Linux: `xvfb-run`).
 

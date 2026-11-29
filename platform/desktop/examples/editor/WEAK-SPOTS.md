@@ -10,7 +10,7 @@ the app, by reading the code, and are marked so.
 
 | # | weak spot | what the driver saw | where |
 |---|---|---|---|
-| 1 | **Quit loses unsaved changes.** File › Quit (⌘Q) exits without asking `onCloseQuery`. | `FAIL File › Quit with unsaved changes asks first: the app exited at once, no question` | `quit()` sends `onQuit` as an event and sets `exit`: `platform/desktop/app/src/ui/mod.rs:947` |
+| 1 | **Quit loses unsaved changes.** File › Quit (⌘Q) exits without asking `onCloseQuery`. | `FAIL File › Quit with unsaved changes asks first: the app exited at once, no question` | `quit()` sends `onQuit` as an event and sets `exit`: `platform/desktop/app/src/ui.rs:947` |
 | 2 | **Quit never sends `onClose`**, so per-window cleanup (the editor keeps its window size there) never runs. | `FAIL Quit runs formClose (window size kept)`: settings have no `width` | same `quit()`; `onClose` is only sent by `finish_close`, `mod.rs:933` |
 | 3 | **An async `onClose` is cut off.** Closing a clean main window sends `onClose`, then quits at once; the handler's `await`s never finish. | `FAIL closing a clean window finishes formClose (window size kept)`: settings have no `width` | `finish_close` → `quit()` with no wait for the backend, `mod.rs:933-950` |
 | 4 | **A native dialog freezes the app.** `dialog.message/openFile/saveFile` run on the UI thread and block it: no IPC, no timers, no automation answers while a dialog is up. The dialog also shows on screen under `LUNAR_HIDDEN_WINDOWS=1`. | `FAIL the app keeps answering while the unsaved-changes question is up: no answer in 3 s (timed out)` | `rfd` blocking calls in `dialog_call`, `platform/desktop/app/src/ui/services.rs:205` |
@@ -34,4 +34,4 @@ the app, by reading the code, and are marked so.
 
 | # | weak spot | fix |
 |---|---|---|
-| 15 | **A forms app's icon never reached the build.** `<application icon="assets/icon.png">` was accepted, but the file was not carried: no window icon, no `icon.icns` in the packed app, no error. | `forms_app` carries the icon file and fails the build when it is missing (`platform/development/crates/desktop-compiler/src/lib.rs`, test `a_forms_app_carries_its_application_icon`) |
+| 15 | **A forms app's icon never reached the build.** `<application icon="assets/icon.png">` was accepted, but the file was not carried: no window icon, no `icon.icns` in the packed app, no error. | `forms_app` carries the icon file and fails the build when it is missing (`platform/development/crates/desktop-compiler/src/lunar_desktop_compiler.rs`, test `a_forms_app_carries_its_application_icon`) |

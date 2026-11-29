@@ -57,7 +57,7 @@ impl std::fmt::Debug for VmHandle {
 // jetbunny's test fixtures, from `src/vm/mod.rs` there: the contract adapter of its
 // integration tests and the counting allocator, which the copied unit tests use.
 #[cfg(test)]
-#[path = "../tests/support/mod.rs"]
+#[path = "../tests/support/lunar_debugger_test_support.rs"]
 pub(crate) mod contract_fixture;
 #[cfg(test)]
 #[path = "../tests/support/allocator.rs"]

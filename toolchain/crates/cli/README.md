@@ -23,7 +23,7 @@ mounts it behind its `frontend` feature (on by default).
 
 Depends on `lunar-cli-contract` (only), `devtools_core`, `devtools_server`,
 `devtools_bundler`, axum and tokio. `platform/cli/app` depends on it. Each command runs on its
-own multi-threaded tokio runtime (`execute` in `src/lib.rs`).
+own multi-threaded tokio runtime (`execute` in `src/devtools_cli.rs`).
 
 ## Build and test
 

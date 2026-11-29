@@ -6,3 +6,6 @@ description = "Terminal UI for LunarStorm command-line tools: colors, help scree
 
 [dependencies]
 libc = "0.2"
+
+[lib]
+path = "src/lunar_cliui.rs"

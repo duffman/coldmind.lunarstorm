@@ -12,3 +12,6 @@ lunar-engine-contract = { path = "../engine-contract" }
 rquickjs = { path = "../vendor/rquickjs-binding", features = ["loader"] }
 # jetbunny's debugger with its QuickJS backend (`engines::quickjs_ng::Debugger`).
 lunar-debugger = { path = "../debugger" }
+
+[lib]
+path = "src/lunar_engine_quickjs_adapter.rs"
