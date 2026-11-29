@@ -3,11 +3,11 @@
 //!
 //! The host validates every WebView message against the form's table and then hands it
 //! to the runtime; the runtime answers with updates and responses. Which runtime the host
-//! embeds is chosen at build time by `build.rs` from `LUNARSTORM_APP_RUNTIME`:
+//! embeds is chosen at build time by `build.rs` from `LUNAR_APP_RUNTIME`:
 //!
 //! | value           | runtime                                                              |
 //! |-----------------|----------------------------------------------------------------------|
-//! | `lunarstorm`    | default: [`lunarstorm::LunarstormRuntime`], the Lunarstorm Runtime    |
+//! | `lunar`    | default: [`lunar::LunarRuntime`], the LunarStorm Runtime    |
 //! | `mock`          | [`mock::MockRuntime`]: logs what arrives over IPC, no app logic       |
 //! | path to a `.rs` | that file, compiled as module `selected::external`                   |
 //!
@@ -31,7 +31,7 @@
 //! than in a runtime implementation. They were the former JS thread's (`ToJs`,
 //! `FromJs`); that thread is archived and every runtime now shares them.
 
-pub mod lunarstorm;
+pub mod lunar;
 pub mod mock;
 #[cfg(test)]
 mod tests;
@@ -156,7 +156,7 @@ pub struct RuntimeContext {
 
 /// A runtime the host embeds. Dropping it stops it.
 pub trait AppRuntime {
-    /// Short name for logs, e.g. `lunarstorm` or `mock`.
+    /// Short name for logs, e.g. `lunar` or `mock`.
     fn name(&self) -> &'static str;
 
     /// Queues a message without blocking the UI thread.
@@ -172,7 +172,7 @@ pub trait AppRuntime {
 /// The runtime `build.rs` selected; generated code defines `NAME` and `create`.
 pub mod selected {
     #[allow(unused_imports)]
-    use super::{lunarstorm::LunarstormRuntime, mock::MockRuntime, AppRuntime, RuntimeContext};
+    use super::{lunar::LunarRuntime, mock::MockRuntime, AppRuntime, RuntimeContext};
     include!(concat!(env!("OUT_DIR"), "/selected_runtime.rs"));
 }
 

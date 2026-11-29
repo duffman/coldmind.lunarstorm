@@ -652,7 +652,7 @@ pub struct TemplatePart {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Module {
     pub requests: Vec<Vec<u16>>,
-    /// lunarstorm patch: the import attributes (`with { key: "value" }`) of
+    /// lunar patch: the import attributes (`with { key: "value" }`) of
     /// each request, parallel to `requests`, in source order; empty for none.
     /// One request per specifier; a second, different attribute set for the
     /// same specifier is rejected by the front end.

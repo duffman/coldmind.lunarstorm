@@ -21,23 +21,23 @@ typedef jbq_value (*jbq_host)(void *opaque, jbq_context *, jbq_value receiver,
 jbq_context *jbq_context_new(void *runtime, size_t memory_limit, size_t stack_limit,
                              jbq_interrupt interrupt, void *interrupt_opaque);
 void jbq_context_free(jbq_context *);
-/* lunarstorm patch: the bridge ABI revision; the Rust side (lunarstorm-debug ffi.rs
+/* lunar patch: the bridge ABI revision; the Rust side (lunar-debug ffi.rs
  * JBQ_ABI) refuses to attach on a mismatch. Decision: it stays jetbunny's 14.
- * Lunarstorm only adds functions (jbq_abi, jbq_context_wrap, jbq_debug_poll,
+ * LunarStorm only adds functions (jbq_abi, jbq_context_wrap, jbq_debug_poll,
  * jbq_debug_rejection, jbq_set_base_compiler), and a missing function fails at
  * link time; no jetbunny declaration changed. Bump it with the first change to an
  * existing declaration's signature or to a shared struct's layout. */
 #define JBQ_ABI 14u
 uint32_t jbq_abi(void);
-/* lunarstorm patch: the bridge around a context its owner (rquickjs) created.
+/* lunar patch: the bridge around a context its owner (rquickjs) created.
  * The context is duplicated, never replaced; the runtime's interrupt handler,
  * rejection tracker, dynamic-import function and limits stay the owner's, and
  * jbq_context_free leaves them in place. NULL on allocation failure. */
 jbq_context *jbq_context_wrap(void *js_context);
-/* lunarstorm patch: the debugger's share of the interrupt poll for a wrapped
+/* lunar patch: the debugger's share of the interrupt poll for a wrapped
  * context, which the owner's interrupt handler calls: 0 continue, nonzero stop. */
 int jbq_debug_poll(jbq_context *);
-/* lunarstorm patch: forwards one rejection-tracker event of a wrapped context to
+/* lunar patch: forwards one rejection-tracker event of a wrapped context to
  * the debugger; promise and reason point at the engine's JSValues (borrowed). */
 void jbq_debug_rejection(jbq_context *, void *promise, void *reason, int handled);
 /* The JSContext with one new reference for the caller. */
@@ -186,7 +186,7 @@ int jbq_import_finish(jbq_context *,uint64_t,jbq_value module,jbq_value evaluati
  * Never execute JS or unwind from the callback. No lease may escape it. */
 typedef jbq_value (*jbq_compiler)(void *,jbq_context *,uint64_t,const uint16_t *,size_t,const char *,int,int);
 int jbq_set_compiler(jbq_context *,jbq_compiler,void *);
-/* lunarstorm patch: base compiler of a context the bridge does not own; see bridge.c. */
+/* lunar patch: base compiler of a context the bridge does not own; see bridge.c. */
 int jbq_set_base_compiler(void *js_context,jbq_compiler,void *);
 int jbq_eval_environment(jbq_context *,uint64_t,JSJetbunnyEnvView *);
 int jbq_eval_binding(jbq_context *,uint64_t,uint32_t,uint32_t,JSJetbunnyEnvBinding *);

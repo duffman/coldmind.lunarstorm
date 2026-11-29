@@ -23,8 +23,8 @@ app channels (`app:<name>` custom events) between pages and the host process.
 ## How it fits
 
 Depends on `devtools_core`, `oj_compiler`, `oj_graph`, `oj_resolver`, axum 0.8, `notify`.
-Used by `devtools-cli` (`lunarstorm serve`), `ls-build-server` and, with feature `dev-server`,
-`tauri-plugin-devtools`. Not part of the Lunarstorm desktop `model/pipeline` chain.
+Used by `devtools-cli` (`lunar serve`), `ls-build-server` and, with feature `dev-server`,
+`tauri-plugin-devtools`. Not part of the LunarStorm desktop `model/pipeline` chain.
 
 ## Build and test
 

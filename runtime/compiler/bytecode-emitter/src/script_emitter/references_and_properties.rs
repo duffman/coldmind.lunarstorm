@@ -300,7 +300,7 @@ impl<'a> Emitter<'a> {
     }
     pub(super) fn temporary(&mut self) -> Result<u32, String> {
         self.budget.charge(Counter::Work, 1)?;
-        // lunarstorm patch: every temporary was a new local, never reused, so a
+        // lunar patch: every temporary was a new local, never reused, so a
         // long function of compound member assignments (5000 x `o.pN+=1;`, three
         // temporaries each) exceeded the verifier's instructions x (locals + 1)
         // budget and failed to load. Decision: reuse a temporary

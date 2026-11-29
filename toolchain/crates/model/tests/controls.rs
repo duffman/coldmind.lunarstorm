@@ -4,8 +4,8 @@
 
 use std::fs;
 
-use lunarstorm_model::schema::{lookup, Type, COMMON};
-use lunarstorm_model::{extract, Code, Extraction};
+use lunar_model::schema::{lookup, Type, COMMON};
+use lunar_model::{extract, Code, Extraction};
 use tempfile::TempDir;
 
 /// A valid form class.

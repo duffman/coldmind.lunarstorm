@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use lunarstorm_model::{extract, Code, Extraction, Value};
+use lunar_model::{extract, Code, Extraction, Value};
 
 /// A valid application resource.
 const APP: &str = "export default (<application id=\"a.b\" name=\"App\" version=\"1.0.0\" mainForm=\"Main\" />);\n";

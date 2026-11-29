@@ -36,20 +36,20 @@ def main():
         binaries = args.bin_dir.resolve()
     else:
         run("cargo", "build", "--locked", "--profile", args.profile,
-            "-p", "lunarstorm", "-p", "lunarstorm-platform", "-p", "lunarstorm-pack", "--bins")
+            "-p", "lunar", "-p", "lunar-platform", "-p", "lunar-pack", "--bins")
         metadata = json.loads(subprocess.check_output(
             ["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=ROOT))
         profile_dir = "debug" if args.profile == "dev" else args.profile
         binaries = Path(metadata["target_directory"]) / profile_dir
 
     lunar = binaries / "lunar"
-    pack = binaries / "lunarstorm-pack"
-    runtime = binaries / "lunarstorm-release"
+    pack = binaries / "lunar-pack"
+    runtime = binaries / "lunar-release"
     for binary in (lunar, pack, runtime):
         if not binary.is_file():
             parser.error(f"missing tool {binary}")
 
-    with tempfile.TemporaryDirectory(prefix="lunarstorm-desktop-smoke-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="lunar-desktop-smoke-") as scratch:
         base = Path(scratch)
         project = base / "notes"
         data = base / "data"
@@ -76,7 +76,7 @@ def main():
                 deadline = time.monotonic() + 30
                 while time.monotonic() < deadline:
                     if saved.exists() and saved.read_text() == expected:
-                        print("Packaged notes app saved note.txt through @lunarstorm/api", flush=True)
+                        print("Packaged notes app saved note.txt through @lunar/api", flush=True)
                         return
                     if app.poll() is not None:
                         break

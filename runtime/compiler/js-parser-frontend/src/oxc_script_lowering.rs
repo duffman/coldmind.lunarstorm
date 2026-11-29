@@ -2714,10 +2714,10 @@ impl Lower<'_> {
     /// The index of the module request for `source` with its attributes,
     /// adding it when new.
     ///
-    /// lunarstorm patch: jetbunny dropped the `with` clause ("the host picks a
+    /// lunar patch: jetbunny dropped the `with` clause ("the host picks a
     /// module's kind from its file"), so rquickjs loaders never received
     /// import attributes. They are now carried. A request stays one per
-    /// specifier (jetbunny's identity, which Lunarstorm's module graph keys
+    /// specifier (jetbunny's identity, which LunarStorm's module graph keys
     /// on); the C parser instead made a second request for a second attribute
     /// set. That case is now a compile error, never a silent pick of one set.
     ///

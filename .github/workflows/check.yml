@@ -23,16 +23,16 @@ jobs:
           echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Compiler and package tests
         run: >-
-          cargo test --locked -p lunarstorm-model -p lunarstorm-pipeline
-          -p lunarstorm-project-file -p lunarstorm-compiler -p lunarstorm-cli-compiler
-          -p lunarstorm-hostapi-client -p lunarstorm-desktop-compiler
-          -p lunarstorm-development -p lunarstorm-pack
+          cargo test --locked -p lunar-model -p lunar-pipeline
+          -p lunar-project-file -p lunar-compiler -p lunar-cli-compiler
+          -p lunar-hostapi-client -p lunar-desktop-compiler
+          -p lunar-development -p lunar-pack
       - name: Scaffold and CLI commands
-        run: cargo test --locked -p lunarstorm --test commands
+        run: cargo test --locked -p lunar --test commands
       - name: Rust diagnostics
         run: >-
-          cargo clippy --locked -p lunarstorm-model -p lunarstorm-pipeline
-          -p lunarstorm-desktop-compiler -p lunarstorm-development -p lunarstorm-pack
+          cargo clippy --locked -p lunar-model -p lunar-pipeline
+          -p lunar-desktop-compiler -p lunar-development -p lunar-pack
           --all-targets --no-deps -- -D warnings
       - name: JavaScript type checks
         run: pnpm typecheck
@@ -68,8 +68,8 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
           echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Build lunar, lunarstorm-pack and lunarstorm-release
-        run: cargo build --locked -p lunarstorm -p lunarstorm-pack --bins && cargo build --locked -p lunarstorm-platform --no-default-features --bin lunarstorm-release
+      - name: Build lunar, lunar-pack and lunar-release
+        run: cargo build --locked -p lunar -p lunar-pack --bins && cargo build --locked -p lunar-platform --no-default-features --bin lunar-release
       - name: Create, build, pack and start the starter
         shell: bash
         run: python3 platform/desktop/pack/scripts/launch.py --bin-dir "$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug"

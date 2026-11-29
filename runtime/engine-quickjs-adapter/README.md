@@ -1,6 +1,6 @@
-# lunarstorm-engine-quickjs-adapter (runtime/engine-quickjs-adapter)
+# lunar-engine-quickjs-adapter (runtime/engine-quickjs-adapter)
 
-The VM adapter for QuickJS: it implements the `lunarstorm-engine-contract` contract on top of the in-repo `rquickjs` binding (quickjs-ng C source), so the Runtime can run on QuickJS. It is the only engine adapter in the repo and the one place the contract meets an engine's types.
+The VM adapter for QuickJS: it implements the `lunar-engine-contract` contract on top of the in-repo `rquickjs` binding (quickjs-ng C source), so the Runtime can run on QuickJS. It is the only engine adapter in the repo and the one place the contract meets an engine's types.
 
 ## Public surface
 
@@ -20,15 +20,15 @@ Capabilities reported: `memory_limits` and `termination` only.
 
 ## How it fits
 
-- Depends on `lunarstorm-engine-contract` and `runtime/vendor/rquickjs-binding` (feature `loader`; a first-party workspace member, so adapter and binding change together).
+- Depends on `lunar-engine-contract` and `runtime/vendor/rquickjs-binding` (feature `loader`; a first-party workspace member, so adapter and binding change together).
 - Used by `platform/cli/host` and `platform/desktop/host`, which choose the engine (`Runtime<QuickJs, ...>`), and by `runtime/event-loop-runtime`'s tests.
 - Spec: doc/plans/main.md §5, "VM ADAPTER A wraps ENGINE A".
 
 ## Build and test
 
 ```text
-cargo build -p lunarstorm-engine-quickjs-adapter
-cargo test -p lunarstorm-engine-quickjs-adapter     # tests/conformance.rs
+cargo build -p lunar-engine-quickjs-adapter
+cargo test -p lunar-engine-quickjs-adapter     # tests/conformance.rs
 ```
 
 `quickjs_conforms_to_the_vm_contract` runs `conformance::run::<QuickJs>()` and asserts exactly 13 checks. The suite lives in `runtime/engine-contract/src/engine_conformance_suite.rs`; extend it there and update the expected count here.

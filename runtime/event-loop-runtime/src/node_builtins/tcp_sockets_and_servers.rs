@@ -19,7 +19,7 @@ use super::{arg, coded_error, f, method, p, Node, Slot};
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::{Fault, Shared};
 use crate::internal_natives;
-use lunarstorm_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Ty, Vm};
 use std::rc::Rc;
 
 /// What chaining methods return.
@@ -117,7 +117,7 @@ pub(crate) fn declare() -> ModuleDecl {
 /// It as an `Error` with its `code`.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when allocation fails.
+/// [`lunar_engine_contract::Thrown`] when allocation fails.
 pub(crate) fn fault_error<'s, V: Vm>(scope: &V::Scope<'s>, fault: &Fault) -> Outcome<V::Value<'s>> {
     coded_error::<V>(scope, &fault.message, Some(fault.code))
 }
@@ -190,7 +190,7 @@ pub(crate) fn later<'s, V: Vm, H: Host>(node: &Node<V>, shared: &Shared<H>, scop
 /// * `args` - the event's arguments.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when allocation fails.
+/// [`lunar_engine_contract::Thrown`] when allocation fails.
 pub(crate) fn emit_later<'s, V: Vm, H: Host>(
     node: &Node<V>,
     shared: &Shared<H>,
@@ -213,7 +213,7 @@ pub(crate) fn emit_later<'s, V: Vm, H: Host>(
 /// * `node` - where they are kept.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when allocation fails.
+/// [`lunar_engine_contract::Thrown`] when allocation fails.
 fn deferred<'s, V: Vm>(scope: &V::Scope<'s>, node: &Rc<Node<V>>) -> Outcome<()> {
     // `(target, name, ...args)`: `target.emit(name, ...args)`.
     let emit_later = scope.function("emitLater", move |call: &Call<'_, V>| {
@@ -359,7 +359,7 @@ fn socket_fields<'s, V: Vm>(node: &Node<V>, scope: &V::Scope<'s>, this: &V::Valu
 /// The class.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 fn socket<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>) -> Outcome<V::Value<'s>> {
     let (s, n) = (shared.clone(), node.clone());
     let connect = scope.function(CONNECT.name, move |call: &Call<'_, V>| {
@@ -439,7 +439,7 @@ fn socket<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node
 /// The class.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 fn server<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>) -> Outcome<V::Value<'s>> {
     let (s, n) = (shared.clone(), node.clone());
     let listen = scope.function(LISTEN.name, move |call: &Call<'_, V>| {
@@ -565,7 +565,7 @@ fn server<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node
 /// The module object; `Server` is also returned for `node:http` to extend.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>) -> Outcome<(V::Value<'s>, V::Value<'s>)> {
     deferred(scope, node)?;
     let socket_class = socket(scope, shared, node)?;

@@ -1,10 +1,10 @@
 # lunar-extension (extensions/core)
 
-The rules every lunar-extension follows, at every level of Lunarstorm: valid names, the manifest an application declares its extensions in, the plugin hosts an extension opens, and the load-time check that compares the manifest with what a host offers. It has no VM and no platform dependency, so the runtime level (`lunarstorm-event-loop-runtime`) and the platform level apply the same rules and report the same messages. Concepts: `runtime/docs/extension-manifests.md`.
+The rules every lunar-extension follows, at every level of LunarStorm: valid names, the manifest an application declares its extensions in, the plugin hosts an extension opens, and the load-time check that compares the manifest with what a host offers. It has no VM and no platform dependency, so the runtime level (`lunar-event-loop-runtime`) and the platform level apply the same rules and report the same messages. Concepts: `runtime/docs/extension-manifests.md`.
 
 ## Public surface
 
-- `valid_name(&str) -> bool`: `[a-z][a-z0-9]{0,31}`; `RESERVED = ["ipc", "worker", "internal"]`, the Runtime's own `lunarstorm:` modules.
+- `valid_name(&str) -> bool`: `[a-z][a-z0-9]{0,31}`; `RESERVED = ["ipc", "worker", "internal"]`, the Runtime's own `lunar:` modules.
 - `Manifest { extensions: BTreeMap<String, Entry> }`, `Entry { plugins: Vec<String>, config: Option<Value> }`; `Manifest::parse(json)`, `Manifest::empty()`, `Manifest::using(name) -> Option<Use>`.
 - `Use`: `plugins()` in manifest order, `has(plugin)`, `config()`.
 - `Offer { name, plugin_hosts }`, `PluginHost { name, cardinality, requirement, plugins }`, `Cardinality::{One, Many}`, `Requirement::{Required, Optional}`.
@@ -28,7 +28,7 @@ The rules every lunar-extension follows, at every level of Lunarstorm: valid nam
 ## How it fits
 
 - Depends on `serde`, `serde_json`.
-- Used by `lunarstorm-event-loop-runtime` (re-exported there; checked in `Runtime::start`) and through it by every extension (`extensions/hostapi`) and host.
+- Used by `lunar-event-loop-runtime` (re-exported there; checked in `Runtime::start`) and through it by every extension (`extensions/hostapi`) and host.
 
 ## Build and test
 
@@ -38,6 +38,6 @@ cargo test -p lunar-extension      # tests/check.rs: names, parsing, every check
 
 ## Decisions
 
-- Plugin names are unique within their extension across all its plugin hosts, so a manifest lists an extension's plugins as one flat list and a module path `lunarstorm:<extension>/<plugin>` is unambiguous.
+- Plugin names are unique within their extension across all its plugin hosts, so a manifest lists an extension's plugins as one flat list and a module path `lunar:<extension>/<plugin>` is unambiguous.
 - Unknown manifest keys are errors, never ignored: a permission form of a later version must not silently grant nothing.
 - `check` reports all mismatches at once, host faults (`host:`) before manifest faults (`manifest:`).

@@ -9,7 +9,7 @@ use crate::host_services_trait::{Host, Log};
 use crate::reactor_io_state::{Deferred, Fault, Shared};
 use crate::module_loader_callbacks::Rejections;
 use crossbeam_channel::Receiver;
-use lunarstorm_engine_contract::{
+use lunar_engine_contract::{
     Instance, Scope, Thrown, Vm,
 };
 use mio::{Events, Poll};
@@ -39,9 +39,9 @@ pub(crate) struct Turn<'a, 's, V: Vm, H: Host> {
     pub(crate) scratch: &'a mut [u8],
     /// Tasks posted from other threads.
     pub(crate) tasks: &'a Receiver<Task<V>>,
-    /// The `lunarstorm:ipc` channel and receiver.
+    /// The `lunar:ipc` channel and receiver.
     pub(crate) ipc: &'a Ipc<V>,
-    /// The `lunarstorm:worker` children.
+    /// The `lunar:worker` children.
     pub(crate) workers: &'a Workers<V>,
     /// Set by a poster when the task queue became non-empty.
     pub(crate) pending: &'a AtomicBool,

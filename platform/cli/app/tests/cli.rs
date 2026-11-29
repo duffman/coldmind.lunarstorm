@@ -1,4 +1,4 @@
-//! End-to-end tests: each one runs the real `lunarstorm` binary on a script and checks
+//! End-to-end tests: each one runs the real `lunar` binary on a script and checks
 //! what it prints, what it sends over real sockets and how it exits.
 
 // Every test here runs scripts: only a binary with the `runtime` package has them.
@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 use std::time::Duration;
 
-/// Runs `lunarstorm -e <code>` to completion.
+/// Runs `lunar -e <code>` to completion.
 ///
 /// # Arguments
 /// * `code` - module source.
@@ -24,7 +24,7 @@ fn eval(code: &str, args: &[&str]) -> Output {
         .arg(code)
         .args(args)
         .output()
-        .expect("spawn lunarstorm")
+        .expect("spawn lunar")
 }
 
 /// Returns a process's stdout as text.
@@ -57,7 +57,7 @@ fn stderr(output: &Output) -> String {
 /// # Returns
 /// The directory's path.
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("lunarstorm-test-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lunar-test-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -196,7 +196,7 @@ fn http_keep_alive_pipelining_bodies_and_streaming() {
         .arg(HTTP_SERVER)
         .stdout(Stdio::piped())
         .spawn()
-        .expect("spawn lunarstorm");
+        .expect("spawn lunar");
     let mut lines = BufReader::new(child.stdout.take().expect("child stdout"));
     let mut port = String::new();
     lines.read_line(&mut port).expect("read port");
@@ -243,7 +243,7 @@ fn http_keep_alive_pipelining_bodies_and_streaming() {
     assert!(head(6).contains("connection: close"), "{raw}");
     assert_eq!(body(6), "bye");
 
-    let status = child.wait().expect("wait for lunarstorm");
+    let status = child.wait().expect("wait for lunar");
     assert!(status.success(), "server did not exit cleanly after close()");
 }
 
@@ -254,7 +254,7 @@ fn http_rejects_malformed_and_smuggling_requests() {
         .arg(HTTP_SERVER)
         .stdout(Stdio::piped())
         .spawn()
-        .expect("spawn lunarstorm");
+        .expect("spawn lunar");
     let mut lines = BufReader::new(child.stdout.take().expect("child stdout"));
     let mut port = String::new();
     lines.read_line(&mut port).expect("read port");
@@ -280,7 +280,7 @@ fn http_rejects_malformed_and_smuggling_requests() {
     assert!(old.starts_with("HTTP/1.1 200 OK\r\n") && old.ends_with("GET /old"), "{old}");
 
     assert!(exchange(b"GET /quit HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n").ends_with("bye"));
-    assert!(child.wait().expect("wait for lunarstorm").success());
+    assert!(child.wait().expect("wait for lunar").success());
 }
 
 #[test]
@@ -342,7 +342,7 @@ fn modules_import_files_and_builtins() {
         .arg(dir.join("main.mjs"))
         .args(["x", "y"])
         .output()
-        .expect("spawn lunarstorm");
+        .expect("spawn lunar");
     assert_eq!(stdout(&out), "10\n42 false true true true main.mjs [ 'x', 'y' ]\n", "stderr: {}", stderr(&out));
     assert!(out.status.success());
     let _ = std::fs::remove_dir_all(dir);
@@ -476,7 +476,7 @@ args:2 none:0 A B A-child A-grandchild micro tick-after-micro
 }
 
 /// A JSON import with `with { type: "json" }` runs. Import attributes now
-/// reach the engine; Lunarstorm's module graph ignores them (the host picks a
+/// reach the engine; LunarStorm's module graph ignores them (the host picks a
 /// module's kind from its file) instead of rejecting the import.
 #[test]
 fn json_import_with_attributes_runs() {
@@ -491,7 +491,7 @@ fn json_import_with_attributes_runs() {
     let out = Command::new(env!("CARGO_BIN_EXE_lunar"))
         .arg(&main)
         .output()
-        .expect("spawn lunarstorm");
+        .expect("spawn lunar");
     assert!(out.status.success(), "{}", stderr(&out));
     assert_eq!(stdout(&out), "42\n");
 }
@@ -513,7 +513,7 @@ fn long_script_of_member_assignments_runs() {
     let out = Command::new(env!("CARGO_BIN_EXE_lunar"))
         .arg(&main)
         .output()
-        .expect("spawn lunarstorm");
+        .expect("spawn lunar");
     assert!(out.status.success(), "{}", stderr(&out));
     assert_eq!(stdout(&out), "15000\n");
 }

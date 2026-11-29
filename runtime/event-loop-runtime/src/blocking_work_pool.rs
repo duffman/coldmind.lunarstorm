@@ -153,7 +153,7 @@ impl Pool {
     /// Spawns one more worker thread.
     fn spawn(&mut self) {
         let link = self.link.clone();
-        let named = thread::Builder::new().name(format!("lunarstorm-worker-{}", self.spawned));
+        let named = thread::Builder::new().name(format!("lunar-worker-{}", self.spawned));
         if named.spawn(move || worker(link)).is_ok() {
             self.spawned += 1;
         }

@@ -17,7 +17,7 @@ use zeroize::Zeroizing;
 
 /// Prefix of every signed message, so a package signature can never be taken
 /// for a signature of anything else.
-const DOMAIN: &[u8] = b"lunarstorm-jbn-v1\0";
+const DOMAIN: &[u8] = b"lunar-jbn-v1\0";
 
 /// # Returns
 /// The message a signature covers.

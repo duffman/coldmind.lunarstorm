@@ -1,4 +1,4 @@
-# Lunarstorm monorepo: the JS/TS workspace. The Rust crates are the Cargo
+# LunarStorm monorepo: the JS/TS workspace. The Rust crates are the Cargo
 # workspace in the root `Cargo.toml`.
 #
 # Decision: explicit globs per area rather than `framework/**`, so build output
@@ -14,7 +14,7 @@ packages:
   - toolchain/react
   - toolchain/react/packages/*
   # lunartypes: generated .d.ts of the runtime; the same folder is the Cargo crate
-  # lunarstorm-typescript-declarations (the emitter).
+  # lunar-typescript-declarations (the emitter).
   - runtime/typescript-declarations
 allowBuilds:
   esbuild: true

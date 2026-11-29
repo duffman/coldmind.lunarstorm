@@ -32,7 +32,7 @@ fn function() -> FunctionImage {
 fn rust_image_roundtrip_preserves_bits_positions_and_native_version() {
     let f = function();
     let bytes = encode(&f).unwrap();
-    assert_eq!(bytes[0], 94); // lunarstorm patch: native format version 94 (user-catch table)
+    assert_eq!(bytes[0], 94); // lunar patch: native format version 94 (user-catch table)
     let i = decode_and_verify(&bytes).unwrap();
     assert_eq!(i.function().code, f.code);
     assert_eq!(i.function().debug_locations, f.debug_locations);

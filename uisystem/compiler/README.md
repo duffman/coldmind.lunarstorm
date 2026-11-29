@@ -9,5 +9,5 @@ line breaks and leaves markers such as `@action` in the backend input for a
 later compiler step.
 
 ```sh
-cargo test -p lunarstorm-ui-compiler
+cargo test -p lunar-ui-compiler
 ```

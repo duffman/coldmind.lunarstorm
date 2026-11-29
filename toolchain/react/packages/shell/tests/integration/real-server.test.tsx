@@ -12,7 +12,7 @@ import { createHotContext, resetHotRuntime } from "../../src/hot-runtime.ts";
 import { realWebSocket, realFetch } from "./setup.ts";
 
 const cli = process.env.DEVTOOLS_TEST_CLI;
-if (!cli) throw new Error("DEVTOOLS_TEST_CLI must name a freshly built lunarstorm executable; run the product integration runner");
+if (!cli) throw new Error("DEVTOOLS_TEST_CLI must name a freshly built lunar executable; run the product integration runner");
 let shell: ShellHandle | undefined;
 let host: Host | undefined;
 const peers: WebSocket[] = [];

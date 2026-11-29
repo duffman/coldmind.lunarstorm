@@ -1,10 +1,10 @@
 //! A unified form takes the signed release and dev paths through the real
 //! desktop backend, including a click and the resulting outlet update.
 
-use lunarstorm_compiler::Key;
-use lunarstorm_desktop_compiler::{Desktop, HOST_CONFIG};
-use lunarstorm_host_desktop_backend::jbn::{Limits, Package, TrustStore};
-use lunarstorm_host_desktop_backend::{Backend, Code, Program, Shell};
+use lunar_compiler::Key;
+use lunar_desktop_compiler::{Desktop, HOST_CONFIG};
+use lunar_host_desktop_backend::jbn::{Limits, Package, TrustStore};
+use lunar_host_desktop_backend::{Backend, Code, Program, Shell};
 use serde_json::{json, Value};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -139,12 +139,12 @@ fn unified_forms_run_actions_and_update_outlets_from_signed_release_and_dev_pack
       "include": ["src", ".lunar/types/forms.d.ts"]
     }"#).unwrap();
 
-    let built = lunarstorm_compiler::build(root, &Desktop, &Key::Development, 1).expect("release builds a unified form");
+    let built = lunar_compiler::build(root, &Desktop, &Key::Development, 1).expect("release builds a unified form");
     let release = open(&std::fs::read(built.package).unwrap(), &std::fs::read(built.trust).unwrap());
     assert_eq!(release.manifest().release, 1);
     check_and_run(release);
 
-    let (bytes, trust) = lunarstorm_desktop_compiler::dev(root).expect("dev builds a unified form");
+    let (bytes, trust) = lunar_desktop_compiler::dev(root).expect("dev builds a unified form");
     let dev = open(&bytes, trust.as_bytes());
     assert_eq!(dev.manifest().release, 0);
     check_and_run(dev);
@@ -171,8 +171,8 @@ fn a_forms_app_keeps_the_natives_its_code_calls_beside_the_project_permissions()
          content() {\n    return (\n      <form name=\"Main\">\n        <button name=\"about\" onClick={this.aboutClick} />\n      </form>\n    );\n  }\n}\n",
     )
     .unwrap();
-    let project = lunarstorm_project_file::load(root).expect("the project loads");
-    let app = lunarstorm_desktop_compiler::forms_app(root, &project).expect("the app generates");
+    let project = lunar_project_file::load(root).expect("the project loads");
+    let app = lunar_desktop_compiler::forms_app(root, &project).expect("the app generates");
     let permissions = &app.config["permissions"];
     let native: Vec<&str> = permissions["native"].as_array().expect("native list").iter().filter_map(Value::as_str).collect();
     assert!(native.contains(&"window.open"), "window.open is not permitted: {permissions}");

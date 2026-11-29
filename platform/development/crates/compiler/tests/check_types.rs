@@ -1,7 +1,7 @@
 //! The type-check step: it runs the project's own `tsc`, fails the build with its
 //! output, and says why when it did not run.
 
-use lunarstorm_compiler::{check_project, check_types, Error};
+use lunar_compiler::{check_project, check_types, Error};
 
 /// A project with a `tsconfig.json` and, when given, a `node_modules/.bin/tsc`
 /// script standing in for TypeScript.
@@ -52,11 +52,11 @@ fn the_project_files_compiler_options_are_what_tsc_checks_with() {
     std::fs::write(dir.path().join("index.ts"), "export {};\n").expect("index.ts");
     let file = dir.path().join("lunar.project.json");
     std::fs::write(&file, r#"{"schema":1,"name":"t","type":"program","backend":{"entry":"index.ts"},"compilerOptions":{"strict":true}}"#).expect("project file");
-    let project = lunarstorm_project_file::load(dir.path()).expect("loads");
+    let project = lunar_project_file::load(dir.path()).expect("loads");
     assert_eq!(check_project(dir.path(), &project), Ok(None));
     assert!(dir.path().join(".lunar/tsconfig.json").is_file());
 
     std::fs::write(&file, r#"{"schema":1,"name":"t","type":"program","backend":{"entry":"index.ts"}}"#).expect("project file");
-    let project = lunarstorm_project_file::load(dir.path()).expect("loads");
+    let project = lunar_project_file::load(dir.path()).expect("loads");
     assert_eq!(check_project(dir.path(), &project), Ok(Some(String::from("no tsconfig.json"))));
 }

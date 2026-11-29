@@ -1,10 +1,10 @@
 //! The `build` package of the `lunar` command line: `build`, `build types` and
 //! `build check`, and the reporting it shares with the standalone
-//! `lunarstorm-build` binary.
+//! `lunar-build` binary.
 //!
 //! Every crate that adds commands to `lunar` exposes them from `src/command.rs` as
 //! `command::package()`; `platform/cli/app/src/main.rs` mounts this one behind the
-//! `build` feature. The host (`lunarstorm-cli-host`) parses the command line,
+//! `build` feature. The host (`lunar-cli-host`) parses the command line,
 //! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! ```text
@@ -24,7 +24,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
+use lunar_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
 
 use crate::{build, types, Project};
 
@@ -84,10 +84,10 @@ impl Package for BuildPackage {
             .run(|invocation| {
                 let project = invocation.context.require::<Target>()?.project.clone();
                 let out = invocation.values.path("out").unwrap_or_else(|| project.join("dist"));
-                Ok(report("lunarstorm", &project, &out, build(&project, &out)))
+                Ok(report("lunar", &project, &out, build(&project, &out)))
             })
             .child(Command::new("types", "write src/desktop.d.ts, the declarations tsc checks the project against").run(
-                |invocation| Ok(write_types("lunarstorm", &invocation.context.require::<Target>()?.project)),
+                |invocation| Ok(write_types("lunar", &invocation.context.require::<Target>()?.project)),
             ))
             .child(Command::new("check", "check the project's model and report compile errors; writes nothing").run(check))
             .example("lunar build -p platform/desktop/types/app")
@@ -108,7 +108,7 @@ impl Package for BuildPackage {
 /// None in practice; the [`Target`] is always in the context below `build`.
 fn check(invocation: &mut Invocation) -> Result<i32, Failure> {
     let project = &invocation.context.require::<Target>()?.project;
-    let extraction = lunarstorm_model::extract(project);
+    let extraction = lunar_model::extract(project);
     match extraction.project {
         Some(model) => {
             println!("ok: {} form(s) in {}", model.forms.len(), project.display());

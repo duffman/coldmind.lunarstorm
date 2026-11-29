@@ -6,7 +6,7 @@
 //! indirect eval, `new Function` and direct/debugger eval all compile here and
 //! install only images that passed the Rust image verifier.
 //!
-//! lunarstorm patch: the compiler itself moved to `rquickjs_core::compiler`,
+//! lunar patch: the compiler itself moved to `rquickjs_core::compiler`,
 //! because with the C parser removed every rquickjs context needs it, not only
 //! the ones this crate wraps. jetbunny's text is there unchanged apart from
 //! marked patches; this file keeps jetbunny's `install` entry point and the

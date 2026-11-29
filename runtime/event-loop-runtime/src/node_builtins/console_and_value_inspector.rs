@@ -10,7 +10,7 @@
 //! - Colors are decided once at install from the host binding `ops.color`
 //!   (`[stdout depth, stderr depth]`, set by the CLI host); a host without it
 //!   gets uncolored output.
-//! - The live-region slot `{ wrap }` is a plain JS object `lunarstorm:ui` writes
+//! - The live-region slot `{ wrap }` is a plain JS object `lunar:ui` writes
 //!   to. While `wrap` is `null` a line goes straight to the stream; otherwise
 //!   `wrap(fd, text)` prints it above the live region. `console.trace` bypasses
 //!   it, as in the glue.
@@ -20,7 +20,7 @@ use crate::host_bindings_registry::declared;
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
 use crate::internal_natives::print;
-use lunarstorm_engine_contract::{Call, ErrorKind, Field, FnDecl, Item, Kind, Outcome, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{Call, ErrorKind, Field, FnDecl, Item, Kind, Outcome, Scope, Sig, Ty, Vm};
 use std::rc::Rc;
 
 /// What every console method takes.
@@ -359,7 +359,7 @@ pub(crate) fn inspect<'s, V: Vm>(node: &Node<V>, scope: &V::Scope<'s>, value: &V
 /// * `native` - the object the glue receives; `inspect` and `live` are set on it.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm, H: Host>(
     scope: &V::Scope<'s>,
     shared: &Rc<Shared<H>>,

@@ -58,7 +58,7 @@ pub struct Command {
     /// them.
     pub options_first: bool,
     /// The command parsed when the first word of the command line names no command
-    /// (and is not a host option), so `lunarstorm app.js` means `lunarstorm run
+    /// (and is not a host option), so `lunar app.js` means `lunar run
     /// app.js`. At most one top-level command in the whole CLI may set it.
     pub default: bool,
     /// Example command lines for the command's help screen.
@@ -170,7 +170,7 @@ impl Command {
     /// Adds an example command line.
     ///
     /// # Arguments
-    /// * `example` - the full command line, e.g. `lunarstorm build -p app`.
+    /// * `example` - the full command line, e.g. `lunar build -p app`.
     ///
     /// # Returns
     /// The command.

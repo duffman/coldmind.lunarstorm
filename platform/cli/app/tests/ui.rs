@@ -1,10 +1,10 @@
 //! End-to-end tests of the command-line interface (`platform/cli/host/src/lunar_runtime_commands.rs` and the
-//! `lunarstorm-cliui` package): help, version,
-//! usage errors, color control, error reports and the `lunarstorm:ui` module.
-//! Each test runs the real `lunarstorm` binary; the last one runs it on a
+//! `lunar-cliui` package): help, version,
+//! usage errors, color control, error reports and the `lunar:ui` module.
+//! Each test runs the real `lunar` binary; the last one runs it on a
 //! pseudo-terminal to exercise the animated path.
 
-// Every test here needs `run` and `lunarstorm:ui`: only the `runtime` package has them.
+// Every test here needs `run` and `lunar:ui`: only the `runtime` package has them.
 #![cfg(feature = "runtime")]
 
 use std::fs::File;
@@ -12,7 +12,7 @@ use std::io::Read;
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::process::{Command, Output, Stdio};
 
-/// Builds a `lunarstorm` command with a known color environment.
+/// Builds a `lunar` command with a known color environment.
 ///
 /// # Arguments
 /// * `args` - command-line arguments.
@@ -28,7 +28,7 @@ fn command(args: &[&str], env: &[(&str, &str)]) -> Command {
     command
 }
 
-/// Runs `lunarstorm` with piped output.
+/// Runs `lunar` with piped output.
 ///
 /// # Arguments
 /// * `args` - command-line arguments.
@@ -37,7 +37,7 @@ fn command(args: &[&str], env: &[(&str, &str)]) -> Command {
 /// # Returns
 /// `(exit status, stdout, stderr)`.
 fn run(args: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
-    let Output { status, stdout, stderr } = command(args, env).output().expect("spawn lunarstorm");
+    let Output { status, stdout, stderr } = command(args, env).output().expect("spawn lunar");
     (
         status.code().expect("exit status"),
         String::from_utf8_lossy(&stdout).into_owned(),
@@ -47,7 +47,7 @@ fn run(args: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
 
 /// Script that finishes one progress bar and one spinner.
 const BAR_SCRIPT: &str = "
-import { progress, spinner } from 'lunarstorm:ui';
+import { progress, spinner } from 'lunar:ui';
 const bar = progress({ total: 3, label: 'build' });
 const spin = spinner('link');
 console.log('between');
@@ -66,7 +66,7 @@ fn help_and_version_are_plain_when_piped() {
     let (code, out, _) = run(&["--help"], &[]);
     assert_eq!(code, 0);
     assert!(!out.contains('\x1b'), "{out:?}");
-    for part in ["☾ lunarstorm v", "USAGE", "RUNTIME"] {
+    for part in ["☾ lunar v", "USAGE", "RUNTIME"] {
         assert!(out.contains(part), "missing {part:?} in {out}");
     }
 
@@ -79,7 +79,7 @@ fn help_and_version_are_plain_when_piped() {
 #[test]
 fn color_follows_flag_then_force_color_then_no_color() {
     let (_, basic, _) = run(&["--color=always", "--help"], &[]);
-    assert!(basic.contains("\x1b[1;94m☾ lunarstorm\x1b[0m"), "{basic:?}");
+    assert!(basic.contains("\x1b[1;94m☾ lunar\x1b[0m"), "{basic:?}");
     let (_, indexed, _) = run(&["--color", "always", "--help"], &[("TERM", "xterm-256color")]);
     assert!(indexed.contains("\x1b[38;5;"), "{indexed:?}");
     let (_, truecolor, _) = run(&["--color=always", "--version"], &[("COLORTERM", "truecolor")]);
@@ -123,7 +123,7 @@ fn options_after_the_script_belong_to_the_script() {
 
 #[test]
 fn uncaught_errors_get_a_code_frame_on_color_streams() {
-    let dir = std::env::temp_dir().join(format!("lunarstorm-ui-frame-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lunar-ui-frame-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     let script = dir.join("boom.js");
     std::fs::write(&script, "function inner(x) {\n  const y = x * 2;\n\tthrow new RangeError('kaboom ' + y);\n}\ninner(21);\n").expect("write script");
@@ -162,7 +162,7 @@ fn ui_module_prints_only_final_lines_when_piped() {
     assert!(lines[0].starts_with("✔ build  3 in 0."), "{err:?}");
     assert!(lines[1].starts_with("✔ linked 0."), "{err:?}");
 
-    let style = "import { style } from 'lunarstorm:ui'; console.log(style.enabled, style.bold('b') + style.gradient('ab'))";
+    let style = "import { style } from 'lunar:ui'; console.log(style.enabled, style.bold('b') + style.gradient('ab'))";
     assert_eq!(run(&["-e", style], &[]).1, "false bab\n");
     let (_, out, _) = run(&["--color=always", "-e", style], &[("COLORTERM", "truecolor")]);
     assert_eq!(out, "\x1b[33mtrue\x1b[0m \x1b[1mb\x1b[0m\x1b[38;2;167;139;250ma\x1b[38;2;34;211;238mb\x1b[0m\n");
@@ -170,13 +170,13 @@ fn ui_module_prints_only_final_lines_when_piped() {
 
 #[test]
 fn hostapi_lists_ui() {
-    let (code, out, err) = run(&["-e", "import { areas } from 'lunarstorm:hostapi'; console.log(areas.join())"], &[]);
+    let (code, out, err) = run(&["-e", "import { areas } from 'lunar:hostapi'; console.log(areas.join())"], &[]);
     assert_eq!((code, out.as_str(), err.as_str()), (0, "ui\n", ""));
 }
 
 #[test]
 fn ui_alias_is_the_same_module() {
-    let script = "import ui, { style } from 'lunarstorm:ui'; import hostui, { style as hoststyle } from 'lunarstorm:hostapi/ui';
+    let script = "import ui, { style } from 'lunar:ui'; import hostui, { style as hoststyle } from 'lunar:hostapi/ui';
                   console.log(style === hoststyle, ui === hostui, typeof hostui.progress)";
     let (code, out, err) = run(&["-e", script], &[]);
     assert_eq!((code, out.as_str(), err.as_str()), (0, "true true function\n", ""));
@@ -198,7 +198,7 @@ fn ui_module_animates_on_a_terminal_and_restores_the_cursor() {
         .stdout(slave.try_clone().expect("clone pty"))
         .stderr(slave.try_clone().expect("clone pty"))
         .spawn()
-        .expect("spawn lunarstorm");
+        .expect("spawn lunar");
     // The reader runs while the child does so the pty buffer never fills. This
     // process keeps `slave` open until the child has exited, so no output is
     // discarded; dropping it afterwards ends the read loop.
@@ -212,7 +212,7 @@ fn ui_module_animates_on_a_terminal_and_restores_the_cursor() {
         }
         String::from_utf8_lossy(&seen).into_owned()
     });
-    let status = child.wait().expect("wait for lunarstorm");
+    let status = child.wait().expect("wait for lunar");
     drop(slave);
     let seen = reader.join().expect("reader thread");
 

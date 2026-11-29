@@ -1,9 +1,9 @@
 // Calls every layer's declarations the way a host module does, through the `ops`
-// object of `lunarstorm:internal` (the only declared module until the node:*
+// object of `lunar:internal` (the only declared module until the node:*
 // modules are ported). Compiled by `pnpm --filter lunartypes typecheck`, never run.
-import { ops, type Ops } from "lunarstorm:internal";
-import { areas } from "lunarstorm:hostapi";
-import { progress, spinner, style } from "lunarstorm:hostapi/ui";
+import { ops, type Ops } from "lunar:internal";
+import { areas } from "lunar:hostapi";
+import { progress, spinner, style } from "lunar:hostapi/ui";
 import { restored, serve, setProperty } from "@desktop/bridge";
 import { native } from "@desktop/api";
 

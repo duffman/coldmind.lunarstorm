@@ -118,7 +118,7 @@ pub struct Capture {
 
 /// Rust compiler/artifact convention, distinct from unqualified native-only payloads.
 pub const COMPILER_PROFILE: &str = "rust-native-locations-v3";
-/// lunarstorm patch: `bc94` (was `bc93`), the native format version it names.
+/// lunar patch: `bc94` (was `bc93`), the native format version it names.
 pub const NATIVE_PROFILE: &str = "native-bc94-unknown-coordinates";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DebugLocation {
@@ -150,7 +150,7 @@ pub struct FunctionImage {
     pub atoms: Vec<Vec<u16>>,
     /// Original function source code units, encoded as native raw WTF8.
     pub source: Option<Vec<u16>>,
-    /// lunarstorm patch: handler targets (code offsets) of user `catch`
+    /// lunar patch: handler targets (code offsets) of user `catch`
     /// clauses, strictly ascending. Every other `catch` target is a
     /// finally/cleanup handler. `None` when the compiler recorded no table
     /// (debug markers off); `Some(vec![])` is a table with no user catch.
@@ -183,7 +183,7 @@ pub struct ModuleImport {
 pub struct ModuleImage {
     pub name: Vec<u16>,
     pub required_modules: Vec<Vec<u16>>,
-    /// lunarstorm patch: import attributes of each required module, parallel
+    /// lunar patch: import attributes of each required module, parallel
     /// to `required_modules` (key/value pairs in source order), or empty when
     /// no request has any. Native format: after each request's atom, a pair
     /// count and that many key/value atoms. Specifiers stay unique.

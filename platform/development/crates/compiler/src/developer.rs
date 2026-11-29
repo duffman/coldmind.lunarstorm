@@ -1,4 +1,4 @@
-//! Developer keys issued by Lunarstorm, and the certificate that ties a signed
+//! Developer keys issued by LunarStorm, and the certificate that ties a signed
 //! `.jbn` package to one.
 //!
 //! A developer key file is JSON:
@@ -8,11 +8,11 @@
 //! ```
 //!
 //! Decisions:
-//! - Two levels of Ed25519: the Lunarstorm root key signs a certificate naming the
+//! - Two levels of Ed25519: the LunarStorm root key signs a certificate naming the
 //!   developer, the expiry and the developer's public key; the developer key signs
 //!   packages. Only the root's public key ships in `lunar` ([`ROOT`]), so a key
-//!   that was not issued by Lunarstorm cannot sign.
-//! - The certificate covers `"lunarstorm-developer-v1\0" ‖ developer ‖ "\0" ‖
+//!   that was not issued by LunarStorm cannot sign.
+//! - The certificate covers `"lunar-developer-v1\0" ‖ developer ‖ "\0" ‖
 //!   expires (u64 LE) ‖ public key`. A developer id is `[a-z0-9][a-z0-9.-]{0,63}`,
 //!   so it holds no NUL and the message has one reading.
 //! - `expires` is Unix seconds and is checked when signing. A signed package keeps
@@ -21,11 +21,11 @@
 
 use ed25519_dalek::pkcs8::DecodePrivateKey;
 use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
-use lunarstorm_jbn_package_format::{to_hex, Package, Signer};
+use lunar_jbn_package_format::{to_hex, Package, Signer};
 use serde_json::{json, Value};
 
-/// The Lunarstorm root public key: the one key that issues developer keys. Its
-/// private half is kept by Lunarstorm, outside the repository (made with
+/// The LunarStorm root public key: the one key that issues developer keys. Its
+/// private half is kept by LunarStorm, outside the repository (made with
 /// `examples/issue.rs root`, 2026-11-25).
 pub const ROOT: [u8; 32] = [
     238, 98, 20, 205, 231, 81, 100, 72, 102, 40, 122, 126, 118, 28, 34, 237, 96, 66, 16, 25, 140, 57, 84, 11, 13, 69, 172, 229, 78, 205,
@@ -33,17 +33,17 @@ pub const ROOT: [u8; 32] = [
 ];
 
 /// The root developer keys are checked against: [`ROOT`], or with the `test-root`
-/// feature, the key named by `LUNARSTORM_TEST_ROOT` when it is set.
+/// feature, the key named by `LUNAR_TEST_ROOT` when it is set.
 ///
 /// # Returns
 /// The root public key.
 ///
 /// # Errors
-/// `LUNARSTORM_TEST_ROOT` is set but is not 64 hex digits (`test-root` only).
+/// `LUNAR_TEST_ROOT` is set but is not 64 hex digits (`test-root` only).
 pub fn issuing_root() -> Result<[u8; 32], String> {
     #[cfg(feature = "test-root")]
-    if let Ok(hex) = std::env::var("LUNARSTORM_TEST_ROOT") {
-        let bad = || format!("LUNARSTORM_TEST_ROOT is not 64 hex digits: {hex}");
+    if let Ok(hex) = std::env::var("LUNAR_TEST_ROOT") {
+        let bad = || format!("LUNAR_TEST_ROOT is not 64 hex digits: {hex}");
         if hex.len() != 64 || !hex.is_ascii() {
             return Err(bad());
         }
@@ -57,7 +57,7 @@ pub fn issuing_root() -> Result<[u8; 32], String> {
 }
 
 /// The domain separator of a certificate.
-const DOMAIN: &[u8] = b"lunarstorm-developer-v1\0";
+const DOMAIN: &[u8] = b"lunar-developer-v1\0";
 
 /// Manifest metadata keys a signed package carries: developer, expiry, public key
 /// and certificate, in that order.
@@ -117,9 +117,9 @@ pub fn message(developer: &str, expires: u64, public: &[u8; 32]) -> Vec<u8> {
 /// # Errors
 /// The root key is not a valid point, or the signature does not verify.
 pub fn verify(root: &[u8; 32], developer: &str, expires: u64, public: &[u8; 32], certificate: &[u8; 64]) -> Result<(), String> {
-    let root = VerifyingKey::from_bytes(root).map_err(|_| String::from("the Lunarstorm root key is not valid"))?;
+    let root = VerifyingKey::from_bytes(root).map_err(|_| String::from("the LunarStorm root key is not valid"))?;
     root.verify_strict(&message(developer, expires, public), &Signature::from_bytes(certificate))
-        .map_err(|_| format!("the key of '{developer}' was not issued by Lunarstorm"))
+        .map_err(|_| format!("the key of '{developer}' was not issued by LunarStorm"))
 }
 
 /// Decodes lowercase or uppercase hex.

@@ -4,7 +4,7 @@
 //! |---------------------------------|-------------------------------------------------------------------|
 //! | [`lunar_runtime_commands`]      | the `runtime` package: specs and handlers driving the Runtime     |
 //! | `command_line_host_services`    | the host services and the terminal bindings this host registers   |
-//! | `terminal_ui_area`              | the terminal API as the HostApi area `ui` (`lunarstorm:ui`)       |
+//! | `terminal_ui_area`              | the terminal API as the HostApi area `ui` (`lunar:ui`)       |
 //!
 //! Everything else is a package of its own: the Runtime (`event-loop-runtime/`), the VM
 //! contract (`engine-contract/`), the QuickJS adapter (`engine-quickjs-adapter/`), the terminal UI
@@ -24,5 +24,5 @@ pub use lunar_runtime_commands::{compile, engine, package, type_files};
 /// # Returns
 /// The spec.
 pub fn spec() -> serde_json::Value {
-    lunar_extension_hostapi::HostApi::<lunarstorm_engine_quickjs_adapter::QuickJs, _>::new((terminal_ui_area::Ui,)).spec()
+    lunar_extension_hostapi::HostApi::<lunar_engine_quickjs_adapter::QuickJs, _>::new((terminal_ui_area::Ui,)).spec()
 }

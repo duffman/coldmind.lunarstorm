@@ -1,10 +1,10 @@
-//! Lunarstorm's side of developer keys: makes the root key and issues developer
+//! LunarStorm's side of developer keys: makes the root key and issues developer
 //! keys with it. Not part of `lunar`; developers never hold the root.
 //!
 //! ```text
-//! cargo run -p lunarstorm-project --example issue -- root <root.der>
+//! cargo run -p lunar-project --example issue -- root <root.der>
 //!     writes a new root key (owner-only) and prints the public key for `ROOT`
-//! cargo run -p lunarstorm-project --example issue -- developer <root.der> <id> <days>
+//! cargo run -p lunar-project --example issue -- developer <root.der> <id> <days>
 //!     prints a developer key file valid for <days> days
 //! ```
 
@@ -39,7 +39,7 @@ fn main() {
 /// # Errors
 /// The file exists or cannot be written.
 fn root(file: &str) -> Result<(), String> {
-    let signer = lunarstorm_jbn_package_format::Signer::generate().map_err(|e| e.to_string())?;
+    let signer = lunar_jbn_package_format::Signer::generate().map_err(|e| e.to_string())?;
     let der = signer.to_pkcs8_der().map_err(|e| e.to_string())?;
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
@@ -63,6 +63,6 @@ fn developer(root: &str, id: &str, days: &str) -> Result<(), String> {
     let der = std::fs::read(root).map_err(|e| format!("{root}: {e}"))?;
     let days: u64 = days.parse().map_err(|_| format!("'{days}' is not a number of days"))?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs();
-    print!("{}", lunarstorm_project::developer::issue(&der, id, now + days * 86_400)?);
+    print!("{}", lunar_project::developer::issue(&der, id, now + days * 86_400)?);
     Ok(())
 }

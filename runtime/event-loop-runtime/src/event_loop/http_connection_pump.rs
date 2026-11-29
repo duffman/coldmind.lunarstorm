@@ -3,10 +3,10 @@
 
 use crate::runtime_public_types::ev;
 use crate::host_services_trait::Host;
-use lunarstorm_http1::{self as http, Body, Step};
+use lunar_http1::{self as http, Body, Step};
 use crate::reactor_io_state::{flag, Entry};
 use bytes::Buf;
-use lunarstorm_engine_contract::{
+use lunar_engine_contract::{
     Outcome, Scope, Thrown, Vm,
 };
 use std::io::{self, Read};

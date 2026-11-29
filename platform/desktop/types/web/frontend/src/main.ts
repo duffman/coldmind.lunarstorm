@@ -1,4 +1,4 @@
-import { api } from '@lunarstorm/api';
+import { api } from '@lunar/api';
 
 const note = document.querySelector<HTMLTextAreaElement>('#note')!;
 const status = document.querySelector<HTMLSpanElement>('#status')!;

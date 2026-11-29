@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cargo run -p lunarstorm -- serve",
-    "build": "cargo build -p lunarstorm --release",
+    "dev": "cargo run -p lunar -- serve",
+    "build": "cargo build -p lunar --release",
     "build:native": "bun run --cwd packages/bun build:native",
     "test:rust": "cargo test --workspace",
     "test:bun": "bun run --cwd packages/bun test",

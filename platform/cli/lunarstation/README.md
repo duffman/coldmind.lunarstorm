@@ -9,16 +9,16 @@ packages enabled by Cargo features, and exits with `cli.run(args)`.
 
 | feature   | crate                 | commands |
 |-----------|-----------------------|----------|
-| `runtime` | `lunarstorm-host-command-line` | `run` (default) |
-| `build`   | `lunarstorm-pipeline` | `build`, `build types`, `build check` |
+| `runtime` | `lunar-host-command-line` | `run` (default) |
+| `build`   | `lunar-pipeline` | `build`, `build types`, `build check` |
 | `frontend`| `devtools-cli`        | `serve`, `bundle`, `preview`, `transpile` |
-| `project` | `lunarstorm-project`  | `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
+| `project` | `lunar-project`  | `project types`, `project <type> <action>`, `insight`, `compile`, `sign` |
 
 The host adds `describe`, `completions`, `--color`, `--help`, `--version`, and runs an
 unknown `lunarstation <name>` as `lunarstation-<name>` from `PATH`.
 
 Adding a lunarstation-only command: a crate exporting `fn package() -> Box<dyn
-lunarstorm_cli_contract::Package>`, added here as an optional dependency with a
+lunar_cli_contract::Package>`, added here as an optional dependency with a
 feature and one `.package(...)` line in `src/main.rs`.
 
 ## Build and test
@@ -35,5 +35,5 @@ cargo test -p lunarstation --no-default-features --features build
 ## Decisions
 
 - Same packages and feature names as `lunar`, so either binary can be cut to any subset.
-- External prefix `lunarstation`, so `lunarstation-*` and `lunarstorm-*` externals
+- External prefix `lunarstation`, so `lunarstation-*` and `lunar-*` externals
   never shadow each other.

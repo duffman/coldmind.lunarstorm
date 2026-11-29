@@ -1,11 +1,11 @@
-# lunarstorm-pipeline
+# lunar-pipeline
 
 The forms compiler splits a unified `.tsx` form into a frontend and a backend.
 `content()` supplies the generated WebView layout. `@action` methods and class
 state become backend JavaScript. `@outlet` declarations specify which controls
 the backend can read and update. The host configuration connects the two sides.
 
-`lunarstorm-build <project> <out>` writes `frontend/`, `backend.js`, and
+`lunar-build <project> <out>` writes `frontend/`, `backend.js`, and
 `zebra.json`. The desktop compiler uses the same compiler outputs when building
 a signed `.jbn` app.
 
@@ -19,15 +19,15 @@ a signed `.jbn` app.
 - `host::host_config` (`HOST_SCHEMA = 1`, `APPLICATION_OWNER`, `CONTEXT_POPUP`),
   `backend::generate` (`RUNTIME_MODULE = "@desktop/forms"`, `HOST_MODULES`),
   `frontend::generate`, `types` (writes `src/desktop.d.ts`).
-- `command`: the `build` package for `lunarstorm-cli-contract`: `lunarstorm build [-p <dir>]
+- `command`: the `build` package for `lunar-cli-contract`: `lunar build [-p <dir>]
   [-o <dir>]` (output defaults to `<project>/dist`), `build types`, `build check`;
   `command::report` and `write_types` are shared with the binary.
-- Binary `lunarstorm-build <project> <out>` and `lunarstorm-build --types <project>`.
+- Binary `lunar-build <project> <out>` and `lunar-build --types <project>`.
   Exit 0 built, 1 compile errors or write failure, 2 usage.
 
 ## How it fits
 
-Depends on `lunarstorm-model` and `lunarstorm-cli-contract` (`crates/cli-contract`);
+Depends on `lunar-model` and `lunar-cli-contract` (`crates/cli-contract`);
 bundles with `rolldown =1.3.1` on a tokio runtime. The directory output is what
 `platform/desktop/app`'s `OutputDirPipeline` loads. The form backend, DOM renderer
 and stylesheet are embedded from `assets/`. Spec: section 4.
@@ -35,8 +35,8 @@ and stylesheet are embedded from `assets/`. Spec: section 4.
 ## Build, test, run
 
 ```bash
-cargo run -p lunarstorm-pipeline --bin lunarstorm-build -- toolchain/crates/model/tests/fixtures/split-starter _build/out
-cargo test -p lunarstorm-pipeline
+cargo run -p lunar-pipeline --bin lunar-build -- toolchain/crates/model/tests/fixtures/split-starter _build/out
+cargo test -p lunar-pipeline
 bun test toolchain/crates/pipeline/tests/forms-runtime.test.ts
 ```
 

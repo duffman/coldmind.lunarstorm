@@ -1,6 +1,6 @@
 //! The automation channel: drives a running app from outside, as its user would.
 //!
-//! `lunarstorm-debug` listens on the Unix socket named by `LUNARSTORM_AUTOMATION` (no
+//! `lunar-debug` listens on the Unix socket named by `LUNAR_AUTOMATION` (no
 //! variable, no socket). Each request is one JSON line, each answer one JSON line:
 //!
 //! | request | answer |
@@ -25,8 +25,8 @@
 //! - **Menus and closing go through the host's own handlers** (`on_menu`,
 //!   `request_close`): those are native, there is no page to act on.
 //! - **Debug binary only.** The feature `automation` is part of the default features, which
-//!   `lunarstorm-release` is built without (`--no-default-features`), and only
-//!   `src/bin/debug.rs` starts the listener. `lunarstorm-debug --release` (what `lunar run`
+//!   `lunar-release` is built without (`--no-default-features`), and only
+//!   `src/bin/debug.rs` starts the listener. `lunar-debug --release` (what `lunar run`
 //!   opens) has it too, so a built package can be driven.
 //! - **Unix sockets only**; on Windows the listener reports that it is unavailable.
 
@@ -36,7 +36,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 /// The environment variable naming the socket.
-pub const VARIABLE: &str = "LUNARSTORM_AUTOMATION";
+pub const VARIABLE: &str = "LUNAR_AUTOMATION";
 
 /// How long one request may wait for the UI thread's answer.
 ///
@@ -165,7 +165,7 @@ pub fn answer_from_script(result: &str) -> Value {
 /// The socket path from the environment.
 ///
 /// # Returns
-/// The path, or `None` when `LUNARSTORM_AUTOMATION` is unset or empty.
+/// The path, or `None` when `LUNAR_AUTOMATION` is unset or empty.
 pub fn from_env() -> Option<PathBuf> {
     std::env::var_os(VARIABLE).filter(|v| !v.is_empty()).map(PathBuf::from)
 }
@@ -186,7 +186,7 @@ pub fn listen(path: &Path, post: impl Fn(Request, Sender<Value>) -> bool + Send 
     let _ = std::fs::remove_file(path);
     let listener = UnixListener::bind(path).map_err(|e| format!("{}: {e}", path.display()))?;
     std::thread::Builder::new()
-        .name("lunarstorm-automation".into())
+        .name("lunar-automation".into())
         .spawn(move || {
             for stream in listener.incoming().flatten() {
                 let Ok(reader) = stream.try_clone() else { continue };

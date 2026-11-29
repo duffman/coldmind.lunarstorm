@@ -1,8 +1,8 @@
-# runtime/typescript-declarations: `lunarstorm-typescript-declarations` and `lunartypes`
+# runtime/typescript-declarations: `lunar-typescript-declarations` and `lunartypes`
 
 One folder, two packages (plan D6):
 
-- the Cargo crate **`lunarstorm-typescript-declarations`** (`src/lib.rs`): turns the Runtime's
+- the Cargo crate **`lunar-typescript-declarations`** (`src/lib.rs`): turns the Runtime's
   declarations (`ModuleDecl`, `Item`, `Ty` in `runtime/engine-contract/src/native_declarations.rs`) into `.d.ts`;
 - the npm package **`lunartypes`** (`package.json`): those files, generated into
   `dist/` and committed.
@@ -19,11 +19,11 @@ here, so the two cannot drift.
 | `Surface { core, globals, extensions, hosts }` | the declarations, split into layers |
 | `Host { name, modules, extensions }` | what one host adds, and the extensions it installs |
 | `common(a, b)`, `only(all, base)` | split hosts' merged declarations into layers |
-| `INTERNAL` | `lunarstorm:internal`, rendered as `Ops` + `ops` |
+| `INTERNAL` | `lunar:internal`, rendered as `Ops` + `ops` |
 
 Collecting the declarations is `type_files()` in `platform/cli/host/src/lunar_runtime_commands.rs`,
 behind the command `lunar types [--out <dir>]` (`doc/cli.md`). The same files are written into
-every project's `.lunar/types` on `lunar build` (`lunarstorm_compiler::write_types`), where the
+every project's `.lunar/types` on `lunar build` (`lunar_compiler::write_types`), where the
 project's type check reads them.
 
 | file | holds | import as |
@@ -35,7 +35,7 @@ project's type check reads them.
 | `dist/globals.d.ts` | `declare global { … }`: the runtime's globals (`console`, timers, `Buffer`, `process`, …), from `builtin_declarations()` items on `globalThis` | via `lunartypes` |
 
 `index.d.ts` declares the `node:*` modules the runtime implements natively
-(`lunarstorm_event_loop_runtime::builtin_declarations()`): today `node:path`, `node:events`,
+(`lunar_event_loop_runtime::builtin_declarations()`): today `node:path`, `node:events`,
 `node:timers`, `node:buffer`, `node:process`, `node:fs`, `node:fs/promises`, `node:net` and
 `node:http`. A module ported to Rust joins with no change here.
 
@@ -43,7 +43,7 @@ project's type check reads them.
 
 ```sh
 cargo run --bin lunar -- types               # at the repo root; writes runtime/typescript-declarations/dist
-cargo test -p lunarstorm-typescript-declarations               # emitter unit test + tests/generated.rs (dist is current, check/ passes tsc)
+cargo test -p lunar-typescript-declarations               # emitter unit test + tests/generated.rs (dist is current, check/ passes tsc)
 pnpm --filter lunartypes typecheck           # tsc over dist/ and check/*.ts
 ```
 
@@ -58,7 +58,7 @@ generated. `check/sample.ts` uses the declarations; `check/negative.ts` holds on
   builds it, never started. The core is what the CLI and desktop hosts declare
   identically; a host or extension file holds only what it adds. A module a layer
   adds to is declared again there; TypeScript merges ambient modules and interfaces.
-- **`lunarstorm:internal` is emitted, under its own specifier**, as `interface Ops` and
+- **`lunar:internal` is emitted, under its own specifier**, as `interface Ops` and
   `export const ops: Ops`: the module's declared export is the `ops` object, and its
   items are that object's members. Host modules and extension JS import it; the
   Runtime refuses the import in user programs.
@@ -80,5 +80,5 @@ generated. `check/sample.ts` uses the declarations; `check/negative.ts` holds on
   `skipLibCheck: false` (the shared base skips declaration files) and `types: []`.
 - **dist/ is committed.** The root `.gitignore` ignores every `dist/*`; this folder's
   `.gitignore` re-includes it.
-- **The desktop host's shell is optional.** `lunarstorm-host-desktop-backend` gates tao behind
+- **The desktop host's shell is optional.** `lunar-host-desktop-backend` gates tao behind
   its default feature `shell`, so the CLI reads its declarations without tao.

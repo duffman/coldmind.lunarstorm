@@ -1,6 +1,6 @@
-# The debugger (`runtime/debugger`, crate `lunarstorm-debug`)
+# The debugger (`runtime/debugger`, crate `lunar-debug`)
 
-This is jetbunny's debugger, copied whole and marked `lunarstorm patch` where it was changed. It
+This is jetbunny's debugger, copied whole and marked `lunar patch` where it was changed. It
 has four parts:
 - a DAP translator;
 - an owner-thread coordinator;
@@ -8,7 +8,7 @@ has four parts:
 - a QuickJS-ng backend over a private C bridge (`jbq_*`, ABI 14) compiled into `rquickjs-sys`.
 
 **The one production caller is `lunar debug <script>`** (`platform/cli/host/src/lunar_runtime_commands.rs`). The
-desktop binary also called `lunarstorm-debug` (`platform/desktop/app`) is a different thing: the dev
+desktop binary also called `lunar-debug` (`platform/desktop/app`) is a different thing: the dev
 runtime.
 
 There is no debugger VM. The debugger uses the same `Runtime` and the same loop through four VM
@@ -21,8 +21,8 @@ contract hooks:
 | `debug_service` | loop phase 0 | serves requests; `true` = client asked to stop |
 | `debug_checkpoint` | after each microtask drain (`settle`) | qualifies rejections as unhandled |
 
-`lunarstorm-engine-contract` re-exports the crate (`pub use lunarstorm_debugger`), which is why hosts write
-`lunarstorm_event_loop_runtime::vm::lunarstorm_debugger::...`.
+`lunar-engine-contract` re-exports the crate (`pub use lunar_debugger`), which is why hosts write
+`lunar_event_loop_runtime::vm::lunar_debugger::...`.
 
 ## Threads
 
@@ -100,13 +100,13 @@ compiled before attach have no statement markers.
   owner. Its `VmHandle` epoch is hard-coded to 1, which matters only with a target broker.
 - **`autotests = false`.** A new `tests/x.rs` runs only if it is `#[path]`-mounted from `lib.rs`
   or given a `[[test]]` entry.
-- **There is no end-to-end test of the Lunarstorm path.** Nothing in core, quickjs, the CLI host
+- **There is no end-to-end test of the LunarStorm path.** Nothing in core, quickjs, the CLI host
   or vm tests calls `Runtime::debug`, `Debugger::wrap` or `DapAdapter` together. The about 40
   jetbunny test files mounted in `lib.rs` drive jetbunny's own VM, which is compiled only under
   `#[cfg(test)]` (`engine/bridge.rs`, `runner.rs`, `owner_thread_vm_facade.rs`, `transport/`, `host.rs`,
   `driver.rs`, ...). Test-only `src/host.rs` is not production `src/debug/host.rs`.
 
-## Code that is compiled but unused by Lunarstorm
+## Code that is compiled but unused by LunarStorm
 
 - `debugger/targets.rs` and `target_dap.rs`: a multi-target broker for worker sessions; the CLI
   passes `targets: None`.
@@ -125,5 +125,5 @@ compiled before attach have no statement markers.
 ## Test
 
 ```sh
-cargo test -q -p lunarstorm-debugger      # lib tests (~40 jetbunny files mounted as modules) + jetbunny_copy_alloc
+cargo test -q -p lunar-debugger      # lib tests (~40 jetbunny files mounted as modules) + jetbunny_copy_alloc
 ```

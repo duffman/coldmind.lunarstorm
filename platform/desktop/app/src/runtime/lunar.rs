@@ -1,8 +1,8 @@
-//! The default AppRuntime: the app's backend on the Lunarstorm Runtime, run by the
-//! desktop app host (`platform/desktop/host`, crate `lunarstorm-host-desktop-backend`).
+//! The default AppRuntime: the app's backend on the LunarStorm Runtime, run by the
+//! desktop app host (`platform/desktop/host`, crate `lunar-host-desktop-backend`).
 //!
 //! ```text
-//!  ui thread ── HostMessage ──> LunarstormRuntime ── Backend::load / dispatch ──> backend thread
+//!  ui thread ── HostMessage ──> LunarRuntime ── Backend::load / dispatch ──> backend thread
 //!  ui thread <── RuntimeMessage ── Bridge (Shell) <── loaded / send / native / error / log ──┘
 //!  native services ── Completer ──> Settler::settle ──> backend thread
 //! ```
@@ -22,7 +22,7 @@
 use super::{AppRuntime, Completer, HostMessage, NativeCall, NativeRouter, RuntimeContext, RuntimeMessage, Settle};
 use crate::envelope::{Envelope, Kind, MAX_RESULT, VERSION};
 use crate::manifest::HostConfig;
-use lunarstorm_host_desktop_backend::{Backend, Program, Settler, Shell};
+use lunar_host_desktop_backend::{Backend, Program, Settler, Shell};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -53,7 +53,7 @@ struct Bridge {
     /// Settles native calls on the backend thread.
     ///
     /// Decision: the settler holds an `Arc` of this bridge, so storing it here is a
-    /// cycle; [`LunarstormRuntime::stop`] clears it to break the cycle.
+    /// cycle; [`LunarRuntime::stop`] clears it to break the cycle.
     settler: Mutex<Option<Settler<Bridge>>>,
 }
 
@@ -128,17 +128,17 @@ impl Shell for Bridge {
     }
 }
 
-/// The app's backend on the Lunarstorm Runtime. Dropping it stops the backend thread.
-pub struct LunarstormRuntime {
+/// The app's backend on the LunarStorm Runtime. Dropping it stops the backend thread.
+pub struct LunarRuntime {
     /// The backend thread; `None` once stopped.
     backend: Mutex<Option<Backend<Bridge>>>,
     /// The shell the backend thread calls.
     bridge: Arc<Bridge>,
 }
 
-impl LunarstormRuntime {
+impl LunarRuntime {
     /// Starts the backend thread; it idles until the first `Load`.
-    pub fn spawn(ctx: RuntimeContext) -> LunarstormRuntime {
+    pub fn spawn(ctx: RuntimeContext) -> LunarRuntime {
         let bridge = Arc::new(Bridge {
             out: ctx.out,
             natives: ctx.natives,
@@ -147,7 +147,7 @@ impl LunarstormRuntime {
         });
         let backend = Backend::spawn(bridge.clone());
         *bridge.settler.lock().expect("settler lock") = Some(backend.settler());
-        LunarstormRuntime { backend: Mutex::new(Some(backend)), bridge }
+        LunarRuntime { backend: Mutex::new(Some(backend)), bridge }
     }
 
     /// Stops the backend thread and waits for it; later messages are refused.
@@ -159,15 +159,15 @@ impl LunarstormRuntime {
     }
 }
 
-impl Drop for LunarstormRuntime {
+impl Drop for LunarRuntime {
     fn drop(&mut self) {
         self.stop();
     }
 }
 
-impl AppRuntime for LunarstormRuntime {
+impl AppRuntime for LunarRuntime {
     fn name(&self) -> &'static str {
-        "lunarstorm"
+        "lunar"
     }
 
     fn send(&self, message: HostMessage) -> Result<(), String> {

@@ -1,16 +1,16 @@
-//! The frontend tools as a package of the `lunarstorm` command line: a development server
+//! The frontend tools as a package of the `lunar` command line: a development server
 //! with hot updates (`serve`), production bundles (`bundle`), a local preview of a bundle
 //! (`preview`) and standalone transpilation (`transpile`).
 //!
 //! | module        | role                                                          |
 //! |---------------|---------------------------------------------------------------|
-//! | [`command`]   | the commands' specs and handlers (`lunarstorm-cli-contract`)  |
+//! | [`command`]   | the commands' specs and handlers (`lunar-cli-contract`)  |
 //! | `development` | runs the dev server until Ctrl-C                              |
 //! | `preview`     | serves an existing bundle, with SPA routes                    |
 //! | `transpile`   | one module to JavaScript, without bundling                    |
 //!
 //! Decision: these were the `jetbunny --serve | --build | --preview | --transpile` flags
-//! of a binary that did not survive the monorepo merge. They are now `lunarstorm`
+//! of a binary that did not survive the monorepo merge. They are now `lunar`
 //! commands; the former parser and help text are archived in
 //! `.archive/2026-11-24/toolchain/crates/cli/src/arguments.rs`. `--build` is named
 //! `bundle` because `build` is the desktop pipeline's command.

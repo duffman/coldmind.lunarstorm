@@ -9,7 +9,7 @@ use qjs_bytecode_emitter::{JsEmitOptions, compile_script, compile_script_with_op
 
 #[test]
 fn debug_handlers_distinguish_user_catches_from_finally_cleanup() {
-    // lunarstorm patch: the user/cleanup distinction moved from jetbunny's
+    // lunar patch: the user/cleanup distinction moved from jetbunny's
     // `debug_catch` flag operand to `FunctionImage::user_catches`. Same
     // assertions: plain compiles carry nothing, the debug compile marks the
     // user catch and not the finally, malformed metadata is rejected.

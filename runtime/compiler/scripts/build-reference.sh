@@ -2,7 +2,7 @@
 # Build the vendored pinned engine directly; CMake and network are not needed.
 set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-# lunarstorm patch: the reference is unmodified upstream QuickJS-NG with its C
+# lunar patch: the reference is unmodified upstream QuickJS-NG with its C
 # parser (vendor/quickjs-ng-upstream). jetbunny built it from the patched engine,
 # whose parser it removed in 1588015, after which every reference run failed
 # with "eval is not supported".

@@ -248,7 +248,7 @@ pub(crate) fn host_key<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Atom<'js>> {
     // SAFETY: the context is live; the description is NUL-terminated; the result is
     // owned by us unless it is the sentinel.
     let symbol = unsafe {
-        let raw = JS_NewPrivateSymbol(ctx.as_raw().as_ptr(), c"lunarstorm.host".as_ptr());
+        let raw = JS_NewPrivateSymbol(ctx.as_raw().as_ptr(), c"lunar.host".as_ptr());
         if qjs::JS_IsException(raw) {
             return Err(Error::Exception);
         }

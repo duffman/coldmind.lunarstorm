@@ -1,6 +1,6 @@
-# lunarstorm-cli-contract (crates/cli-contract)
+# lunar-cli-contract (crates/cli-contract)
 
-The contract between the `lunarstorm` command line and the packages mounted on it. A package (the runtime's `run`, the build pipeline's `build`) describes its commands and arguments as plain data and receives a parsed `Invocation`; it never sees a parser, a terminal library or serde. The crate has no dependencies at all.
+The contract between the `lunar` command line and the packages mounted on it. A package (the runtime's `run`, the build pipeline's `build`) describes its commands and arguments as plain data and receives a parsed `Invocation`; it never sees a parser, a terminal library or serde. The crate has no dependencies at all.
 
 ## Public surface
 
@@ -15,7 +15,7 @@ The contract between the `lunarstorm` command line and the packages mounted on i
 | `Failure` | `Usage { message, hint }` (status 2), `Failed { message, status }`; constructors `usage()`, `failed()` |
 | `Run`, `Enter` | boxed handler types: `Fn(&mut Invocation) -> Result<i32, Failure>` / `Result<(), Failure>` |
 
-A package crate exports `pub fn package() -> Box<dyn Package>`; see `lunarstorm_host_command_line::command::package()` (`platform/cli/host/src/lunar_runtime_commands.rs`) for a complete example.
+A package crate exports `pub fn package() -> Box<dyn Package>`; see `lunar_host_command_line::command::package()` (`platform/cli/host/src/lunar_runtime_commands.rs`) for a complete example.
 
 ## How it fits
 
@@ -25,8 +25,8 @@ A package crate exports `pub fn package() -> Box<dyn Package>`; see `lunarstorm_
 ## Build and test
 
 ```text
-cargo build -p lunarstorm-cli-contract
-cargo test -p lunarstorm-cli-contract
+cargo build -p lunar-cli-contract
+cargo test -p lunar-cli-contract
 ```
 
 The crate has no tests of its own. Parsing, mount validation and context flow are tested in `crates/cli-host/tests/host.rs`, which uses this crate's types.

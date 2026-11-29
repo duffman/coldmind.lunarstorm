@@ -22,23 +22,23 @@ use crate::blocking_filesystem_operations::{op, FsValue};
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::{Fault, Shared};
 use crate::internal_natives::{fs_run, fs_value, DATA};
-use lunarstorm_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Thrown, Ty, Vm};
+use lunar_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Scope, Sig, Thrown, Ty, Vm};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
 /// A path argument; converted with `String()`.
-const PATH: lunarstorm_engine_contract::Param = p("path", Ty::String, "the path; converted with String()");
+const PATH: lunar_engine_contract::Param = p("path", Ty::String, "the path; converted with String()");
 /// A payload argument.
-const PAYLOAD: lunarstorm_engine_contract::Param = p("data", DATA, "file contents: text (written as UTF-8) or bytes");
+const PAYLOAD: lunar_engine_contract::Param = p("data", DATA, "file contents: text (written as UTF-8) or bytes");
 /// The options of `readFile`.
-const READ_OPTIONS: lunarstorm_engine_contract::Param = p(
+const READ_OPTIONS: lunar_engine_contract::Param = p(
     "options",
     Ty::Optional(&Ty::Union(&[Ty::String, Ty::Object(&[Field { name: "encoding", ty: Ty::Optional(&Ty::String), about: "'utf8' for text" }])])),
     "an encoding, or { encoding }; only UTF-8, and text is returned",
 );
 /// The options of `mkdir` and `rm`.
-const RECURSIVE: lunarstorm_engine_contract::Param = p(
+const RECURSIVE: lunar_engine_contract::Param = p(
     "options",
     Ty::Optional(&Ty::Object(&[Field { name: "recursive", ty: Ty::Optional(&Ty::Bool), about: "parents (mkdir) or the whole tree (rm)" }])),
     "{ recursive }",
@@ -73,7 +73,7 @@ enum Api {
 
 /// One operation: its name, the sync flavour's name, the declaration's
 /// parameters, the sync and the promise results, and its summary.
-type Operation = (Api, &'static str, &'static str, &'static [lunarstorm_engine_contract::Param], Ty, Ty, &'static str);
+type Operation = (Api, &'static str, &'static str, &'static [lunar_engine_contract::Param], Ty, Ty, &'static str);
 
 /// Every operation: its name, the sync flavour's name, the declaration's
 /// parameters, the sync and the promise results, and its summary.

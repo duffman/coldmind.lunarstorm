@@ -1,6 +1,6 @@
-# lunarstorm-engine-contract (runtime/engine-contract)
+# lunar-engine-contract (runtime/engine-contract)
 
-The VM interface of the Lunarstorm runtime: the contract a JavaScript engine adapter implements and the Runtime depends on, plus a conformance suite every adapter must pass. It is the lower boundary of doc/plans/main.md §5: the Runtime owns a VM (calls down) and implements `Callbacks` (calls up); it names no engine type. The crate has no dependencies and no engine.
+The VM interface of the LunarStorm runtime: the contract a JavaScript engine adapter implements and the Runtime depends on, plus a conformance suite every adapter must pass. It is the lower boundary of doc/plans/main.md §5: the Runtime owns a VM (calls down) and implements `Callbacks` (calls up); it names no engine type. The crate has no dependencies and no engine.
 
 ## Public surface
 
@@ -14,18 +14,18 @@ The VM interface of the Lunarstorm runtime: the contract a JavaScript engine ada
 
 ## How it fits
 
-- Implemented by `runtime/engine-quickjs-adapter` (the only adapter). Consumed by `runtime/event-loop-runtime`, which re-exports it as `lunarstorm_event_loop_runtime::vm`.
+- Implemented by `runtime/engine-quickjs-adapter` (the only adapter). Consumed by `runtime/event-loop-runtime`, which re-exports it as `lunar_event_loop_runtime::vm`.
 - Spec: doc/plans/main.md §5, "VM INTERFACE", "VM CALLBACKS", "Isolation", "Capabilities", "Callbacks".
 
 ## Build and test
 
 ```text
-cargo build -p lunarstorm-engine-contract
-cargo test -p lunarstorm-engine-contract          # no tests here: the suite needs an adapter
-cargo test -p lunarstorm-engine-quickjs-adapter  # runs conformance::run::<QuickJs>() and expects 13 checks
+cargo build -p lunar-engine-contract
+cargo test -p lunar-engine-contract          # no tests here: the suite needs an adapter
+cargo test -p lunar-engine-quickjs-adapter  # runs conformance::run::<QuickJs>() and expects 13 checks
 ```
 
-A new adapter adds `#[test] fn conforms() { lunarstorm_engine_contract::conformance::run::<MyVm>(); }`. Checks: descriptor, values, borrowed data, objects, calls and exceptions, native functions, persistent handles, jobs, modules, rejections, host objects, limits, interrupts.
+A new adapter adds `#[test] fn conforms() { lunar_engine_contract::conformance::run::<MyVm>(); }`. Checks: descriptor, values, borrowed data, objects, calls and exceptions, native functions, persistent handles, jobs, modules, rejections, host objects, limits, interrupts.
 
 ## Decisions and hazards
 

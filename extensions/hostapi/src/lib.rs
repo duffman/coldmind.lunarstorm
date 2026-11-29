@@ -6,8 +6,8 @@
 //!
 //! | module | exports |
 //! |---|---|
-//! | `lunarstorm:hostapi` | `areas`: the names of the active areas, in manifest order |
-//! | `lunarstorm:hostapi/<area>` | the API of one active area |
+//! | `lunar:hostapi` | `areas`: the names of the active areas, in manifest order |
+//! | `lunar:hostapi/<area>` | the API of one active area |
 //!
 //! A host installs it with its areas as a tuple, e.g.
 //! `type Extensions<V: Vm> = (HostApi<V, (Ui,)>,);`.
@@ -15,18 +15,18 @@
 //! Decisions:
 //! - An area is a plugin with the extension's own shape: a name and a
 //!   [`Bindings`] set per Runtime. HostApi only selects, orders and fences them.
-//! - An area serves only `lunarstorm:hostapi/<area>` and below; HostApi refuses
+//! - An area serves only `lunar:hostapi/<area>` and below; HostApi refuses
 //!   anything else, so one area cannot shadow another.
 //! - The plugin host is `Many` and `Optional`: a host may expose any number of
 //!   areas, and a program with none still gets `areas`, empty.
-//! - `lunarstorm:hostapi` is a native module: `areas` is a frozen array built in
+//! - `lunar:hostapi` is a native module: `areas` is a frozen array built in
 //!   Rust at the first import. It replaces the source module `js/hostapi.js`
 //!   (archived), which froze a copy of `ops.hostapi_areas`; that `ops` value is gone.
 
 use std::marker::PhantomData;
 
-use lunarstorm_event_loop_runtime::vm::{Field, Item, ModuleDecl, Scope, Ty, Vm};
-use lunarstorm_event_loop_runtime::{Bindings, Cardinality, Extension, PluginHost, Requirement, Use};
+use lunar_event_loop_runtime::vm::{Field, Item, ModuleDecl, Scope, Ty, Vm};
+use lunar_event_loop_runtime::{Bindings, Cardinality, Extension, PluginHost, Requirement, Use};
 
 /// The extension's name, and the first segment of its module specifiers.
 pub const NAME: &str = "hostapi";
@@ -35,22 +35,22 @@ pub const NAME: &str = "hostapi";
 pub const PLUGIN_HOST: &str = "area";
 
 /// The specifier of HostApi's own module.
-const MODULE: &str = "lunarstorm:hostapi";
+const MODULE: &str = "lunar:hostapi";
 
 /// # Returns
-/// The declaration of `lunarstorm:hostapi`.
+/// The declaration of `lunar:hostapi`.
 fn module_decl() -> ModuleDecl {
     ModuleDecl {
         specifier: MODULE,
         items: vec![Item::Value(Field { name: "areas", ty: Ty::Array(&Ty::String), about: "The names of the active areas, in manifest order; frozen." })],
-        about: "Which of the host's API areas this program may use; each is `lunarstorm:hostapi/<area>`.",
+        about: "Which of the host's API areas this program may use; each is `lunar:hostapi/<area>`.",
     }
 }
 
 /// One API area of a host: a plugin of HostApi's plugin host `area`.
 pub trait Area<V: Vm>: 'static {
     /// The area's name, `[a-z][a-z0-9]{0,31}`. Its modules are
-    /// `lunarstorm:hostapi/<NAME>` and below.
+    /// `lunar:hostapi/<NAME>` and below.
     const NAME: &'static str;
 
     /// Builds what the area installs in one Runtime. Called when the manifest
@@ -197,7 +197,7 @@ impl<V: Vm, A: AreaSet<V>> HostApi<V, A> {
     /// * `areas` - the areas this host offers, as a tuple.
     ///
     /// # Returns
-    /// The extension, for [`lunarstorm_event_loop_runtime::Host::extensions`].
+    /// The extension, for [`lunar_event_loop_runtime::Host::extensions`].
     pub fn new(areas: A) -> Self {
         Self { areas, engine: PhantomData }
     }
@@ -225,7 +225,7 @@ impl<V: Vm, A: AreaSet<V>> HostApi<V, A> {
                         json!({"name": f.name, "summary": f.summary, "args": args})
                     })
                     .collect();
-                json!({"name": name, "module": format!("lunarstorm:{NAME}/{name}"), "functions": functions})
+                json!({"name": name, "module": format!("lunar:{NAME}/{name}"), "functions": functions})
             })
             .collect();
         // Decision: a format version, so a tool can refuse a spec it cannot read.
@@ -242,7 +242,7 @@ impl<V: Vm, A: AreaSet<V>> Extension<V> for HostApi<V, A> {
         vec![PluginHost { name: PLUGIN_HOST, cardinality: Cardinality::Many, requirement: Requirement::Optional, plugins: self.areas.names() }]
     }
 
-    /// Builds `lunarstorm:hostapi` and the bindings of every active area, in
+    /// Builds `lunar:hostapi` and the bindings of every active area, in
     /// manifest order.
     ///
     /// # Arguments
@@ -254,7 +254,7 @@ impl<V: Vm, A: AreaSet<V>> Extension<V> for HostApi<V, A> {
     ///
     /// # Errors
     /// `area <name>: <message>` when an area fails or serves a module outside
-    /// `lunarstorm:hostapi/<name>`.
+    /// `lunar:hostapi/<name>`.
     fn bindings(&self, using: &Use<'_>) -> Result<Bindings<V>, String> {
         let names: Vec<String> = using.plugins().to_vec();
         let mut areas = Bindings::<V>::new();

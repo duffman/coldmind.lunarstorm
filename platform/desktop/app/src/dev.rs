@@ -135,7 +135,7 @@ pub fn first_build(pipeline: &mut dyn Pipeline) -> BuildOutput {
 pub fn starter(mut pipeline: Box<dyn Pipeline>) -> DevStarter {
     Box::new(move |proxy| {
         std::thread::Builder::new()
-            .name("lunarstorm-compiler".into())
+            .name("lunar-compiler".into())
             .spawn(move || {
                 let (_watcher, rx) = match watch(pipeline.watch_root()) {
                     Ok(w) => w,
@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn watcher_reports_a_change() {
-        let dir = std::env::temp_dir().join(format!("lunarstorm-watch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lunar-watch-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (_w, rx) = watch(&dir).unwrap();
         std::thread::sleep(Duration::from_millis(100));
@@ -183,7 +183,7 @@ mod tests {
     /// watched root are matched against the hidden-file rule.
     #[test]
     fn watcher_reports_a_change_under_a_hidden_ancestor() {
-        let base = std::env::temp_dir().join(format!("lunarstorm-watch-hidden-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("lunar-watch-hidden-{}", std::process::id()));
         let dir = base.join(".hidden-ancestor").join("project");
         std::fs::create_dir_all(&dir).unwrap();
         let (_w, rx) = watch(&dir).unwrap();

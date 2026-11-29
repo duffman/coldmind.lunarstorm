@@ -1,5 +1,5 @@
-//! End to end on the real `lunarstorm-debug`: a page in the WebView calls
-//! `window.lunarstorm.hostapi.fs`, the call travels WebView -> IPC -> host ->
+//! End to end on the real `lunar-debug`: a page in the WebView calls
+//! `window.lunar.hostapi.fs`, the call travels WebView -> IPC -> host ->
 //! Runtime dispatcher -> HostApi area `fs` and the result comes back to the page.
 //! The app has no backend code. The page reports by writing files through the same
 //! API, so the test only reads the filesystem.
@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 /// The app's host configuration; `__DATA__` becomes the one filesystem root.
 const CONFIG: &str = r#"{
   "schema": 1,
-  "application": { "id": "dev.lunarstorm.e2e.hostapi", "name": "HostApi e2e", "version": "0.1.0", "mainForm": "MainForm" },
+  "application": { "id": "dev.lunar.e2e.hostapi", "name": "HostApi e2e", "version": "0.1.0", "mainForm": "MainForm" },
   "forms": [{ "name": "MainForm", "props": { "caption": "HostApi e2e", "width": 320, "height": 200 }, "events": [], "controls": {} }],
   "permissions": { "fs": [__DATA__], "hostapi": ["fs"] }
 }"#;
@@ -27,11 +27,11 @@ const CONFIG: &str = r#"{
 /// The page. In order: an escape attempt (its error code goes to `denied.txt`), a
 /// raw `call` to an area the host does not offer (its code goes to `refused.txt`),
 /// then `in.txt` read back into `out.txt`, through `hostapi.fs` and through
-/// `window.lunarstorm.call` (the transport of `@lunarstorm/api`), last, as the
+/// `window.lunar.call` (the transport of `@lunar/api`), last, as the
 /// signal that it is done.
 const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>e2e</title><script>
 (async () => {
-  const fs = window.lunarstorm.hostapi.fs;
+  const fs = window.lunar.hostapi.fs;
   const code = async (promise) => { try { await promise; return 'ok'; } catch (error) { return error.code; } };
   await fs.writeText('denied.txt', await code(fs.readText('../escape.txt')));
   const raw = (method) => new Promise((resolve) => {
@@ -43,9 +43,9 @@ const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>e2e</title><sc
     };
     window.ipc.postMessage(JSON.stringify({ version: 1, kind: 'call', id: 9999, windowId: 'MainForm', epoch: window.zebra.epoch, method, payload: { args: [] } }));
   });
-  const hidden = window.lunarstorm.hostapi.nope === undefined ? '' : 'visible:';
+  const hidden = window.lunar.hostapi.nope === undefined ? '' : 'visible:';
   await fs.writeText('refused.txt', hidden + await raw('nope.x'));
-  const byName = await window.lunarstorm.call('fs.readText', ['in.txt']);
+  const byName = await window.lunar.call('fs.readText', ['in.txt']);
   await fs.writeText('out.txt', 'got:' + await fs.readText('in.txt') + '|' + byName);
 })();
 </script>"#;
@@ -92,7 +92,7 @@ fn a_webview_call_reaches_the_fs_area_through_the_runtime_and_back() {
     std::fs::write(data.join("in.txt"), "hello from disk").expect("write in.txt");
     std::fs::write(base.join("escape.txt"), "secret").expect("write escape.txt");
 
-    let _app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
+    let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
     let until = Instant::now() + Duration::from_secs(20);
     assert_eq!(wait_for(&data.join("out.txt"), until), "got:hello from disk|hello from disk");
     assert_eq!(wait_for(&data.join("denied.txt"), until), "EACCES");
@@ -104,7 +104,7 @@ fn a_webview_call_reaches_the_fs_area_through_the_runtime_and_back() {
 /// the backend busy for 3 s (budget 5 s), so calls stay in flight meanwhile.
 const BUSY_CONFIG: &str = r#"{
   "schema": 1,
-  "application": { "id": "dev.lunarstorm.e2e.busy", "name": "HostApi busy e2e", "version": "0.1.0", "mainForm": "MainForm" },
+  "application": { "id": "dev.lunar.e2e.busy", "name": "HostApi busy e2e", "version": "0.1.0", "mainForm": "MainForm" },
   "forms": [{ "name": "MainForm", "props": { "caption": "HostApi busy e2e", "width": 320, "height": 200 }, "events": [],
     "controls": { "Busy": { "type": "button", "props": [], "events": ["onClick"] } } }],
   "permissions": { "fs": [__DATA__], "hostapi": ["fs"] },
@@ -134,7 +134,7 @@ fn busy_app(name: &str, page: &str) -> (App, PathBuf) {
     std::fs::write(project.join("backend.js"), BUSY_BACKEND).expect("write backend.js");
     std::fs::write(project.join("frontend/index.html"), page).expect("write index.html");
     std::fs::write(data.join("in.txt"), "hello from disk").expect("write in.txt");
-    let app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
+    let app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
     (app, data)
 }
 
@@ -142,7 +142,7 @@ fn busy_app(name: &str, page: &str) -> (App, PathBuf) {
 /// Second load: one write, then the value that write resolved with.
 const RELOAD_PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>e2e</title><script>
 (async () => {
-  const fs = window.lunarstorm.hostapi.fs;
+  const fs = window.lunar.hostapi.fs;
   if (location.hash !== '#two') {
     window.zebra.emit('Busy', 'onClick');
     fs.readText('in.txt');
@@ -166,7 +166,7 @@ fn a_reloaded_page_does_not_inherit_the_old_pages_calls() {
 /// 65 reads while the backend is busy; the codes, counted, go to `codes.txt`.
 const FLOOD_PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>e2e</title><script>
 (async () => {
-  const fs = window.lunarstorm.hostapi.fs;
+  const fs = window.lunar.hostapi.fs;
   window.zebra.emit('Busy', 'onClick');
   const codes = await Promise.all(Array.from({ length: 65 }, () => fs.readText('in.txt').then(() => 'ok', (error) => error.code)));
   const counts = {};

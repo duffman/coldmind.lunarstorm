@@ -15,7 +15,7 @@ pub struct ModuleMeta {
 
 /// Bytecode an engine may load as a module ([`ModuleSource::image`]).
 ///
-/// Decision (lunarstorm patch, bytecode trust): the engine does not validate
+/// Decision (lunar patch, bytecode trust): the engine does not validate
 /// bytecode, so the type admits only two trusted origins and its bytes are
 /// private: a module of a `.jbn` package, which exists only after
 /// `Package::open` checked its signature and every blob digest, and an image
@@ -34,7 +34,7 @@ impl Image {
     ///
     /// # Returns
     /// The image, or `None` when the package has no such module.
-    pub fn from_package(package: &lunarstorm_jbn_package_format::Package, module: &str) -> Option<Image> {
+    pub fn from_package(package: &lunar_jbn_package_format::Package, module: &str) -> Option<Image> {
         package.bytecode(module).map(|bytes| Image(bytes.to_vec()))
     }
 

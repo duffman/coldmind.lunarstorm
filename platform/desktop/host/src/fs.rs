@@ -1,13 +1,13 @@
 //! The HostApi area `fs` of the desktop host: text files under the app's `fs`
 //! roots, for the WebView (through the backend's `call` dispatcher in
-//! `desktop_bridge_natives.rs`) and for backend code alike (`lunarstorm:hostapi/fs`).
+//! `desktop_bridge_natives.rs`) and for backend code alike (`lunar:hostapi/fs`).
 //!
 //! Decisions:
 //! - The module is native and only forwards: each export is `ops.desktopWork`
 //!   bound to `'fs.<function>'`. That native runs [`run`] on a worker thread
 //!   ([`Workers`]) and settles the promise through the backend's loop. It
 //!   replaces a JS module importing `work` from the archived glue
-//!   (`lunarstorm:desktop`); binding instead of a closure keeps engine handles
+//!   (`lunar:desktop`); binding instead of a closure keeps engine handles
 //!   out of Rust closures. Every path is checked
 //!   here with the host's own [`crate::within`], so the scope is enforced in
 //!   Rust, never in JS.
@@ -27,8 +27,8 @@
 //!   full, otherwise `EIO`.
 
 use lunar_extension_hostapi::{Arg, Area, Function};
-use lunarstorm_event_loop_runtime::vm::{ErrorKind, FnDecl, Item, Kind, ModuleDecl, Param, Scope, Sig, Ty, Vm};
-use lunarstorm_event_loop_runtime::{Bindings, Use};
+use lunar_event_loop_runtime::vm::{ErrorKind, FnDecl, Item, Kind, ModuleDecl, Param, Scope, Sig, Ty, Vm};
+use lunar_event_loop_runtime::{Bindings, Use};
 use serde_json::{json, Value};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
@@ -38,7 +38,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 /// The area's module.
-pub const MODULE: &str = "lunarstorm:hostapi/fs";
+pub const MODULE: &str = "lunar:hostapi/fs";
 
 /// Most bytes one `readText` returns.
 ///
@@ -80,7 +80,7 @@ const DECLS: &[FnDecl] = &[
 pub(crate) const WORK: &str = "desktopWork";
 
 /// # Returns
-/// The declaration of `lunarstorm:hostapi/fs`.
+/// The declaration of `lunar:hostapi/fs`.
 fn declaration() -> ModuleDecl {
     ModuleDecl { specifier: MODULE, items: DECLS.iter().map(|decl| Item::Function(*decl)).collect(), about: "Text files under the app's `fs` roots." }
 }
@@ -95,10 +95,10 @@ fn declaration() -> ModuleDecl {
 ///
 /// # Errors
 /// An `Error` when the Runtime is not a desktop backend (no `ops.desktopWork`).
-fn exports<'s, V: Vm>(scope: &V::Scope<'s>, ops: &V::Value<'s>, exports: &mut Vec<V::Value<'s>>) -> lunarstorm_event_loop_runtime::vm::Outcome<()> {
+fn exports<'s, V: Vm>(scope: &V::Scope<'s>, ops: &V::Value<'s>, exports: &mut Vec<V::Value<'s>>) -> lunar_event_loop_runtime::vm::Outcome<()> {
     let work = scope.get(ops, WORK)?;
     if scope.kind(&work) != Kind::Function {
-        return Err(scope.throw_error(ErrorKind::Error, "lunarstorm:hostapi/fs needs the desktop backend"));
+        return Err(scope.throw_error(ErrorKind::Error, "lunar:hostapi/fs needs the desktop backend"));
     }
     let bind = scope.get(&work, "bind")?;
     for decl in DECLS {
@@ -391,7 +391,7 @@ impl Workers {
         state.busy += 1;
         drop(state);
         let pool = self.pool.clone();
-        let spawned = std::thread::Builder::new().name("lunarstorm-fs".into()).spawn(move || drain(&pool, Box::new(job)));
+        let spawned = std::thread::Builder::new().name("lunar-fs".into()).spawn(move || drain(&pool, Box::new(job)));
         if spawned.is_err() {
             self.pool.lock().unwrap_or_else(std::sync::PoisonError::into_inner).busy -= 1;
         }
@@ -415,7 +415,7 @@ impl<V: Vm> Area<V> for Fs {
     /// * `_using` - unused: the roots come from the host, not the manifest.
     ///
     /// # Returns
-    /// `lunarstorm:hostapi/fs`.
+    /// `lunar:hostapi/fs`.
     fn bindings(&self, _using: &Use<'_>) -> Result<Bindings<V>, String> {
         Ok(Bindings::<V>::new().native_module_with_internals(declaration(), |scope, ops, _live, out| exports::<V>(scope, ops, out)))
     }

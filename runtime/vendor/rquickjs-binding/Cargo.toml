@@ -12,7 +12,7 @@ categories = ["api-bindings"]
 repository = "https://github.com/DelSkayn/rquickjs.git"
 
 # Decision: no `[workspace]` of its own. This crate, core, macro, sys and the examples are
-# members of the Lunarstorm root workspace, which also holds the `workspace = true`
+# members of the LunarStorm root workspace, which also holds the `workspace = true`
 # dependencies below (rquickjs-core, rquickjs-macro, rquickjs-sys).
 
 [dependencies]

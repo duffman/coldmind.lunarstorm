@@ -1,4 +1,4 @@
-# lunarstorm-jbn-package-format
+# lunar-jbn-package-format
 
 Signed `.jbn` packages: an application's compiled modules, its resources and the
 import table that links them, in one file a host verifies before running.
@@ -18,8 +18,8 @@ wrote the bytecode, and never touches one.
   `TrustStore::{from_json, to_json}`, `Trusted { public_key, packages, minimum_release }`.
 
 `runtime/event-loop-runtime` builds packages (`Runtime::package`) and runs them
-(`Source::Package`); `platform/cli/host` mounts `lunarstorm jbn key`,
-`lunarstorm jbn build` and `lunarstorm run --trust <trust.json> app.jbn`.
+(`Source::Package`); `platform/cli/host` mounts `lunar jbn key`,
+`lunar jbn build` and `lunar run --trust <trust.json> app.jbn`.
 
 ## Layout
 
@@ -37,7 +37,7 @@ wrote the bytecode, and never touches one.
 - `Package::open` verifies everything (header, manifest digest, signer and
   release against the trust store, manifest consistency, every blob digest)
   before returning; bytecode from a `Package` goes to the engine unchecked.
-- The signature covers `"lunarstorm-jbn-v1\0" ‖ SHA-256(manifest)`. jetbunny's
+- The signature covers `"lunar-jbn-v1\0" ‖ SHA-256(manifest)`. jetbunny's
   detached COSE structures were dropped: nothing consumes COSE.
 - Every blob belongs to exactly one module or resource; builds are deterministic.
 - Module names are the canonical build-time paths, so stack traces of a packaged
@@ -48,7 +48,7 @@ wrote the bytecode, and never touches one.
 ## Build and test
 
 ```sh
-cargo test -p lunarstorm-jbn-package-format
-cargo test -p lunarstorm-event-loop-runtime --test modules     # build, verify, run on QuickJS
-cargo test -p lunarstorm --test commands jbn        # the CLI end to end
+cargo test -p lunar-jbn-package-format
+cargo test -p lunar-event-loop-runtime --test modules     # build, verify, run on QuickJS
+cargo test -p lunar --test commands jbn        # the CLI end to end
 ```

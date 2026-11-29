@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lunarstorm_model::{extract, Element, Value};
+use lunar_model::{extract, Element, Value};
 
 /// # Returns
 /// The starter project's directory.
@@ -66,7 +66,7 @@ fn the_starter_extracts_without_errors() {
     let project = extraction.project.expect("a valid project has a model");
 
     assert_eq!(project.application.tag, "application");
-    assert_eq!(project.application.prop("id"), Some(&Value::Text("dev.lunarstorm.starter".into())));
+    assert_eq!(project.application.prop("id"), Some(&Value::Text("dev.lunar.starter".into())));
     assert_eq!(project.application.prop("name"), Some(&Value::Text("Project Register".into())));
     assert_eq!(project.application.prop("mainForm"), Some(&Value::Text("MainForm".into())));
 

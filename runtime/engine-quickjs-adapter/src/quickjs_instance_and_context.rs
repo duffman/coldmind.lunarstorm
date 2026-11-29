@@ -180,7 +180,7 @@ impl Instance<QuickJs> for QuickInstance {
     }
 
     /// Opens a debugger session on the context's bridge wrapper
-    /// (`lunarstorm_debugger::engines::quickjs_ng::Debugger`).
+    /// (`lunar_debugger::engines::quickjs_ng::Debugger`).
     fn debug(
         &self,
         context: &QuickContext,

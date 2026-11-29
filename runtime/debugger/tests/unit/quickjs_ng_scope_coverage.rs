@@ -485,7 +485,7 @@ fn owner_copy_allocation_failures_release_native_string_and_compiler_buffers() {
         let (result, fired) =
             crate::vm::test_allocator::fail_nth(0, || scope.compiled_payload(&compiled, false));
         assert!(fired);
-        // lunarstorm patch (expectation approved by the user, 2026-11-24): with
+        // lunar patch (expectation approved by the user, 2026-11-24): with
         // rquickjs-core's `rust-alloc`, QuickJS allocates through the Rust global
         // allocator, so allocation #0 is the native writer's and reports jetbunny's
         // class for a native allocation failure, EngineFailure (`pending_fault`).
@@ -788,7 +788,7 @@ fn native_module_admission_and_lifecycle_guards_use_real_prepared_objects() {
         );
     });
 }
-/// Import attributes now reach the native module; Lunarstorm's graph lists the
+/// Import attributes now reach the native module; LunarStorm's graph lists the
 /// request by specifier and ignores its attributes (the host picks a module's
 /// kind from its file) instead of failing the import.
 #[test]

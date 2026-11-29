@@ -1,7 +1,7 @@
 # Plan: `lunartypes`, the runtime's types from the builtins and the extensions
 
 Status: **design, not built.** Base: `runtime/typescript-declarations` (crate
-`lunarstorm-typescript-declarations`, npm package `lunartypes`), which exists and is described in its
+`lunar-typescript-declarations`, npm package `lunartypes`), which exists and is described in its
 README. This plan grows that package; it does not start another one.
 
 ## Today
@@ -9,9 +9,9 @@ README. This plan grows that package; it does not start another one.
 | part | where | what it does |
 |---|---|---|
 | declarations | `runtime/engine-contract/src/native_declarations.rs` (`ModuleDecl`, `Item`, `Ty`) | every native a script can reach, declared once in Rust; the same declaration checks arguments at run time |
-| builtins | `lunarstorm_event_loop_runtime::builtin_declarations()` | the `node:*` modules and the globals (items on `globalThis`) |
-| host modules | each host's Runtime (`lunarstorm-host-command-line`, `lunarstorm-host-desktop-backend`) | what one host adds |
-| extensions | HostApi (`extensions/hostapi`), installed by a host's manifest | `lunarstorm:hostapi`, `lunarstorm:hostapi/<area>` |
+| builtins | `lunar_event_loop_runtime::builtin_declarations()` | the `node:*` modules and the globals (items on `globalThis`) |
+| host modules | each host's Runtime (`lunar-host-command-line`, `lunar-host-desktop-backend`) | what one host adds |
+| extensions | HostApi (`extensions/hostapi`), installed by a host's manifest | `lunar:hostapi`, `lunar:hostapi/<area>` |
 | emitter | `emit(&Surface)` in `runtime/typescript-declarations/src` | layers by subtraction into `index.d.ts`, `globals.d.ts`, `cli.d.ts`, `desktop.d.ts`, `extensions/hostapi.d.ts` |
 | collection | `type_files()` in `platform/cli/host/src/lunar_runtime_commands.rs` | builds each host's Runtime (never started) and splits the layers |
 | delivery | `lunar types` → `dist/` (committed); `lunar build` → `<project>/.lunar/types` | projects are type-checked against the files of the binary that runs them |
@@ -39,7 +39,7 @@ README. This plan grows that package; it does not start another one.
   `lunartypes/cli` with no extra configuration.
 - The files always match the runtime that runs the code: no registry round trip, no version drift.
 - Publishing `lunartypes` to the npm registry is for editors and CI without `lunar`; the version is
-  the runtime's version (`CARGO_PKG_VERSION` of `lunarstorm`).
+  the runtime's version (`CARGO_PKG_VERSION` of `lunar`).
 
 ### 3. Extensions bring their own declarations
 
@@ -54,7 +54,7 @@ README. This plan grows that package; it does not start another one.
 - `lunar build` writes `.lunar/types/project.d.ts`: only the HostApi areas in `permissions.hostapi`
   and the extensions the project uses are declared.
 - A call the app may not make then fails in `tsc` (TS2339/TS2307), not at run time.
-- Same source as the frontend's `@lunarstorm/api` (`lunarstorm-hostapi-client`), so the backend and
+- Same source as the frontend's `@lunar/api` (`lunar-hostapi-client`), so the backend and
   the frontend agree on the permitted surface.
 
 ### 5. Checks that keep the types honest
@@ -83,7 +83,7 @@ README. This plan grows that package; it does not start another one.
 5. `project.d.ts` from the permissions.
 6. `@since`/`@deprecated`, then `--diff`.
 
-Each step ends with `cargo test -p lunarstorm-typescript-declarations`, the `lunarstorm` suites
+Each step ends with `cargo test -p lunar-typescript-declarations`, the `lunar` suites
 for the commands it touches, and `platform/cli/app/scripts/harness.py`.
 
 ## Open decisions (the user's)

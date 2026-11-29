@@ -1,34 +1,34 @@
-# The CLI app host, as a package of the `lunarstorm` command line.
+# The CLI app host, as a package of the `lunar` command line.
 #
 # It owns a Runtime bound to the QuickJS adapter, implements the host services
 # with the process's own argv, stdio, environment and exit, and registers the
-# terminal bindings behind the `lunarstorm:ui` module. It exports the `run` command
-# (the default command, so `lunarstorm app.js` still runs a script); the binary that
+# terminal bindings behind the `lunar:ui` module. It exports the `run` command
+# (the default command, so `lunar app.js` still runs a script); the binary that
 # mounts it is `platform/cli/app`.
 #
-# Decision: a library, not a binary. The former `lunarstorm` binary of this crate is
+# Decision: a library, not a binary. The former `lunar` binary of this crate is
 # archived in `.archive/2026-11-24/platform/cli/host/src/main.rs` and its end-to-end
 # tests now run against `platform/cli/app`, which keeps its command line unchanged.
 [package]
-name = "lunarstorm-host-command-line"
+name = "lunar-host-command-line"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Lunarstorm runtime CLI host: the `run`, `debug`, `jbn` and `types` commands of the lunarstorm command line"
+description = "LunarStorm runtime CLI host: the `run`, `debug`, `jbn` and `types` commands of the lunar command line"
 
 [dependencies]
-lunarstorm-event-loop-runtime = { path = "../../../runtime/event-loop-runtime" }
+lunar-event-loop-runtime = { path = "../../../runtime/event-loop-runtime" }
 # HostApi: the terminal API is its area `ui` (src/terminal_ui_area.rs).
 lunar-extension-hostapi = { path = "../../../extensions/hostapi" }
 # `.jbn` packages: `jbn key`, `jbn build`, and `run` of a package.
-lunarstorm-jbn-package-format = { path = "../../../runtime/jbn-package-format" }
-lunarstorm-engine-quickjs-adapter = { path = "../../../runtime/engine-quickjs-adapter" }
-lunarstorm-cliui = { path = "../../../crates/cliui" }
-lunarstorm-cli-contract = { path = "../../../crates/cli-contract" }
+lunar-jbn-package-format = { path = "../../../runtime/jbn-package-format" }
+lunar-engine-quickjs-adapter = { path = "../../../runtime/engine-quickjs-adapter" }
+lunar-cliui = { path = "../../../crates/cliui" }
+lunar-cli-contract = { path = "../../../crates/cli-contract" }
 # `spec()`: the HostApi spec as JSON, the type `HostApi::spec` returns.
 serde_json.workspace = true
-# `lunarstorm types`: the emitter, and the desktop host's declarations (without its
-# tao shell, which only the `lunarstorm-desktop` binary needs).
-lunarstorm-typescript-declarations = { path = "../../../runtime/typescript-declarations" }
-lunarstorm-host-desktop-backend = { path = "../../desktop/host", default-features = false }
+# `lunar types`: the emitter, and the desktop host's declarations (without its
+# tao shell, which only the `lunar-desktop` binary needs).
+lunar-typescript-declarations = { path = "../../../runtime/typescript-declarations" }
+lunar-host-desktop-backend = { path = "../../desktop/host", default-features = false }
 libc = "0.2"

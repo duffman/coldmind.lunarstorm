@@ -1,5 +1,5 @@
 #!/bin/sh
-# Throughput benchmark: lunarstorm against node and bun on this machine.
+# Throughput benchmark: lunar against node and bun on this machine.
 #
 # usage: bench/run.sh [seconds per measurement, default 10]
 # Prints one block per runtime and appends the same text to bench/results.txt.

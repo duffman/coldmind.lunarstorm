@@ -10,14 +10,14 @@
 //!    command was taken yet; otherwise it fills the next positional, and a `Rest`
 //!    argument takes all that remain.
 //! 4. At the top level, a word or option that names nothing goes, in this order, to an
-//!    external `lunarstorm-<word>` program on `PATH`, then to the default command
+//!    external `lunar-<word>` program on `PATH`, then to the default command
 //!    (re-read there), else it is an unknown command or option.
 //!
 //! Decision: values are checked against their [`ValueType`] here, so handlers read
 //! them with infallible getters and every bad value gets the same error format.
 
-use lunarstorm_cli_contract::{Arg, ArgKind, Command, Failure, ValueType, Values};
-use lunarstorm_cliui::screen;
+use lunar_cli_contract::{Arg, ArgKind, Command, Failure, ValueType, Values};
+use lunar_cliui::screen;
 
 /// What the command line asks for.
 #[derive(Debug, PartialEq, Eq)]
@@ -30,7 +30,7 @@ pub(crate) enum Action {
     Missing,
     /// Run the leaf of the path.
     Run,
-    /// Run `lunarstorm-<name>` with these arguments.
+    /// Run `lunar-<name>` with these arguments.
     External(String, Vec<String>),
 }
 
@@ -54,7 +54,7 @@ pub(crate) struct Parsed<'a> {
 /// * `root` - the host's root command; its children are the mounted top-level
 ///   commands.
 /// * `words` - the command line without the program name.
-/// * `external` - tells whether `lunarstorm-<word>` exists on `PATH`.
+/// * `external` - tells whether `lunar-<word>` exists on `PATH`.
 ///
 /// # Returns
 /// The parse; see [`Parsed`].
@@ -153,7 +153,7 @@ impl<'a> Parser<'a> {
                     let names: Vec<&str> = current.children.iter().map(|child| child.name.as_str()).collect();
                     let near = screen::suggest(word, &names);
                     // A near-miss of a command name that is not a file is a typo, not a
-                    // script for the default command: `lunarstorm biuld` says so instead
+                    // script for the default command: `lunar biuld` says so instead
                     // of failing to load a module named `biuld`.
                     if (near.is_none() || std::path::Path::new(word).exists()) && self.enter_default() {
                         index -= 1;

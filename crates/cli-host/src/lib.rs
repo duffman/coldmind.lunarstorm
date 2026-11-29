@@ -1,11 +1,11 @@
-//! The `lunarstorm` command-line host.
+//! The `lunar` command-line host.
 //!
 //! A product binary names its packages and hands over the command line:
 //!
 //! ```text
-//! Cli::new("lunarstorm", "☾ lunarstorm", VERSION, "runtime and build tools")
-//!     .package(lunarstorm_host_command_line::lunar_runtime_commands::package())
-//!     .package(lunarstorm_pipeline::command::package())
+//! Cli::new("lunar", "☾ lunar", VERSION, "runtime and build tools")
+//!     .package(lunar_host_command_line::lunar_runtime_commands::package())
+//!     .package(lunar_pipeline::command::package())
 //!     .run(std::env::args().skip(1).collect())
 //! ```
 //!
@@ -21,7 +21,7 @@
 //! - `help [command...]`: the help of a command path, as `<path> --help` prints it;
 //! - `describe`: the whole tree as JSON; `completions <bash|zsh>`: a completion script
 //!   backed by the hidden `__complete` command;
-//! - external commands: `lunarstorm foo ...` runs `lunarstorm-foo ...` from `PATH`
+//! - external commands: `lunar foo ...` runs `lunar-foo ...` from `PATH`
 //!   when no mounted command is named `foo`, as cargo and git do;
 //! - exit statuses: 0 success, 2 usage error (or nothing runnable named), 70 a broken
 //!   mount (two packages claim a name), otherwise what the handler returns.
@@ -32,9 +32,9 @@ mod parse;
 
 use std::path::PathBuf;
 
-use lunarstorm_cli_contract::{Arg, ArgKind, Command, Context, Failure, Invocation, Package, Section};
-use lunarstorm_cliui::screen::{self, Brand};
-use lunarstorm_cliui::term::{self, ColorChoice, Depth, Pen, RED};
+use lunar_cli_contract::{Arg, ArgKind, Command, Context, Failure, Invocation, Package, Section};
+use lunar_cliui::screen::{self, Brand};
+use lunar_cliui::term::{self, ColorChoice, Depth, Pen, RED};
 use parse::Action;
 
 /// Top-level names the host keeps for itself.
@@ -53,10 +53,10 @@ pub struct Cli {
     /// The program name, used in usage lines and for external commands.
     program: String,
     /// The prefix of external commands: `<prefix>-<name>` on `PATH`. Defaults to the
-    /// program name; the `lunar` binary sets `lunarstorm` so `lunar pack` runs
-    /// `lunarstorm-pack`.
+    /// program name; the `lunar` binary sets `lunar` so `lunar pack` runs
+    /// `lunar-pack`.
     prefix: String,
-    /// The brand mark at the top of help screens, e.g. `☾ lunarstorm`.
+    /// The brand mark at the top of help screens, e.g. `☾ lunar`.
     mark: String,
     /// The program version.
     version: String,
@@ -93,7 +93,7 @@ pub struct Group {
     /// The names of the block's top-level commands, in help order.
     pub commands: Vec<String>,
     /// Whether the block is shown on the top-level help screen
-    /// ([`Package::listed`](lunarstorm_cli_contract::Package::listed)).
+    /// ([`Package::listed`](lunar_cli_contract::Package::listed)).
     pub listed: bool,
 }
 
@@ -101,7 +101,7 @@ impl Cli {
     /// Starts a CLI with no packages.
     ///
     /// # Arguments
-    /// * `program` - the program name, e.g. `lunarstorm`.
+    /// * `program` - the program name, e.g. `lunar`.
     /// * `mark` - the brand mark on help screens.
     /// * `version` - the version, without a `v` prefix.
     /// * `tagline` - one line under the mark.
@@ -197,9 +197,9 @@ impl Cli {
         }
         // The built-ins' handlers are placeholders that make them runnable for the
         // parser; `act` answers them itself because they need the whole tree.
-        // Fix: `lunarstorm help` reached the default command, which ran a script named
+        // Fix: `lunar help` reached the default command, which ran a script named
         // `help`. Decision: `help` is a built-in that prints the named path's help, as
-        // git and cargo do; a script called `help` still runs as `lunarstorm ./help`.
+        // git and cargo do; a script called `help` still runs as `lunar ./help`.
         root.children.push(
             Command::new("help", "help for a command")
                 .arg(Arg::rest("command").placeholder("<command>...").about("command path"))

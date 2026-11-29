@@ -50,7 +50,7 @@ static void jetbunny_close_lease(JetbunnyFrameLease *lease){
 }
 int JS_JetbunnySetCompiler(JSContext *ctx,JSJetbunnyCompiler *compiler,void *opaque){
  if(!jetbunny_owner(ctx)||ctx->jetbunny_compiling)return -1;
- /* lunarstorm patch: a reset falls back to the base compiler, if any, so a
+ /* lunar patch: a reset falls back to the base compiler, if any, so a
     debugger that installed its own compiler and is released leaves the
     context compiling as before it attached. */
  if(!compiler){compiler=ctx->jetbunny_base_compiler;opaque=ctx->jetbunny_base_opaque;}
@@ -59,7 +59,7 @@ int JS_JetbunnySetCompiler(JSContext *ctx,JSJetbunnyCompiler *compiler,void *opa
  ctx->eval_internal=compiler?jetbunny_compile_dispatch:NULL;return 0;
 }
 /**
- * lunarstorm patch: install the context's base compiler.
+ * lunar patch: install the context's base compiler.
  *
  * With the C parser removed the Rust compiler is the only compiler, so every
  * context needs one from creation; a context created by rquickjs gets it here.
@@ -170,8 +170,8 @@ static JSValue jetbunny_compile_dispatch(JSContext *ctx,JSValueConst this_obj,co
  JetbunnyFrameLease lease;bool direct=(flags&JS_EVAL_TYPE_MASK)==JS_EVAL_TYPE_DIRECT;
  if(direct&&jetbunny_open_lease(ctx,ctx->rt->current_stack_frame,scope,false,&lease)<0){JS_FreeCStringUTF16(ctx,text);return JS_ThrowTypeError(ctx,"direct eval has no live lexical frame");}
  JSValue value=jetbunny_compile_units(ctx,direct?lease.id:0,text,units,filename,line,flags);JS_FreeCStringUTF16(ctx,text);
- /* lunarstorm patch: jetbunny installs every module image "prepared" (imports
-  * unbound) and binds the edges from its own host module graph. A Lunarstorm
+ /* lunar patch: jetbunny installs every module image "prepared" (imports
+  * unbound) and binds the edges from its own host module graph. A LunarStorm
   * context is rquickjs's: its imports resolve through the runtime's module loader.
   * So, as the C compile path does (`__JS_EvalInternal`: js_resolve_module unless
   * JS_EVAL_FLAG_JETBUNNY_PREPARE), a module compiled without that flag is resolved

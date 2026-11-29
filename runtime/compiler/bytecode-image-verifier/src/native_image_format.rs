@@ -33,7 +33,7 @@ impl Sink for Output {
 }
 /// Native `BC_VERSION` byte (`30 | 0x40`), matching `quickjs.c`.
 ///
-/// lunarstorm patch: 94 (was 93) for the user-catch table in the debug section
+/// lunar patch: 94 (was 93) for the user-catch table in the debug section
 /// and the removal of `debug_catch`; images of version 93 are refused.
 pub(crate) const NATIVE_BC_VERSION: u8 = 94;
 fn leb(mut n: u32, b: &mut impl Sink) {
@@ -184,7 +184,7 @@ fn write_function(f: &FunctionImage, a: &Atoms, b: &mut Output) -> Result<(), St
             Constant::Null => b.push(1),
             Constant::Undefined => b.push(2),
             Constant::Bool(v) => b.push(if *v { 4 } else { 3 }),
-            // lunarstorm patch: an integer-valued number in i32 range (not -0)
+            // lunar patch: an integer-valued number in i32 range (not -0)
             // is written as BC_TAG_INT32 (5, zigzag LEB). Fix: every number
             // was written as BC_TAG_FLOAT64, so the engine loaded `42` as a
             // float-tagged value: `1+1` was a float, `as_int()`/`i32::from_js`
@@ -259,7 +259,7 @@ fn write_function(f: &FunctionImage, a: &Atoms, b: &mut Output) -> Result<(), St
     if b.failed {
         return Err("capacity: native image byte budget".into());
     }
-    // lunarstorm patch: user-catch table first in the debug section, see `FunctionImage::user_catches`.
+    // lunar patch: user-catch table first in the debug section, see `FunctionImage::user_catches`.
     match &f.user_catches {
         None => leb(0, b),
         Some(table) => {
@@ -339,7 +339,7 @@ fn encode_image(
         for n in &m.required_modules {
             a.add(n.clone())?
         }
-        // lunarstorm patch: attribute keys and values are atoms too.
+        // lunar patch: attribute keys and values are atoms too.
         for (k, v) in m.required_attributes.iter().flatten() {
             a.add(k.clone())?;
             a.add(v.clone())?
@@ -383,7 +383,7 @@ fn encode_image(
         leb(m.required_modules.len() as u32, &mut b);
         for (i, n) in m.required_modules.iter().enumerate() {
             atom(&a, n, &mut b);
-            // lunarstorm patch: the request's import attributes.
+            // lunar patch: the request's import attributes.
             let attributes = m.required_attributes.get(i).map_or(&[][..], Vec::as_slice);
             leb(attributes.len() as u32, &mut b);
             for (k, v) in attributes {
@@ -794,7 +794,7 @@ fn read_function(
     for (offset, id) in updates {
         code[offset..offset + 4].copy_from_slice(&id.to_le_bytes())
     }
-    // lunarstorm patch: user-catch table, see `FunctionImage::user_catches`.
+    // lunar patch: user-catch table, see `FunctionImage::user_catches`.
     // Bounded by the code length; entries must be strictly ascending offsets
     // inside the code (the verifier then checks each is a `catch` target).
     let catch_count = r.count(u32::try_from(code.len()).map_err(|_| "code length")?.saturating_add(1))?;
@@ -980,7 +980,7 @@ pub(super) fn decode_with_limits(bytes: &[u8], l: &ImageLimits) -> Result<(Image
         let mut required_attributes = Vec::new();
         for _ in 0..count {
             required_modules.push(r.atom(&atoms)?);
-            // lunarstorm patch: the request's import attributes.
+            // lunar patch: the request's import attributes.
             let pairs = r.count(r.limits.max_table_entries as u32)?;
             r.charge(pairs as usize * 2 * std::mem::size_of::<Vec<u16>>())?;
             let mut attributes = Vec::new();

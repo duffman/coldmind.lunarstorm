@@ -1,5 +1,5 @@
 //! The desktop app host (spec section 5): a desktop application's backend on the
-//! Lunarstorm Runtime.
+//! LunarStorm Runtime.
 //!
 //! ```text
 //!  native desktop process (windows, menus, WebViews, native services)
@@ -10,7 +10,7 @@
 //!  +-----------------------------------------------------------+
 //!        | Runtime interface            ^ Host services
 //!        v                              |
-//!  lunarstorm-event-loop-runtime, bound to the QuickJS adapter
+//!  lunar-event-loop-runtime, bound to the QuickJS adapter
 //! ```
 //!
 //! Decisions:
@@ -31,7 +31,7 @@
 //! - **The shell contract carries text, not engine or desktop types.** Envelopes
 //!   and native-call arguments cross as JSON text, exactly as they travel over
 //!   IPC, so this library uses neither the desktop process's types nor a JSON
-//!   crate. The `lunarstorm-desktop` binary (a tao event loop) is one shell.
+//!   crate. The `lunar-desktop` binary (a tao event loop) is one shell.
 //! - The VM is bound here, in one alias ([`Engine`]).
 //! - **HostApi is installed with the areas a [`Program`] lists** ([`Fs`] so far).
 //!   The manifest is built per backend from `Program.areas`, so an area the app
@@ -39,13 +39,13 @@
 //!   (`desktop_bridge_natives.rs`) answers WebView `call` envelopes from those
 //!   areas, so an app needs no backend code for the WebView's calls.
 
-use lunarstorm_event_loop_runtime::vm::{Call, Interrupt, Limits, Outcome, Param, Scope, Sig, Thrown, Ty, Vm};
+use lunar_event_loop_runtime::vm::{Call, Interrupt, Limits, Outcome, Param, Scope, Sig, Thrown, Ty, Vm};
 use lunar_extension_hostapi::HostApi;
-use lunarstorm_event_loop_runtime::{Access, Bindings, Entry, Host, Log, Manifest, Poster, Runtime, Source, Stream, Wait};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
-pub use lunarstorm_jbn_package_format::{Package, TrustStore};
+use lunar_event_loop_runtime::{Access, Bindings, Entry, Host, Log, Manifest, Poster, Runtime, Source, Stream, Wait};
+use lunar_engine_quickjs_adapter::QuickJs;
+pub use lunar_jbn_package_format::{Package, TrustStore};
 /// The `.jbn` format, for the platform that opens packages it hands to [`Code::Package`].
-pub use lunarstorm_jbn_package_format as jbn;
+pub use lunar_jbn_package_format as jbn;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -226,7 +226,7 @@ pub fn spec() -> serde_json::Value {
 /// The Runtime manifest of a backend: HostApi with the permitted areas.
 ///
 /// Decision: HostApi is always in the manifest, with no areas when none is
-/// permitted, so `lunarstorm:hostapi` always resolves.
+/// permitted, so `lunar:hostapi` always resolves.
 ///
 /// # Arguments
 /// * `areas` - the permitted areas.

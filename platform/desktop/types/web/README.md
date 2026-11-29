@@ -1,13 +1,13 @@
 # {{name}}
 
-A Lunarstorm desktop app.
+A LunarStorm desktop app.
 
 | path | what |
 |---|---|
 | `lunar.project.json` | the app: windows, permissions, limits |
 | `src/backend/main.ts` | the backend, compiled to bytecode for the desktop host |
 | `frontend/` | the page each window shows (`index.html`), bundled into the app |
-| `node_modules/@lunarstorm/api`, `.lunar/types/` | generated on every build: the host's API and types |
+| `node_modules/@lunar/api`, `.lunar/types/` | generated on every build: the host's API and types |
 
 ```text
 lunar dev        run it, rebuilding and reloading on change

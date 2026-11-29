@@ -1,4 +1,4 @@
-//! The committed `dist/` is what `lunarstorm types` writes today (plan AC5): the
+//! The committed `dist/` is what `lunar types` writes today (plan AC5): the
 //! files are regenerated in memory and compared byte for byte, and `dist/` may hold
 //! no other `.d.ts` file.
 
@@ -27,9 +27,9 @@ fn listed(root: &Path, dir: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn dist_matches_the_declarations() {
-    const FIX: &str = "run `lunarstorm types` at the repository root and commit runtime/typescript-declarations/dist";
+    const FIX: &str = "run `lunar types` at the repository root and commit runtime/typescript-declarations/dist";
     let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("dist");
-    let files = lunarstorm_host_command_line::type_files().expect("collect the declarations");
+    let files = lunar_host_command_line::type_files().expect("collect the declarations");
     for (path, text) in &files {
         let committed = std::fs::read_to_string(dist.join(path)).unwrap_or_default();
         assert!(committed == *text, "runtime/typescript-declarations/dist/{} is stale: {FIX}", path.display());

@@ -2,18 +2,18 @@
 //! the prebuilt release runtime, and packages and signs for the target OS.
 //! Legacy generated directories are loaded through OutputDirPipeline.
 //!
-//! Usage: `lunarstorm-pack <project> --runtime <lunarstorm-release> --out <dir>
+//! Usage: `lunar-pack <project> --runtime <lunar-release> --out <dir>
 //!         [--target macos|windows|linux] [--sign <identity>]`
 
 mod package;
 
-use lunarstorm_platform::assets::{read_app, write_app, write_archive};
-use lunarstorm_platform::pipeline::{BuildOutput, OutputDirPipeline, Pipeline};
+use lunar_platform::assets::{read_app, write_app, write_archive};
+use lunar_platform::pipeline::{BuildOutput, OutputDirPipeline, Pipeline};
 use package::{package, Target};
 use std::path::{Path, PathBuf};
 
 /// Usage text.
-const USAGE: &str = "usage: lunarstorm-pack <project> --runtime <lunarstorm-release> --out <dir> [--target macos|windows|linux] [--sign <identity>]";
+const USAGE: &str = "usage: lunar-pack <project> --runtime <lunar-release> --out <dir> [--target macos|windows|linux] [--sign <identity>]";
 
 /// Parses arguments, verifies the build and packages it.
 fn main() {
@@ -51,9 +51,9 @@ fn main() {
 
 /// Loads and verifies a built app package, or loads a legacy generated directory.
 fn load(root: &Path) -> Result<(BuildOutput, Vec<u8>), String> {
-    if root.join(lunarstorm_project_file::FILE).is_file() {
-        let project = lunarstorm_project_file::load(root).map_err(|e| e.to_string())?;
-        if project.kind != lunarstorm_project_file::Kind::App {
+    if root.join(lunar_project_file::FILE).is_file() {
+        let project = lunar_project_file::load(root).map_err(|e| e.to_string())?;
+        if project.kind != lunar_project_file::Kind::App {
             return Err("desktop packaging requires a project of type app".into());
         }
         let build = root.join("build");
@@ -78,15 +78,15 @@ fn load(root: &Path) -> Result<(BuildOutput, Vec<u8>), String> {
 /// # Returns
 /// Never.
 fn fail(message: &str) -> ! {
-    eprintln!("lunarstorm-pack: {message}");
+    eprintln!("lunar-pack: {message}");
     std::process::exit(1)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lunarstorm_host_desktop_backend::jbn::{Signer, TrustStore, Trusted};
-    use lunarstorm_platform::assets::{attached_path, read_release, split_overlay, HOST_CONFIG};
+    use lunar_host_desktop_backend::jbn::{Signer, TrustStore, Trusted};
+    use lunar_platform::assets::{attached_path, read_release, split_overlay, HOST_CONFIG};
 
     #[test]
     fn built_packages_are_verified_and_preserved_in_linux_and_windows_layouts() {
@@ -97,7 +97,7 @@ mod tests {
         std::fs::create_dir(root.join("frontend")).unwrap();
         std::fs::write(root.join("frontend/index.html"), "<h1>Notes</h1>").unwrap();
         assert!(load(root).unwrap_err().contains("Run lunar build"));
-        let mut builder = lunarstorm_host_desktop_backend::compile(root, &root.join("main.js"), "notes", "0.1.0", 1).unwrap();
+        let mut builder = lunar_host_desktop_backend::compile(root, &root.join("main.js"), "notes", "0.1.0", 1).unwrap();
         builder.resource(HOST_CONFIG, br#"{"schema":1,"application":{"id":"dev.notes","name":"Notes","version":"0.1.0","mainForm":"Main"},"forms":[{"name":"Main","props":{},"events":[],"controls":{}}]}"#.to_vec());
         builder.resource("frontend/index.html", b"<h1>Notes</h1>".to_vec());
         let signer = Signer::generate().unwrap();

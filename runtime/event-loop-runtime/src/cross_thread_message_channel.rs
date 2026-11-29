@@ -1,5 +1,5 @@
 //! A bounded byte-message queue between two threads: the transport of
-//! `lunarstorm:ipc` (host to program) and, later, of workers.
+//! `lunar:ipc` (host to program) and, later, of workers.
 //!
 //! The producer side is `Send + Clone` ([`Inbox`]); the consumer side runs on the
 //! Runtime's loop thread. Messages are opaque byte vectors.

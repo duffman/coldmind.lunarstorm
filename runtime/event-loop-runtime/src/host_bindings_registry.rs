@@ -9,19 +9,19 @@
 //! - Registered functions and values are added to the same internal `ops` object
 //!   the Runtime's own natives live on. Scripts do not see that object; a host
 //!   exposes its natives by also registering a module whose source wraps them
-//!   (`import { ops } from 'lunarstorm:internal'`; only host modules may).
+//!   (`import { ops } from 'lunar:internal'`; only host modules may).
 //! - A binding is written against the VM contract, generic over [`Vm`], so a host
 //!   works with any engine.
 //! - The boxed installers run once, at `start`. Calls into a registered function
 //!   afterwards go through the argument check ([`declared`]) to the closure.
 //! - Functions, classes and native modules require a declaration
-//!   ([`lunarstorm_engine_contract::native_declarations`]): it checks every call's arguments and lists the
+//!   ([`lunar_engine_contract::native_declarations`]): it checks every call's arguments and lists the
 //!   binding in [`crate::Runtime::declarations`]. Only [`Bindings::module`]
 //!   (source text, for third-party extensions) and [`Bindings::values`] stay
 //!   undeclared.
 
 use crate::module_loader_callbacks::INTERNAL_MODULE;
-use lunarstorm_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, FnDecl, Item, ModuleDecl, Outcome, Scope, Sig, Vm};
+use lunar_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, FnDecl, Item, ModuleDecl, Outcome, Scope, Sig, Vm};
 
 /// Adds one binding to the `ops` object: `(scope, ops)`.
 type Installer<V> = Box<dyn for<'s> FnOnce(&<V as Vm>::Scope<'s>, &<V as Vm>::Value<'s>) -> Outcome<()>>;
@@ -29,7 +29,7 @@ type Installer<V> = Box<dyn for<'s> FnOnce(&<V as Vm>::Scope<'s>, &<V as Vm>::Va
 /// A native function, boxed so members of different closure types fit one list.
 ///
 /// Decision: boxing costs one indirect call per method call; the contract itself
-/// stays free of `dyn` ([`lunarstorm_engine_contract::ClassSpec`]), only this host-facing
+/// stays free of `dyn` ([`lunar_engine_contract::ClassSpec`]), only this host-facing
 /// convenience pays it.
 pub type Native<V> = Box<dyn for<'a> Fn(&Call<'a, V>) -> Outcome<<V as Vm>::Value<'a>>>;
 
@@ -113,7 +113,7 @@ impl<V: Vm> Default for Bindings<V> {
 /// The function.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when allocation fails. The function, when called with
+/// [`lunar_engine_contract::Thrown`] when allocation fails. The function, when called with
 /// an argument that does not fit, throws `TypeError: <fn>: <param> must be <type>`.
 pub fn declared<'s, V: Vm, F>(scope: &V::Scope<'s>, name: &'static str, sig: Sig, f: F) -> Outcome<V::Value<'s>>
 where
@@ -144,7 +144,7 @@ where
 /// The constructor.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`]: an `Error` when the implementation's lists do not
+/// [`lunar_engine_contract::Thrown`]: an `Error` when the implementation's lists do not
 /// match the declaration, or what [`Scope::class`] throws.
 fn class<'s, V: Vm, T: 'static>(scope: &V::Scope<'s>, ops: &V::Value<'s>, decl: ClassDecl, imp: ClassImpl<V, T>) -> Outcome<V::Value<'s>> {
     let ClassImpl { constructor, methods, accessors, statics } = imp;
@@ -154,7 +154,7 @@ fn class<'s, V: Vm, T: 'static>(scope: &V::Scope<'s>, ops: &V::Value<'s>, decl: 
     let mut spec = ClassSpec::new(decl.name);
     if let Some(base) = decl.extends {
         let found = scope.get(ops, base)?;
-        let found = if scope.kind(&found) == lunarstorm_engine_contract::Kind::Undefined { scope.get(&scope.global(), base)? } else { found };
+        let found = if scope.kind(&found) == lunar_engine_contract::Kind::Undefined { scope.get(&scope.global(), base)? } else { found };
         spec = spec.extends(found);
     }
     for (method, f) in decl.methods.iter().zip(methods) {
@@ -264,7 +264,7 @@ impl<V: Vm> Bindings<V> {
     /// rather than captured: closures given to the engine must not hold engine
     /// handles (a handle inside a GC-managed function is a root the collector
     /// cannot see through), so a module that keeps them stores them on its own JS
-    /// objects. It replaces the source modules that imported `lunarstorm:internal`.
+    /// objects. It replaces the source modules that imported `lunar:internal`.
     ///
     /// # Arguments
     /// * `decl` - the declaration; `decl.specifier` is what scripts import.
@@ -304,7 +304,7 @@ impl<V: Vm> Bindings<V> {
     /// bindings declare their modules ([`Bindings::native_module`]).
     ///
     /// # Arguments
-    /// * `specifier` - what scripts write in `import`, e.g. `lunarstorm:ui`.
+    /// * `specifier` - what scripts write in `import`, e.g. `lunar:ui`.
     /// * `source` - the module's source; compiled on first import only.
     ///
     /// # Returns
@@ -329,22 +329,22 @@ impl<V: Vm> Bindings<V> {
     /// Adds an extension's or a plugin's set after this one, refusing what would
     /// take another binding's place.
     ///
-    /// Decision: an extension serves only `lunarstorm:<extension>` and
-    /// `lunarstorm:<extension>/...`, and neither a module nor an `ops` function may
+    /// Decision: an extension serves only `lunar:<extension>` and
+    /// `lunar:<extension>/...`, and neither a module nor an `ops` function may
     /// replace one already bound (by the host or an earlier extension). A silent
     /// replacement would change another component's behaviour depending on
     /// installation order.
     ///
     /// # Arguments
-    /// * `owner` - the namespace the modules must lie in, after `lunarstorm:`: an
+    /// * `owner` - the namespace the modules must lie in, after `lunar:`: an
     ///   extension's name (`probe`), or a plugin's path (`hostapi/ui`).
     /// * `other` - the bindings to add.
     ///
     /// # Errors
-    /// `module <specifier> is outside lunarstorm:<owner>`, or
+    /// `module <specifier> is outside lunar:<owner>`, or
     /// `<module or ops.function> is already bound`; the caller adds whose.
     pub fn merge(&mut self, owner: &str, other: Self) -> Result<(), String> {
-        let namespace = format!("lunarstorm:{owner}");
+        let namespace = format!("lunar:{owner}");
         for (specifier, _) in &other.modules {
             let inside = specifier.strip_prefix(namespace.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
             if !inside {
@@ -372,7 +372,7 @@ impl<V: Vm> Bindings<V> {
     }
 
     /// # Returns
-    /// The set's declarations: what it adds to `ops` as `lunarstorm:internal`
+    /// The set's declarations: what it adds to `ops` as `lunar:internal`
     /// (when anything), then its native modules.
     pub(crate) fn declarations(&self) -> Vec<ModuleDecl> {
         let internal = (!self.declared.is_empty())

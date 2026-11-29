@@ -10,7 +10,7 @@ test("connect negotiates RESP3 and a pipeline answers in order", async () => {
   const c = new RedisClient("ws://x/resp", { WebSocket: fakeSocket() });
   const replies = await c.send([["SET", "a", "1"], ["INCR", "a"], ["GET", "a"], ["HGETALL", "user:1"], ["GET", "missing"], ["LPUSH", "user:1", "x"]]);
   expect(c.state).toBe("open");
-  expect(c.info).toEqual({ proto: 3, server: "lunarstorm-mock", version: "0.1.0" });
+  expect(c.info).toEqual({ proto: 3, server: "lunar-mock", version: "0.1.0" });
   expect(text(replies)).toEqual([
     "OK", "(integer) 2", '"2"',
     '1# "name" => "Ann Berg"\n2# "role" => "admin"\n3# "email" => "ann@example.com"',

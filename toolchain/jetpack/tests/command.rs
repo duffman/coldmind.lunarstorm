@@ -1,7 +1,7 @@
 //! `lunar add|list|ci|remove` on a `lunar.project.json` project, run through the CLI
 //! host with the reqwest transport against a registry on loopback.
 use base64::{engine::general_purpose::STANDARD, Engine};
-use lunarstorm_cli_host::Cli;
+use lunar_cli_host::Cli;
 use serde_json::Value;
 use sha2::{Digest, Sha512};
 use std::{

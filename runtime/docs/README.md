@@ -1,9 +1,9 @@
-# Lunarstorm runtime
+# LunarStorm runtime
 
 A Node-compatible JavaScript runtime for embedding: QuickJS-ng behind a static VM contract, a
 mio event loop with HTTP/1.1 parsed in Rust, Node-style modules (ESM, CommonJS, TypeScript,
 `node_modules`), and signed bytecode packages (`.jbn`). It runs `lunar run` and `lunar debug`
-on the command line, and the backend of every Lunarstorm desktop app. It serves I/O-bound work
+on the command line, and the backend of every LunarStorm desktop app. It serves I/O-bound work
 at node's throughput with 2–3 MiB of RSS instead of 88. The price is 8–10x slower microtask
 churn, because it is an interpreter.
 
@@ -14,7 +14,7 @@ churn, because it is an interpreter.
 | [vm-and-engine.md](vm-and-engine.md) | touching the VM contract, the QuickJS adapter or the vendored C engine |
 | [compiler.md](compiler.md) | anything that compiles JS: it is the only compiler there is |
 | [modules.md](modules.md) | specifier resolution, builtins, CommonJS/TS, `.jbn` packages |
-| [hosts.md](hosts.md) | writing a host, bindings, extensions, `lunarstorm:ipc`, `lunarstorm:worker` |
+| [hosts.md](hosts.md) | writing a host, bindings, extensions, `lunar:ipc`, `lunar:worker` |
 | [debugger.md](debugger.md) | `lunar debug`, DAP, breakpoints, source maps |
 | [decisions-and-hazards.md](decisions-and-hazards.md) | before any change that "looks safe"; also lists docs that contradict the code |
 | [glossary.md](glossary.md) | a word in the code means something specific here |
@@ -37,7 +37,7 @@ trait objects. In the whole repo there are only two places that choose them: the
 classes and functions, built on a hidden object of lower-level natives called `ops`; no script
 runs at start. Programs never see `ops`.
 Builtins reach them as native modules (`import fs from 'node:fs'`), and host APIs reach them as
-host modules that may import `lunarstorm:internal`. Builtins have no global.
+host modules that may import `lunar:internal`. Builtins have no global.
 
 The loop has one turn per `step`: timers, poll, I/O, posted work, immediates. Every call into
 JS is an *entry*. After each entry, `settle()` drains nextTicks and promise jobs, the same as
@@ -48,7 +48,7 @@ Below the contract, QuickJS is not stock. The C parser has been **removed**. Eve
 string, from your app to `eval` to the debugger console, is compiled by a Rust compiler
 (`runtime/compiler`, OXC-based) and then verified in Rust. Only then does C load the bytecode,
 and C trusts it. So any edit to the C engine is three edits: C, the Rust verifier tables, and
-the `+lunarstorm.N` engine version that `.jbn` packages check. On top of those, a provenance
+the `+lunar.N` engine version that `.jbn` packages check. On top of those, a provenance
 test makes you record every patch site in `PATCHES.md`.
 
 What will bite you:

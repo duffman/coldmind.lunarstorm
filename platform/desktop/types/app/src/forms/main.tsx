@@ -1,6 +1,6 @@
 import { View, Label, Memo, outlet, action } from '@desktop/forms';
 import { native } from '@desktop/api';
-import { readText, writeText } from 'lunarstorm:hostapi/fs';
+import { readText, writeText } from 'lunar:hostapi/fs';
 
 /**
  * Where the window size is kept: `<app name>.settings.json` in the app's first `fs` root
@@ -72,7 +72,7 @@ export class Main extends View {
   /** The layout: the frontend. */
   content() {
     return (
-      <form name="Main" caption="Lunarstorm" menu="mainMenu" onCreate={this.formCreate} onClose={this.formClose}>
+      <form name="Main" caption="LunarStorm" menu="mainMenu" onCreate={this.formCreate} onClose={this.formClose}>
         <mainmenu name="mainMenu">
           <menuitem name="fileMenu" caption="File">
             <menuitem name="open" caption="Open…" shortcut="CmdOrCtrl+O" onClick={this.openClick} />

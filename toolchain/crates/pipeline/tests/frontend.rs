@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use lunarstorm_pipeline::{build, frontend};
+use lunar_pipeline::{build, frontend};
 use tempfile::TempDir;
 
 /// # Returns
@@ -89,7 +89,7 @@ export class Main extends Form {
 "#;
     let source = project(&[("src/app.tsx", app), ("src/forms/main.tsx", form)]);
     let out = TempDir::new().expect("output dir");
-    let result = Command::new(env!("CARGO_BIN_EXE_lunarstorm-build"))
+    let result = Command::new(env!("CARGO_BIN_EXE_lunar-build"))
         .args([source.path(), out.path()])
         .output()
         .expect("run the compiler");

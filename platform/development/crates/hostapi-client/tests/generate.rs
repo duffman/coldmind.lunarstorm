@@ -1,11 +1,11 @@
-//! `@lunarstorm/api` generated from the real desktop host's declarations: what it
+//! `@lunar/api` generated from the real desktop host's declarations: what it
 //! holds, that `tsc` accepts a page using it (and refuses a wrong call), that its
 //! calls reach the injected transport, and that unchanged files are not rewritten.
 //!
 //! Decision: the `tsc` and `node` checks need both tools on `PATH` and fail
 //! when they are missing, rather than passing without having checked anything.
 
-use lunarstorm_hostapi_client::{generate, write_if_changed, GeneratedPackage};
+use lunar_hostapi_client::{generate, write_if_changed, GeneratedPackage};
 use std::path::Path;
 use std::process::Command;
 
@@ -15,7 +15,7 @@ use std::process::Command;
 /// # Returns
 /// The package generated from the desktop host's declarations.
 fn desktop(permitted: &[&str]) -> GeneratedPackage {
-    let modules = lunarstorm_host_desktop_backend::declarations().expect("desktop declarations");
+    let modules = lunar_host_desktop_backend::declarations().expect("desktop declarations");
     generate(&modules, &permitted.iter().map(|area| (*area).to_owned()).collect::<Vec<_>>(), "1.0.0").expect("generates")
 }
 
@@ -29,7 +29,7 @@ fn file<'p>(package: &'p GeneratedPackage, name: &str) -> &'p str {
     &package.files.iter().find(|(file, _)| *file == name).expect("file").1
 }
 
-/// Writes the package as `node_modules/@lunarstorm/api` of a fresh project.
+/// Writes the package as `node_modules/@lunar/api` of a fresh project.
 ///
 /// # Arguments
 /// * `package` - the package.
@@ -38,7 +38,7 @@ fn file<'p>(package: &'p GeneratedPackage, name: &str) -> &'p str {
 /// The project directory.
 fn installed(package: &GeneratedPackage) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("temp dir");
-    write_if_changed(&dir.path().join("node_modules/@lunarstorm/api"), package).expect("writes");
+    write_if_changed(&dir.path().join("node_modules/@lunar/api"), package).expect("writes");
     dir
 }
 
@@ -64,7 +64,7 @@ fn tsc(dir: &Path, page: &str) -> (bool, String) {
 fn the_permitted_area_is_generated_with_the_hosts_signatures() {
     let package = desktop(&["fs"]);
     assert_eq!(package.files.iter().map(|(name, _)| *name).collect::<Vec<_>>(), ["package.json", "index.js", "index.d.ts"]);
-    assert!(file(&package, "package.json").contains(r#""name": "@lunarstorm/api""#));
+    assert!(file(&package, "package.json").contains(r#""name": "@lunar/api""#));
     assert!(file(&package, "index.js").contains("readText: (...args) => call('fs.readText', args),"), "{}", file(&package, "index.js"));
     let declarations = file(&package, "index.d.ts");
     assert!(declarations.contains("export function readText(path: string): Promise<string>;"), "{declarations}");
@@ -75,7 +75,7 @@ fn the_permitted_area_is_generated_with_the_hosts_signatures() {
 fn nothing_permitted_gives_an_empty_api_and_an_unknown_area_is_refused() {
     let package = desktop(&[]);
     assert!(!file(&package, "index.js").contains("fs:"));
-    let modules = lunarstorm_host_desktop_backend::declarations().expect("declarations");
+    let modules = lunar_host_desktop_backend::declarations().expect("declarations");
     assert_eq!(generate(&modules, &[String::from("net")], "1.0.0").unwrap_err(), "the host declares no HostApi area 'net'");
 }
 
@@ -83,19 +83,19 @@ fn nothing_permitted_gives_an_empty_api_and_an_unknown_area_is_refused() {
 fn tsc_accepts_a_page_using_the_api_and_refuses_a_wrong_call() {
     let dir = installed(&desktop(&["fs"]));
     std::fs::write(dir.path().join("package.json"), r#"{ "type": "module" }"#).expect("package.json");
-    let (ok, output) = tsc(dir.path(), "import { api } from '@lunarstorm/api';\nconst text: string = await api.fs.readText('a.txt');\nconst names: string[] = await api.fs.list('.');\nexport { text, names };\n");
+    let (ok, output) = tsc(dir.path(), "import { api } from '@lunar/api';\nconst text: string = await api.fs.readText('a.txt');\nconst names: string[] = await api.fs.list('.');\nexport { text, names };\n");
     assert!(ok, "{output}");
-    let (ok, output) = tsc(dir.path(), "import { api } from '@lunarstorm/api';\nexport const n: number = await api.fs.readText(1);\n");
+    let (ok, output) = tsc(dir.path(), "import { api } from '@lunar/api';\nexport const n: number = await api.fs.readText(1);\n");
     assert!(!ok && output.contains("TS2345"), "a wrong argument type is refused: {output}");
 }
 
 #[test]
 fn a_call_goes_through_the_injected_transport_and_rejects_without_one() {
     let dir = installed(&desktop(&["fs"]));
-    let script = "globalThis.lunarstorm = { call: async (method, args) => `${method}(${args.join(',')})` };\n\
-        const { api } = await import('./node_modules/@lunarstorm/api/index.js');\n\
+    let script = "globalThis.lunar = { call: async (method, args) => `${method}(${args.join(',')})` };\n\
+        const { api } = await import('./node_modules/@lunar/api/index.js');\n\
         console.log(await api.fs.readText('a.txt'));\n\
-        delete globalThis.lunarstorm;\n\
+        delete globalThis.lunar;\n\
         console.log(await api.fs.readText('a.txt').catch((e) => e.code));\n\
         console.log(Object.isFrozen(api) && Object.isFrozen(api.fs));\n";
     std::fs::write(dir.path().join("run.mjs"), script).expect("script");

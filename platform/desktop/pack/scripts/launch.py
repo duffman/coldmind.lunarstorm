@@ -7,7 +7,7 @@ the feature harness (`platform/cli/app/scripts/harness.py`), which also reads th
 Decision: the check is the connect log line, not pixels or a title, so it works headless (Linux
 under `xvfb-run`) and on Windows without UI automation.
 
-Usage: launch.py --bin-dir <dir with lunar, lunarstorm-pack, lunarstorm-release>
+Usage: launch.py --bin-dir <dir with lunar, lunar-pack, lunar-release>
 """
 
 import argparse
@@ -50,9 +50,9 @@ def executable(binaries, name):
 
 
 def packed_executable(bundle):
-    """The program to start inside what lunarstorm-pack wrote.
+    """The program to start inside what lunar-pack wrote.
 
-    @param bundle the path lunarstorm-pack printed (`.app`, `.exe` or a Linux directory).
+    @param bundle the path lunar-pack printed (`.app`, `.exe` or a Linux directory).
     @return the executable.
     """
     if bundle.suffix == ".app":
@@ -67,7 +67,7 @@ def main():
     parser.add_argument("--bin-dir", type=Path, required=True, help="directory of the built tools")
     args = parser.parse_args()
     binaries = args.bin_dir.resolve()
-    lunar, pack, runtime = (executable(binaries, n) for n in ("lunar", "lunarstorm-pack", "lunarstorm-release"))
+    lunar, pack, runtime = (executable(binaries, n) for n in ("lunar", "lunar-pack", "lunar-release"))
     with tempfile.TemporaryDirectory(prefix="lunar-launch-") as scratch:
         base = Path(scratch)
         project = base / "starter"
@@ -75,7 +75,7 @@ def main():
         run(lunar, "build", cwd=project)
         done = subprocess.run([str(pack), str(project), "--runtime", str(runtime), "--out", str(base / "pack")], capture_output=True, text=True)
         if done.returncode != 0:
-            sys.exit(f"lunarstorm-pack exited {done.returncode}\n{done.stdout}{done.stderr}")
+            sys.exit(f"lunar-pack exited {done.returncode}\n{done.stdout}{done.stderr}")
         program = packed_executable(Path(done.stdout.strip().splitlines()[-1]))
         command = [str(program)]
         if platform.system() == "Linux" and not os.environ.get("DISPLAY"):

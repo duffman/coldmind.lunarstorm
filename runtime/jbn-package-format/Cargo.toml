@@ -3,12 +3,12 @@
 # container format only: it names no engine and no VM; the Runtime builds and
 # runs packages through it.
 [package]
-name = "lunarstorm-jbn-package-format"
+name = "lunar-jbn-package-format"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
 license.workspace = true
-description = "Signed .jbn packages for the Lunarstorm Runtime: compiled modules, resources, import table"
+description = "Signed .jbn packages for the LunarStorm Runtime: compiled modules, resources, import table"
 
 [features]
 default = ["zstd"]

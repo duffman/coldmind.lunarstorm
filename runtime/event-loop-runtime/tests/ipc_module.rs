@@ -1,10 +1,10 @@
-//! `lunarstorm:ipc`: the byte channel between a program and the application that
+//! `lunar:ipc`: the byte channel between a program and the application that
 //! embeds it, driven the way an embedding host drives it (an `Inbox` from any
 //! thread, `Host::ipc_send` for what the program sends). Ported from jetbunny's
 //! `jetbunny:ipc` tests, with the same bounds.
 
-use lunarstorm_event_loop_runtime::{Access, Bindings, Host, Log, Runtime, Source, Stream, MAX_MESSAGES, MAX_MESSAGE_BYTES};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::{Access, Bindings, Host, Log, Runtime, Source, Stream, MAX_MESSAGES, MAX_MESSAGE_BYTES};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::cell::RefCell;
 use std::thread;
 use std::time::Duration;
@@ -22,11 +22,11 @@ struct TestHost<const IPC: bool> {
 
 impl<const IPC: bool> Host for TestHost<IPC> {
     /// No extensions.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
 
     /// # Returns
     /// The empty set.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
 
     const IPC: bool = IPC;
 
@@ -129,7 +129,7 @@ fn stdout<const IPC: bool>(runtime: &Runtime<QuickJs, TestHost<IPC>>) -> String 
     String::from_utf8(runtime.host().out.borrow().clone()).expect("stdout is UTF-8")
 }
 
-const ECHO: &str = "import { send, onMessage } from 'lunarstorm:ipc'; onMessage((bytes) => send(bytes));";
+const ECHO: &str = "import { send, onMessage } from 'lunar:ipc'; onMessage((bytes) => send(bytes));";
 
 #[test]
 fn the_host_and_a_program_talk_over_ipc_until_the_channel_closes() {
@@ -161,7 +161,7 @@ fn a_message_from_another_thread_wakes_a_sleeping_loop() {
 #[test]
 fn messages_posted_before_the_receiver_wait_and_arrive_in_order_in_a_later_turn() {
     let mut runtime = boot::<true>(
-        "import { onMessage } from 'lunarstorm:ipc';
+        "import { onMessage } from 'lunar:ipc';
          console.log('before');
          onMessage((bytes) => console.log('got ' + bytes[0]));
          console.log('after');",
@@ -193,7 +193,7 @@ fn a_message_posted_before_the_program_ran_at_all_is_not_lost() {
 #[test]
 fn post_is_refused_past_the_bounds_and_nothing_is_queued_for_it() {
     let mut runtime = boot::<true>(
-        "import { onMessage } from 'lunarstorm:ipc';
+        "import { onMessage } from 'lunar:ipc';
          let count = 0;
          onMessage((bytes) => { count += 1; if (bytes.length === 0) console.log('count ' + count); });",
     )
@@ -213,7 +213,7 @@ fn post_is_refused_past_the_bounds_and_nothing_is_queued_for_it() {
 #[test]
 fn on_message_null_releases_the_channel_and_the_program_ends() {
     let mut runtime = boot::<true>(
-        "import { onMessage } from 'lunarstorm:ipc';
+        "import { onMessage } from 'lunar:ipc';
          onMessage((bytes) => { console.log('got ' + bytes[0]); onMessage(null); });",
     )
     .expect("load");
@@ -239,14 +239,14 @@ fn a_program_with_a_receiver_stays_alive_until_the_host_closes_the_channel() {
 
 #[test]
 fn the_module_does_not_resolve_under_a_host_without_a_channel() {
-    let failure = boot::<false>("import { send } from 'lunarstorm:ipc'; send(new Uint8Array(1));");
-    assert!(failure.is_err(), "a host with IPC = false must not serve lunarstorm:ipc");
+    let failure = boot::<false>("import { send } from 'lunar:ipc'; send(new Uint8Array(1));");
+    assert!(failure.is_err(), "a host with IPC = false must not serve lunar:ipc");
 }
 
 #[test]
 fn send_and_on_message_check_their_arguments() {
     let mut runtime = boot::<true>(
-        "import { send, onMessage } from 'lunarstorm:ipc';
+        "import { send, onMessage } from 'lunar:ipc';
          for (const bad of ['text', 5, null, {}, undefined]) {
            try { send(bad); console.log('no throw'); } catch (e) { console.log(e.name); }
          }
@@ -263,7 +263,7 @@ fn send_and_on_message_check_their_arguments() {
 #[test]
 fn a_receiver_that_throws_is_reported_and_later_messages_still_arrive() {
     let mut runtime = boot::<true>(
-        "import { onMessage } from 'lunarstorm:ipc';
+        "import { onMessage } from 'lunar:ipc';
          onMessage((bytes) => { if (bytes[0] === 1) throw new Error('boom'); console.log('ok ' + bytes[0]); });",
     )
     .expect("load");

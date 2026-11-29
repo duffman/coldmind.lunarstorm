@@ -2,7 +2,7 @@
 //!
 //! Decisions:
 //! - Color is decided once at startup, separately for stdout and stderr, so
-//!   `lunarstorm app.js > log.txt` keeps colored diagnostics on the terminal and a
+//!   `lunar app.js > log.txt` keeps colored diagnostics on the terminal and a
 //!   plain log file.
 //! - Precedence, highest first: `--color`, `FORCE_COLOR`, `NO_COLOR`, then "is the
 //!   stream a terminal and is `TERM` not `dumb`". This is Node's order.

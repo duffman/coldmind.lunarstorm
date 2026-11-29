@@ -78,16 +78,16 @@ fn revision_hashes_every_engine_file() {
     assert_eq!(stale(&record), Vec::<&str>::new(), "REVISION hashes are stale; run scripts/provenance.sh revision");
 }
 
-/// `PATCHES.md`'s "Sites" list has one entry per `lunarstorm patch` comment
-/// in the sources, so no Lunarstorm change to jetbunny's engine goes unlisted.
+/// `PATCHES.md`'s "Sites" list has one entry per `lunar patch` comment
+/// in the sources, so no LunarStorm change to jetbunny's engine goes unlisted.
 /// Only the count is checked: line numbers move with every edit.
 #[test]
-fn every_lunarstorm_site_is_listed() {
+fn every_lunar_site_is_listed() {
     let in_sources: usize = std::fs::read_dir(engine_dir())
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .filter(|path| matches!(path.extension().and_then(|e| e.to_str()), Some("c" | "h" | "inc")))
-        .map(|path| std::fs::read_to_string(&path).unwrap().matches("lunarstorm patch").count())
+        .map(|path| std::fs::read_to_string(&path).unwrap().matches("lunar patch").count())
         .sum();
     let patches = std::fs::read_to_string(engine_dir().join("PATCHES.md")).unwrap();
     let sites = patches

@@ -1,12 +1,12 @@
-//! Help screens built from the command specs and rendered by `lunarstorm-cliui`.
+//! Help screens built from the command specs and rendered by `lunar-cliui`.
 //!
 //! Decision: the host writes the content (usage lines, rows for commands, arguments
 //! and options) from the same specs it parses with, so help never disagrees with
-//! the parser; layout and color stay in `lunarstorm-cliui::screen`.
+//! the parser; layout and color stay in `lunar-cliui::screen`.
 
-use lunarstorm_cli_contract::{Arg, ArgKind, Command, Section};
-use lunarstorm_cliui::screen::{self, Brand};
-use lunarstorm_cliui::term::Pen;
+use lunar_cli_contract::{Arg, ArgKind, Command, Section};
+use lunar_cliui::screen::{self, Brand};
+use lunar_cliui::term::Pen;
 
 use crate::Group;
 
@@ -21,11 +21,11 @@ type Block = (String, Vec<(String, String, String)>);
 pub(crate) enum Part {
     /// A two-column section.
     Rows(Section),
-    /// A command table; `lunarstorm-cliui` gives each its own palette color.
+    /// A command table; `lunar-cliui` gives each its own palette color.
     Table(Block),
 }
 
-/// Renders owned parts with `lunarstorm-cliui`.
+/// Renders owned parts with `lunar-cliui`.
 ///
 /// # Arguments
 /// * `pen` - the target stream's pen.
@@ -71,12 +71,12 @@ pub(crate) fn render(pen: Pen, brand: &Brand, parts: &[Part]) -> String {
 /// Builds the top-level help screen.
 ///
 /// # Arguments
-/// * `program` - the program name, e.g. `lunarstorm`.
+/// * `program` - the program name, e.g. `lunar`.
 /// * `root` - the host's root command.
 /// * `groups` - one block per package; unlisted ones are left out.
 /// * `context` - sections about where the user is, shown right after USAGE.
 /// * `extra` - the packages' own sections.
-/// * `prefix` - the prefix of external commands, e.g. `lunarstorm`.
+/// * `prefix` - the prefix of external commands, e.g. `lunar`.
 /// * `externals` - names of `<prefix>-<name>` programs found on `PATH`.
 ///
 /// # Returns
@@ -113,7 +113,7 @@ pub(crate) fn top(
         })
         .collect();
     // Fix: the label used the program name, so `lunar` listed `lunar-hello` for the
-    // `lunarstorm-hello` it runs. Decision: label with the prefix the lookup uses.
+    // `lunar-hello` it runs. Decision: label with the prefix the lookup uses.
     // The host's own commands and the external programs, as the COMMANDS list showed
     // them before the screen was split per package.
     let mut host: Vec<(String, String, String)> = root
@@ -124,7 +124,7 @@ pub(crate) fn top(
         .collect();
     host.extend(externals.iter().map(|name| (name.clone(), String::new(), format!("external: {prefix}-{name}"))));
     blocks.push(("COMMANDS".to_owned(), host));
-    // Decision: the blocks go to `lunarstorm-cliui` as tables, which aligns the three
+    // Decision: the blocks go to `lunar-cliui` as tables, which aligns the three
     // columns across them and colors each block from one palette. Joining the
     // command and arguments into one padded column here was dropped: it left no way
     // to color the arguments apart from the command.

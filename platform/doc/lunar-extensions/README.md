@@ -29,7 +29,7 @@ into the platform binary; it is never loaded at run time.
 | piece | where | role for extensions |
 |---|---|---|
 | `native.<ns>.<method>(...)` | `platform/desktop/host/src/desktop_bridge_natives.rs`, a `Proxy` over any namespace and method | no change for a flat namespace: it already resolves. Groups need a deeper path (`groups.md`) |
-| the gate | `HostConfig::allows_native` (`platform/desktop/app/src/manifest.rs`), called from `platform/desktop/app/src/runtime/lunarstorm.rs` before routing | decides `ns.method` or `ns.*` |
+| the gate | `HostConfig::allows_native` (`platform/desktop/app/src/manifest.rs`), called from `platform/desktop/app/src/runtime/lunar.rs` before routing | decides `ns.method` or `ns.*` |
 | the router | `NativeServices::call` (`platform/desktop/app/src/native.rs`), a `match call.ns` over the built-ins | gains an extension map after the built-ins |
 | `NativeRouter::release_epoch` | `platform/desktop/app/src/runtime/mod.rs` | called when a backend is retired (§6.2) |
 | `NativeCall`, `Completer` | `platform/desktop/app/src/runtime/mod.rs` | what a command receives and answers with |
@@ -39,12 +39,12 @@ into the platform binary; it is never loaded at run time.
 | crate | path | contents |
 |---|---|---|
 | `lunar-extension` | `platform/extension/` | `Extension`, `Group`, `Command`, `Thread`, `Context`, `NativeCall`, `Completer`, `Channel`, `Scope`, `AppEvent`, `schema`, and a `testing` module (`Harness`) |
-| `lunarstorm-platform` | `platform/desktop/app/` | depends on `lunar-extension`; owns the registry and the router |
+| `lunar-platform` | `platform/desktop/app/` | depends on `lunar-extension`; owns the registry and the router |
 | `lunar-extension-<name>` | any | one extension; depends on `lunar-extension` only |
 
 Decision: the trait lives in its own crate (self-contained parts are their own package), so an extension
 does not build `tao`, `wry` or the runtime. `NativeCall` and `Completer` move there from
-`platform/desktop/app/src/runtime/mod.rs`; `lunarstorm-platform` re-exports them.
+`platform/desktop/app/src/runtime/mod.rs`; `lunar-platform` re-exports them.
 
 ## The `Extension` trait
 
@@ -81,7 +81,7 @@ Lifecycle detail is in `lifecycle.md`.
 ## Registration
 
 ```rust
-lunarstorm_platform::Builder::new()
+lunar_platform::Builder::new()
     .extension(lunar_extension_store::init())
     .group(lunar_extension_media::group())      // several extensions under one name, see groups.md
     .run()
@@ -89,7 +89,7 @@ lunarstorm_platform::Builder::new()
 
 - `Builder` is new; `src/bin/debug.rs` and `src/bin/release.rs` become `Builder::new().run()` with no
   extensions. An application with extensions is its own binary (`fn main` in its own crate).
-- `lunarstorm-pack --runtime <binary>` already takes the host binary as input, so it packages that binary
+- `lunar-pack --runtime <binary>` already takes the host binary as input, so it packages that binary
   unchanged.
 - Startup errors, reported before any window opens: a name used twice, a name that is a built-in
   namespace, an invalid name, a failing `setup` (`extension <name>: <error>`).

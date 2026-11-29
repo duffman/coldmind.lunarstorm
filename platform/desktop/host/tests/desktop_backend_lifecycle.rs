@@ -1,7 +1,7 @@
 //! The desktop host without a desktop: a shell that records what the backend
 //! does, driving a real Runtime through `load`, `dispatch` and `settle`.
 
-use lunarstorm_host_desktop_backend::{Backend, Code, Program, Shell};
+use lunar_host_desktop_backend::{Backend, Code, Program, Shell};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -410,13 +410,13 @@ fn an_area_the_app_is_not_permitted_is_refused_and_does_not_resolve() {
     assert!(line.contains("\"ok\":false,\"error\":{\"code\":\"EPERM\""), "{line}");
 
     // Backend code cannot import it either.
-    backend.load(program(2, "import { readText } from 'lunarstorm:hostapi/fs';\n"));
+    backend.load(program(2, "import { readText } from 'lunar:hostapi/fs';\n"));
     assert_eq!(next(&lines), "retired 1");
     let line = next(&lines);
     assert!(line.starts_with("loaded 2 ") && !line.ends_with(" ok"), "{line}");
 
     // Permitted, the area is listed and importable.
-    let mut program = program(3, "import { areas } from 'lunarstorm:hostapi';\nimport { readText } from 'lunarstorm:hostapi/fs';\nconsole.log(areas.join(), typeof readText);\n");
+    let mut program = program(3, "import { areas } from 'lunar:hostapi';\nimport { readText } from 'lunar:hostapi/fs';\nconsole.log(areas.join(), typeof readText);\n");
     program.areas = vec![String::from("fs")];
     backend.load(program);
     // The Runtime flushes stdout at the end of the loop turn, after the load.
@@ -426,10 +426,10 @@ fn an_area_the_app_is_not_permitted_is_refused_and_does_not_resolve() {
 
 #[test]
 fn the_spec_lists_the_fs_area() {
-    let spec = lunarstorm_host_desktop_backend::spec();
+    let spec = lunar_host_desktop_backend::spec();
     let area = &spec["areas"][0];
     assert_eq!(area["name"], "fs");
-    assert_eq!(area["module"], "lunarstorm:hostapi/fs");
+    assert_eq!(area["module"], "lunar:hostapi/fs");
     let names: Vec<_> = area["functions"].as_array().expect("functions").iter().map(|f| f["name"].as_str().expect("name").to_owned()).collect();
     assert_eq!(names, ["readText", "writeText", "list"]);
 }
@@ -564,7 +564,7 @@ fn a_file_over_the_text_limit_is_refused() {
 /// package), and events reach its handler.
 #[test]
 fn a_compiled_package_runs_with_the_desktop_modules_as_natives() {
-    use lunarstorm_jbn_package_format::{Limits, Package, Signer, TrustStore, Trusted};
+    use lunar_jbn_package_format::{Limits, Package, Signer, TrustStore, Trusted};
     let dir = tempfile::tempdir().expect("temp dir");
     std::fs::write(dir.path().join("label.js"), "export const label = (n) => 'packaged ' + n;\n").expect("label.js");
     std::fs::write(
@@ -572,7 +572,7 @@ fn a_compiled_package_runs_with_the_desktop_modules_as_natives() {
         "import { serve, setProperty } from '@desktop/bridge';\nimport { label } from './label.js';\nserve((message) => setProperty(message.form, 'Label', 'caption', label(message.payload.n)));\n",
     )
     .expect("main.js");
-    let builder = lunarstorm_host_desktop_backend::compile(dir.path(), &dir.path().join("main.js"), "app", "1.0.0", 1).expect("compiles");
+    let builder = lunar_host_desktop_backend::compile(dir.path(), &dir.path().join("main.js"), "app", "1.0.0", 1).expect("compiles");
     let signer = Signer::generate().expect("signer");
     let bytes = builder.build(&signer).expect("builds");
     let trust = TrustStore { signers: vec![Trusted { public_key: signer.public_key(), packages: vec![String::from("app")], minimum_release: 0 }] };

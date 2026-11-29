@@ -1,4 +1,4 @@
-//! End-to-end tests of the unified command line: the real `lunarstorm` binary with
+//! End-to-end tests of the unified command line: the real `lunar` binary with
 //! both packages mounted. The runtime's own behaviour is covered by `cli.rs` and
 //! `ui.rs` in this directory.
 
@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Runs `lunarstorm` with piped output and no color variables.
+/// Runs `lunar` with piped output and no color variables.
 ///
 /// # Arguments
 /// * `args` - command-line arguments.
@@ -24,7 +24,7 @@ fn run(args: &[&str], path: Option<&Path>) -> (i32, String, String) {
         let paths = std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&inherited));
         command.env("PATH", std::env::join_paths(paths).expect("PATH joins"));
     }
-    let output = command.output().expect("spawn lunarstorm");
+    let output = command.output().expect("spawn lunar");
     (
         output.status.code().expect("exit status"),
         String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -41,7 +41,7 @@ fn run(args: &[&str], path: Option<&Path>) -> (i32, String, String) {
 /// # Returns
 /// The directory.
 fn scratch(name: &str) -> PathBuf {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("lunarstorm-commands-{name}"));
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("lunar-commands-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create scratch dir");
     dir
@@ -56,7 +56,7 @@ fn top_help_lists_every_package_and_the_host_commands() {
     for heading in ["RUNTIME", "DEVELOPMENT", "PROJECT"] {
         assert!(out.lines().any(|line| line.trim() == heading), "no bare {heading:?} heading in {out}");
     }
-    for headline in ["run and debug JavaScript on the Lunarstorm runtime", "build, publish and develop lunar.project.json projects", " — "] {
+    for headline in ["run and debug JavaScript on the LunarStorm runtime", "build, publish and develop lunar.project.json projects", " — "] {
         assert!(!out.contains(headline), "{headline:?} is not shown: {out}");
     }
     for part in ["run a script or project (default)", "build the project", "describe", "completions"] {
@@ -102,7 +102,7 @@ fn created_projects_build_for_their_host_and_a_program_runs() {
     assert_eq!(status, 0, "{stderr}");
     assert!(!stderr.contains("type check skipped"), "the template is type-checked: {stderr}");
     assert!(app.join("build/notes.jbn").is_file() && app.join("build/trust.json").is_file(), "{stderr}");
-    assert!(app.join("node_modules/@lunarstorm/api/index.d.ts").is_file() && app.join(".lunar/types/desktop.d.ts").is_file());
+    assert!(app.join("node_modules/@lunar/api/index.d.ts").is_file() && app.join(".lunar/types/desktop.d.ts").is_file());
 
     assert_eq!(run(&["project", "program", "create", tool.to_str().unwrap()], None).0, 0);
     assert!(tool.join("lunar.project.json").is_file(), "create writes the project file");
@@ -160,7 +160,7 @@ fn create_then_run_build_and_publish_a_project() {
 /// # Returns
 /// `(exit status, stdout, stderr)`.
 fn run_in(cwd: &Path, args: &[&str]) -> (i32, String, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_lunar")).args(args).current_dir(cwd).env("NO_COLOR", "1").env_remove("LUNARSTORM_DEVELOPER_KEY").output().expect("spawn lunar");
+    let output = Command::new(env!("CARGO_BIN_EXE_lunar")).args(args).current_dir(cwd).env("NO_COLOR", "1").env_remove("LUNAR_DEVELOPER_KEY").output().expect("spawn lunar");
     (output.status.code().expect("exit status"), String::from_utf8_lossy(&output.stdout).into_owned(), String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
@@ -301,7 +301,7 @@ fn describe_prints_the_whole_tree() {
     assert_eq!(named("run")["default"], true);
     let args: Vec<&str> = named("build")["args"].as_array().unwrap().iter().map(|arg| arg["name"].as_str().unwrap()).collect();
     assert_eq!(args, ["dir", "release", "key"]);
-    assert_eq!((named("build")["args"][0]["kind"].as_str(), named("build")["args"][2]["env"].as_str()), (Some("positional"), Some("LUNARSTORM_DEVELOPER_KEY")));
+    assert_eq!((named("build")["args"][0]["kind"].as_str(), named("build")["args"][2]["env"].as_str()), (Some("positional"), Some("LUNAR_DEVELOPER_KEY")));
     assert!(named("build")["commands"].as_array().unwrap().is_empty());
     assert!(commands.iter().any(|command| command["name"] == "dev"));
     assert_eq!(tree["options"][0]["choices"], serde_json::json!(["auto", "always", "never"]));
@@ -321,7 +321,7 @@ fn completion_follows_the_tree() {
     assert_eq!(run(&["__complete", "build", "--release", ""], None).1, "");
 }
 
-/// `lunarstorm types` is listed, writes one file per layer, refuses a file as
+/// `lunar types` is listed, writes one file per layer, refuses a file as
 /// `--out`, and is in `describe` (plan AC10).
 #[cfg(feature = "runtime")]
 #[test]
@@ -338,7 +338,7 @@ fn types_writes_the_declaration_files() {
     // Whether the files match the declarations is runtime/typescript-declarations/tests/generated.rs's check.
     for file in ["index.d.ts", "globals.d.ts", "cli.d.ts", "desktop.d.ts", "extensions/hostapi.d.ts"] {
         let written = std::fs::read_to_string(out.join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
-        assert!(written.starts_with("// Generated by `lunarstorm types`"), "{file}: {written}");
+        assert!(written.starts_with("// Generated by `lunar types`"), "{file}: {written}");
     }
 
     let (status, _, err) = run(&["types", "--out", out.join("index.d.ts").to_str().unwrap()], None);
@@ -354,7 +354,7 @@ fn types_writes_the_declaration_files() {
 #[test]
 fn unknown_commands_run_external_programs_from_path() {
     let bin = scratch("external");
-    let program = bin.join("lunarstorm-hello");
+    let program = bin.join("lunar-hello");
     std::fs::write(&program, "#!/bin/sh\necho \"hello $*\"\nexit 5\n").unwrap();
     #[cfg(unix)]
     {
@@ -364,7 +364,7 @@ fn unknown_commands_run_external_programs_from_path() {
     let (status, out, _) = run(&["hello", "a", "--b"], Some(&bin));
     assert_eq!((status, out.as_str()), (5, "hello a --b\n"));
     let (_, help, _) = run(&["--help"], Some(&bin));
-    assert!(help.contains("external: lunarstorm-hello"), "{help}");
+    assert!(help.contains("external: lunar-hello"), "{help}");
 }
 
 #[cfg(feature = "runtime")]
@@ -479,7 +479,7 @@ fn debug_stops_at_a_typescript_breakpoint_on_its_original_line() {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn lunarstorm debug");
+        .expect("spawn lunar debug");
     let mut stdin = child.stdin.take().expect("stdin");
     let stdout = child.stdout.take().expect("stdout");
     let (sender, messages) = mpsc::channel::<String>();
@@ -519,7 +519,7 @@ fn debug_stops_at_a_typescript_breakpoint_on_its_original_line() {
         }
     };
 
-    stdin.write_all(&dap(1, "initialize", r#"{"adapterID":"lunarstorm","linesStartAt1":true,"columnsStartAt1":true,"pathFormat":"path"}"#)).expect("write");
+    stdin.write_all(&dap(1, "initialize", r#"{"adapterID":"lunar","linesStartAt1":true,"columnsStartAt1":true,"pathFormat":"path"}"#)).expect("write");
     until(&[r#""command":"initialize""#, r#""success":true"#]);
     stdin.write_all(&dap(2, "attach", "{}")).expect("write");
     stdin
@@ -553,7 +553,7 @@ fn debug_stops_at_a_typescript_breakpoint_on_its_original_line() {
     }
     let Some(status) = status else {
         let _ = child.kill();
-        panic!("lunarstorm debug did not exit");
+        panic!("lunar debug did not exit");
     };
     let mut stderr = String::new();
     child.stderr.take().expect("stderr").read_to_string(&mut stderr).expect("stderr");
@@ -561,7 +561,7 @@ fn debug_stops_at_a_typescript_breakpoint_on_its_original_line() {
     assert_eq!(status.code(), Some(0), "{stderr}");
 }
 
-/// Runs `lunarstorm debug` on a TypeScript program with one exception filter set, and
+/// Runs `lunar debug` on a TypeScript program with one exception filter set, and
 /// continues past every stop until the program ends.
 ///
 /// # Arguments
@@ -588,7 +588,7 @@ fn debug_with_exception_filter(name: &str, source: &str, filter: &str) -> (Vec<S
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn lunarstorm debug");
+        .expect("spawn lunar debug");
     let mut stdin = child.stdin.take().expect("stdin");
     let stdout = child.stdout.take().expect("stdout");
     let (sender, messages) = mpsc::channel::<String>();
@@ -628,7 +628,7 @@ fn debug_with_exception_filter(name: &str, source: &str, filter: &str) -> (Vec<S
         }
     };
 
-    stdin.write_all(&dap(1, "initialize", r#"{"adapterID":"lunarstorm","linesStartAt1":true,"columnsStartAt1":true,"pathFormat":"path"}"#)).expect("write");
+    stdin.write_all(&dap(1, "initialize", r#"{"adapterID":"lunar","linesStartAt1":true,"columnsStartAt1":true,"pathFormat":"path"}"#)).expect("write");
     until(&[r#""command":"initialize""#, r#""success":true"#]);
     stdin.write_all(&dap(2, "attach", "{}")).expect("write");
     stdin.write_all(&dap(3, "setExceptionBreakpoints", &format!(r#"{{"filters":["{filter}"]}}"#))).expect("write");
@@ -655,7 +655,7 @@ fn debug_with_exception_filter(name: &str, source: &str, filter: &str) -> (Vec<S
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => {
                 let _ = child.kill();
-                panic!("lunarstorm debug neither stopped nor exited");
+                panic!("lunar debug neither stopped nor exited");
             }
         }
     }
@@ -681,7 +681,7 @@ fn debug_uncaught_filter_does_not_stop_at_a_caught_throw() {
     assert_eq!(code, Some(0), "{stderr}");
 }
 
-/// Defect: with the "all" exception filter set, `lunarstorm debug` died with SIGSEGV
+/// Defect: with the "all" exception filter set, `lunar debug` died with SIGSEGV
 /// before the program printed anything, on any program.
 ///
 /// Runs the real binary: a handled throw stops once with reason `exception`, and after
@@ -690,7 +690,7 @@ fn debug_uncaught_filter_does_not_stop_at_a_caught_throw() {
 #[test]
 fn debug_all_filter_stops_at_a_caught_throw_and_continues() {
     let (stops, stderr, code) = debug_with_exception_filter("debug-all", HANDLED_THROW, "all");
-    assert_eq!(code, Some(0), "lunarstorm debug did not exit normally (stops: {stops:?}): {stderr}");
+    assert_eq!(code, Some(0), "lunar debug did not exit normally (stops: {stops:?}): {stderr}");
     assert_eq!(stops.len(), 1, "{stops:?}");
     assert!(stops[0].contains(r#""reason":"exception""#), "{stops:?}");
     assert!(stderr.contains("caught handled") && stderr.contains("done"), "script output goes to stderr: {stderr}");
@@ -743,7 +743,7 @@ fn a_project_from_lunar_new_runs_and_builds_with_dependencies() {
     std::fs::write(app.join("node_modules/left-pad/package.json"), r#"{"name":"left-pad","version":"1.3.0"}"#).unwrap();
 
     let (status, stdout, stderr) = run_in(&app, &["run"]);
-    assert_eq!((status, stdout.trim()), (0, "Hello via Lunarstorm!"), "{stderr}");
+    assert_eq!((status, stdout.trim()), (0, "Hello via LunarStorm!"), "{stderr}");
     let (status, _, stderr) = run_in(&app, &["build"]);
     assert_eq!(status, 0, "{stderr}");
     assert!(app.join("build/hello.jbn").is_file(), "{stderr}");

@@ -42,7 +42,7 @@ test("saved calls group by category in saving order; a multi-line call is a pipe
 });
 
 test("a HostApi spec becomes one category per area with AREA.FUNCTION calls; other versions are ignored", () => {
-  const spec = { version: 1, areas: [{ name: "ui", module: "lunarstorm:hostapi/ui", functions: [
+  const spec = { version: 1, areas: [{ name: "ui", module: "lunar:hostapi/ui", functions: [
     { name: "spinner", summary: "Starts a spinner.", args: [{ name: "label", optional: true, multiple: false }] },
     { name: "progress", summary: "", args: [{ name: "total", optional: false, multiple: false }, { name: "label", optional: true, multiple: true }] },
   ] }] };

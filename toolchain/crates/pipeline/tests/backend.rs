@@ -3,8 +3,8 @@
 
 use std::fs;
 
-use lunarstorm_model::extract;
-use lunarstorm_pipeline::{backend, build, Failure};
+use lunar_model::extract;
+use lunar_pipeline::{backend, build, Failure};
 use tempfile::TempDir;
 
 /// Writes a project to a temporary directory.
@@ -85,7 +85,7 @@ fn a_layout_edit_leaves_the_backend_artifact_unchanged() {
             "import {{ View, Label, outlet, action }} from '@desktop/forms';\n\
              export class Main extends View {{\n  @outlet greeting!: Label;\n  #count = 0;\n\
              @action greetClick(): void {{ this.#count += 1; this.greeting.caption = `Hello ×${{this.#count}}`; }}\n\
-             content() {{\n    return (\n      <form name=\"Main\" caption=\"Lunarstorm\">\n\
+             content() {{\n    return (\n      <form name=\"Main\" caption=\"LunarStorm\">\n\
              <label name=\"greeting\" caption=\"Hello\" />\n\
              <button name=\"greet\" caption=\"{caption}\" onClick={{this.greetClick}} />\n      </form>\n    );\n  }}\n}}\n"
         )

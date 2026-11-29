@@ -14,7 +14,7 @@
 
 use super::{arg, f, p, Node, Slot};
 use crate::host_bindings_registry::declared;
-use lunarstorm_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{Call, ClassDecl, ClassSpec, ErrorKind, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
 use std::rc::Rc;
 
 /// The own property holding an emitter's listener `Map`.
@@ -234,7 +234,7 @@ pub(crate) fn fire<'s, V: Vm>(node: &Node<V>, scope: &V::Scope<'s>, this: &V::Va
 /// The class, which is also the `node:events` module object.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created.
 pub(crate) fn install<'s, V: Vm>(scope: &V::Scope<'s>, node: &Rc<Node<V>>, native: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let n = node.clone();
     let on = declared(scope, ON.name, ON.sig, move |call: &Call<'_, V>| {

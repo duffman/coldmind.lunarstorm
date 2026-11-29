@@ -36,7 +36,7 @@ pub(crate) use kept_intrinsics::{Node, Slot, INTRINSICS};
 
 use crate::host_services_trait::Host;
 use crate::reactor_io_state::Shared;
-use lunarstorm_engine_contract::{FnDecl, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
+use lunar_engine_contract::{FnDecl, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Ty, Vm};
 use std::rc::Rc;
 
 /// The specifier of the declarations of names installed on the global object
@@ -101,7 +101,7 @@ pub fn declarations() -> Vec<ModuleDecl> {
 /// helpers the other builtins use.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when a value cannot be created or a builtin is missing.
+/// [`lunar_engine_contract::Thrown`] when a value cannot be created or a builtin is missing.
 pub(crate) fn install<'s, V: Vm, H: Host>(scope: &V::Scope<'s>, shared: &Rc<Shared<H>>, node: &Rc<Node<V>>, ops: &V::Value<'s>) -> Outcome<V::Value<'s>> {
     let global = scope.global();
     for (slot, path, key) in INTRINSICS {
@@ -157,9 +157,9 @@ pub(crate) fn arg<'s, V: Vm>(scope: &V::Scope<'s>, args: &[V::Value<'s>], index:
 /// The error object.
 ///
 /// # Errors
-/// [`lunarstorm_engine_contract::Thrown`] when allocation fails.
+/// [`lunar_engine_contract::Thrown`] when allocation fails.
 pub(crate) fn coded_error<'s, V: Vm>(scope: &V::Scope<'s>, message: &str, code: Option<&str>) -> Outcome<V::Value<'s>> {
-    let error = scope.error(lunarstorm_engine_contract::ErrorKind::Error, message)?;
+    let error = scope.error(lunar_engine_contract::ErrorKind::Error, message)?;
     if let Some(code) = code {
         scope.set(&error, "code", scope.string(code)?)?;
     }
@@ -183,7 +183,7 @@ pub(crate) fn coded_error<'s, V: Vm>(scope: &V::Scope<'s>, message: &str, code: 
 pub(crate) fn method<'s, V: Vm>(scope: &V::Scope<'s>, this: &V::Value<'s>, name: &str, args: &[V::Value<'s>]) -> Outcome<V::Value<'s>> {
     let function = scope.get(this, name)?;
     if scope.kind(&function) != Kind::Function {
-        return Err(scope.throw_error(lunarstorm_engine_contract::ErrorKind::Type, &format!("{name} is not a function")));
+        return Err(scope.throw_error(lunar_engine_contract::ErrorKind::Type, &format!("{name} is not a function")));
     }
     scope.call_with(&function, this, args)
 }

@@ -1781,7 +1781,7 @@ fn verify_function(
     arguments_initializer(f, ins, parameter_head.is_some())?;
     new_target_initializer(f, ins, work)?;
     let mut catch_entries = BTreeMap::new();
-    // lunarstorm patch: code offsets of every `catch` target, for the
+    // lunar patch: code offsets of every `catch` target, for the
     // user-catch table check below.
     let mut catch_targets = std::collections::BTreeSet::new();
     let mut scoped_protocol = false;
@@ -1822,7 +1822,7 @@ fn verify_function(
             }
         }
     }
-    // lunarstorm patch: the user-catch table replaces `debug_catch`'s flag
+    // lunar patch: the user-catch table replaces `debug_catch`'s flag
     // operand. Each entry must be a `catch` target of this function, in
     // strictly ascending order, so the engine's binary search is exact.
     if let Some(table) = &f.user_catches {
@@ -2925,7 +2925,7 @@ pub(super) fn verify_module_with_limits(m: &ModuleImage, l: &ImageLimits) -> Res
     if m.name.is_empty() || m.name.contains(&0) {
         return Err("module name".into());
     }
-    // lunarstorm patch: each request carries its import attributes; keys are
+    // lunar patch: each request carries its import attributes; keys are
     // unique within a request and specifiers stay unique across requests.
     if !m.required_attributes.is_empty() && m.required_attributes.len() != m.required_modules.len()
     {

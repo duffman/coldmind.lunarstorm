@@ -1,5 +1,5 @@
 == 2026-11-23 08:35 Apple M1, 2s per measurement
--- lunarstorm lunarstorm 0.1.0
+-- lunar lunar 0.1.0
 http            91136 req/s   p50 0.63 ms  p99 1.55 ms  ok 100.0%
 http pipelined  233952 req/s
 server rss      3 MiB after the http runs
@@ -27,7 +27,7 @@ loop nextTick                 54101087 ops/s
 loop setImmediate-loop-turns  2394657 ops/s
 loop timers                   4162403 ops/s
 == 2026-11-23 08:36 Apple M1, 10s per measurement
--- lunarstorm lunarstorm 0.1.0
+-- lunar lunar 0.1.0
 http            92885 req/s   p50 0.61 ms  p99 1.95 ms  ok 100.0%
 http pipelined  236019 req/s
 server rss      2 MiB after the http runs
@@ -55,7 +55,7 @@ loop nextTick                 51220980 ops/s
 loop setImmediate-loop-turns  2220903 ops/s
 loop timers                   4392625 ops/s
 == 2026-11-23 09:12 Apple M1, 10s per measurement
--- lunarstorm lunarstorm 0.1.0
+-- lunar lunar 0.1.0
 http            84803 req/s   p50 0.67 ms  p99 1.89 ms  ok 100.0%
 http pipelined  234484 req/s
 server rss      3 MiB after the http runs
@@ -83,7 +83,7 @@ loop nextTick                 48352198 ops/s
 loop setImmediate-loop-turns  2221766 ops/s
 loop timers                   4643697 ops/s
 == 2026-11-23 09:47 Apple M1, 10s per measurement
--- lunarstorm lunarstorm 0.1.0
+-- lunar lunar 0.1.0
 http            65786 req/s   p50 0.89 ms  p99 2.23 ms  ok 100.0%
 http pipelined  209005 req/s
 server rss      3 MiB after the http runs
@@ -111,7 +111,7 @@ loop nextTick                 27337530 ops/s
 loop setImmediate-loop-turns  1344190 ops/s
 loop timers                   2653952 ops/s
 == 2026-11-23 16:02 Apple M1, 3s per measurement
--- lunarstorm lunarstorm 0.1.0
+-- lunar lunar 0.1.0
 http            82354 req/s   p50 0.71 ms  p99 1.53 ms  ok 100.0%
 http pipelined  167958 req/s
 server rss      3 MiB after the http runs
@@ -139,7 +139,7 @@ loop nextTick                 42266245 ops/s
 loop setImmediate-loop-turns  2096857 ops/s
 loop timers                   4502645 ops/s
 == 2026-11-23 16:04 Apple M1, 3s per measurement
--- lunarstorm lunarstorm 0.1.0
+-- lunar lunar 0.1.0
 http            91366 req/s   p50 0.62 ms  p99 1.65 ms  ok 100.0%
 http pipelined  237675 req/s
 server rss      3 MiB after the http runs

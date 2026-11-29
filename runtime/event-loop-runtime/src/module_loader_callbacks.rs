@@ -1,19 +1,19 @@
 //! Module resolution and loading: the Runtime's implementation of the VM callbacks.
 //!
 //! Four kinds of specifier are supported:
-//! - **host modules** (`lunarstorm:ui`): ES modules a host registered through
+//! - **host modules** (`lunar:ui`): ES modules a host registered through
 //!   [`crate::Bindings::module`], matched by exact specifier and compiled only when
 //!   a script imports them.
 //! - **builtins** (`node:fs`, or bare `fs`): native modules (`Scope::native_module`,
-//!   like `lunarstorm:ipc`) declared on first import from an object in the registry
+//!   like `lunar:ipc`) declared on first import from an object in the registry
 //!   `node_builtins::install` returned: `default` is the object, every own key a
 //!   named export. The export list stays with the builtins with nothing to keep in
 //!   sync here, and nothing is published on the global object.
-//! - **`lunarstorm:internal`**: a native module exporting the Runtime's natives
+//! - **`lunar:internal`**: a native module exporting the Runtime's natives
 //!   (`ops`) and the console's `live` slot to host modules. Only a host module may
 //!   import it; a program's own files cannot.
 //! - **files** (`./x`, `../x`, `/x`) and **packages** (`left-pad`, `@scope/x/sub`,
-//!   `#private`): resolved and turned into ES modules by `lunarstorm-module-sources`:
+//!   `#private`): resolved and turned into ES modules by `lunar-module-sources`:
 //!   TypeScript, JSON and CommonJS load as ES modules, packages are found in
 //!   `node_modules` and mapped through `package.json` `exports` and `imports`.
 //!
@@ -35,9 +35,9 @@ use crate::host_services_trait::{Access, Host};
 use crate::reactor_io_state::Shared;
 use crate::ipc_module::{Ipc, MODULE as IPC_MODULE};
 use crate::worker_threads_module::{Workers, MODULE as WORKER_MODULE};
-use lunarstorm_module_sources::{FACADE, Modules, REQUIRE};
-use lunarstorm_engine_contract::{Callbacks, Image, Load, ModuleDecl, ModuleMeta, ModuleSource, Scope, Vm};
-use lunarstorm_jbn_package_format::Package;
+use lunar_module_sources::{FACADE, Modules, REQUIRE};
+use lunar_engine_contract::{Callbacks, Image, Load, ModuleDecl, ModuleMeta, ModuleSource, Scope, Vm};
+use lunar_jbn_package_format::Package;
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
@@ -46,13 +46,13 @@ const BUILTINS: [&str; 9] =
     ["events", "net", "http", "fs", "fs/promises", "path", "process", "buffer", "timers"];
 
 /// The specifier host modules import to reach the Runtime's natives.
-pub const INTERNAL_MODULE: &str = "lunarstorm:internal";
+pub const INTERNAL_MODULE: &str = "lunar:internal";
 
 /// What `node_builtins::install` returned for the loader: the builtin modules and the internals.
 struct Parts<V: Vm> {
     /// Object of the builtin modules by name.
     modules: V::Persistent,
-    /// `{ ops, live }`, the exports of `lunarstorm:internal`.
+    /// `{ ops, live }`, the exports of `lunar:internal`.
     internal: V::Persistent,
     /// `(name) => 'a,b,c'`, the export names of one builtin.
     exports_of: V::Persistent,
@@ -161,9 +161,9 @@ pub struct Loader<V: Vm, H: Host> {
     modules: ModuleTable<V>,
     /// Loop state; the exports of the channel modules are closures over it.
     shared: Rc<Shared<H>>,
-    /// The `lunarstorm:ipc` channel, for the module's exports.
+    /// The `lunar:ipc` channel, for the module's exports.
     ipc: Rc<Ipc<V>>,
-    /// The `lunarstorm:worker` state, for the module's natives.
+    /// The `lunar:worker` state, for the module's natives.
     workers: Rc<Workers<V>>,
     /// The builtin modules and internals `node_builtins::install` returned.
     registry: Rc<Registry<V>>,
@@ -178,8 +178,8 @@ impl<V: Vm, H: Host> Loader<V, H> {
     /// * `shared` - loop state and host.
     /// * `rejections` - list the loop drains after each JS entry.
     /// * `modules` - host modules from the registered bindings.
-    /// * `ipc` - the Runtime's `lunarstorm:ipc` state.
-    /// * `workers` - the Runtime's `lunarstorm:worker` state.
+    /// * `ipc` - the Runtime's `lunar:ipc` state.
+    /// * `workers` - the Runtime's `lunar:worker` state.
     /// * `registry` - filled by `start` with what `node_builtins::install` returns.
     /// * `sources` - the Runtime's source modules, see [`sources`].
     /// * `package` - the package the Runtime runs, set when one is loaded.
@@ -203,7 +203,7 @@ impl<V: Vm, H: Host> Loader<V, H> {
     /// A host module, builtin or channel module a specifier names; also what a
     /// `require()` and a package's computed `import()` may reach.
     ///
-    /// Decision: `lunarstorm:ipc` and `lunarstorm:worker` answer only for a host
+    /// Decision: `lunar:ipc` and `lunar:worker` answer only for a host
     /// that opted in ([`Host::IPC`], [`Host::WORKERS`]).
     ///
     /// # Returns
@@ -266,7 +266,7 @@ impl<V: Vm, H: Host> Loader<V, H> {
         Ok((ops, live))
     }
 
-    /// Declares `lunarstorm:internal`: `ops` and `live` from the builtins' registry.
+    /// Declares `lunar:internal`: `ops` and `live` from the builtins' registry.
     ///
     /// # Arguments
     /// * `scope` - the context handle.
@@ -277,7 +277,7 @@ impl<V: Vm, H: Host> Loader<V, H> {
         let (ops, live) = self.internals(scope)?;
         scope.native_module(INTERNAL_MODULE, &[("ops", ops), ("live", live)]).map_err(|_| {
             let _ = scope.exception();
-            String::from("cannot declare lunarstorm:internal")
+            String::from("cannot declare lunar:internal")
         })
     }
 }
@@ -351,7 +351,7 @@ impl<V: Vm, H: Host> Callbacks<V> for Loader<V, H> {
     ///
     /// # Returns
     /// The module's source, ready now, or [`Load::Native`] for a module declared
-    /// natively (`lunarstorm:ipc`, `lunarstorm:worker`, builtins, internals).
+    /// natively (`lunar:ipc`, `lunar:worker`, builtins, internals).
     ///
     /// # Errors
     /// A message when the host's policy refuses the file or it cannot be read.
@@ -384,22 +384,22 @@ impl<V: Vm, H: Host> Callbacks<V> for Loader<V, H> {
             // A native module: its exports are closures over this Runtime's state.
             let exports = self.ipc.exports(scope, &self.shared).map_err(|_| {
                 let _ = scope.exception();
-                String::from("cannot create the exports of lunarstorm:ipc")
+                String::from("cannot create the exports of lunar:ipc")
             })?;
             scope.native_module(name, &exports).map_err(|_| {
                 let _ = scope.exception();
-                String::from("cannot declare lunarstorm:ipc")
+                String::from("cannot declare lunar:ipc")
             })?;
             return Ok(Load::Native);
         }
         if H::WORKERS && name == WORKER_MODULE {
             let exports = self.workers.module(scope, &self.shared, &self.ipc).map_err(|_| {
                 let _ = scope.exception();
-                String::from("cannot create the exports of lunarstorm:worker")
+                String::from("cannot create the exports of lunar:worker")
             })?;
             scope.native_module(name, &exports).map_err(|_| {
                 let _ = scope.exception();
-                String::from("cannot declare lunarstorm:worker")
+                String::from("cannot declare lunar:worker")
             })?;
             return Ok(Load::Native);
         }

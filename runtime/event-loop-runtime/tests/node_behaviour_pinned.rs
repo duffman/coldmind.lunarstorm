@@ -7,8 +7,8 @@
 //! A test that fails after the port means the port changed behaviour a script can
 //! see; the port is fixed, not the test.
 
-use lunarstorm_event_loop_runtime::{Access, Bindings, Host, Log, Runtime, Source, Stream};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::{Access, Bindings, Host, Log, Runtime, Source, Stream};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::cell::RefCell;
 
 /// A host with no process behind it: output is captured, everything is allowed.
@@ -24,11 +24,11 @@ struct MemoryHost {
 
 impl Host for MemoryHost {
     /// No extensions.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
 
     /// # Returns
     /// The empty set.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
 
     /// # Returns
     /// A fixed `process.argv`.
@@ -737,7 +737,7 @@ fn process_argv_env_cwd_and_types() {
         console.log(process.env.ADDED, Object.keys(process.env).join());
         console.log(process.cwd());
         console.log(typeof process.pid, typeof process.platform, typeof process.arch, typeof process.version);
-        console.log(process.version.startsWith("v"), process.version === "v" + process.versions.lunarstorm, typeof process.versions.lunarstorm);
+        console.log(process.version.startsWith("v"), process.version === "v" + process.versions.lunar, typeof process.versions.lunar);
         console.log(typeof process.uptime(), typeof process.hrtime.bigint(), typeof performance.now(), process.hrtime.bigint() > 0n);
         console.log(typeof process.nextTick, typeof process.exit, process.exitCode);
         console.log(crypto.getRandomValues(new Uint8Array(3)).join());

@@ -1,10 +1,10 @@
-//! `lunarstorm-desktop <script.js>`: runs a script as a desktop application.
+//! `lunar-desktop <script.js>`: runs a script as a desktop application.
 //!
 //! The process has two threads that matter:
 //! - the **main thread** runs tao's event loop and owns every native window
 //!   (the OS requires windows on the main thread);
-//! - the **backend thread** runs the script in the Lunarstorm Runtime
-//!   ([`lunarstorm_host_desktop_backend::Backend`]).
+//! - the **backend thread** runs the script in the LunarStorm Runtime
+//!   ([`lunar_host_desktop_backend::Backend`]).
 //!
 //! They meet in two places. The backend reaches the main thread through tao's
 //! `EventLoopProxy` (this file's [`Shell`] implementation sends a [`Message`]);
@@ -35,7 +35,7 @@
 //! Exit status: the code given to `app.quit`, 0 when the last window closed,
 //! 1 when the script did not load, 2 for a usage error.
 
-use lunarstorm_host_desktop_backend::{Backend, Code, Program, Settler, Shell};
+use lunar_host_desktop_backend::{Backend, Code, Program, Settler, Shell};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::Path;
@@ -137,7 +137,7 @@ impl Shell for TaoShell {
     /// * `_epoch` - always [`EPOCH`].
     /// * `message` - the description.
     fn error(&self, _epoch: u64, message: &str) {
-        eprintln!("lunarstorm-desktop: {message}");
+        eprintln!("lunar-desktop: {message}");
     }
 
     /// Prints `console` output: `info` to stdout, the rest to stderr.
@@ -277,7 +277,7 @@ impl App {
         match message {
             Message::Loaded(None) => {}
             Message::Loaded(Some(error)) => {
-                eprintln!("lunarstorm-desktop: the script did not load: {error}");
+                eprintln!("lunar-desktop: the script did not load: {error}");
                 *control_flow = ControlFlow::ExitWithCode(1);
             }
             Message::Native { call, namespace, method, arguments } => {
@@ -298,7 +298,7 @@ impl App {
                         }
                     }
                 } else {
-                    eprintln!("lunarstorm-desktop: this host has no WebView to apply: {text}");
+                    eprintln!("lunar-desktop: this host has no WebView to apply: {text}");
                 }
             }
         }
@@ -354,14 +354,14 @@ impl App {
 /// Loads the script and runs tao's event loop on the main thread.
 fn main() {
     let Some(path) = std::env::args_os().nth(1) else {
-        eprintln!("usage: lunarstorm-desktop <script.js>");
+        eprintln!("usage: lunar-desktop <script.js>");
         std::process::exit(2);
     };
     let path = Path::new(&path);
     let code = match std::fs::read_to_string(path) {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("lunarstorm-desktop: cannot read {}: {error}", path.display());
+            eprintln!("lunar-desktop: cannot read {}: {error}", path.display());
             std::process::exit(2);
         }
     };

@@ -1,7 +1,7 @@
 /**
  * Minimal CLI host demo: reads a file through node:fs and fires a timer.
  *
- * Usage: _build/lunarstorm platform/cli/host/examples/demo.js <file>
+ * Usage: _build/lunar platform/cli/host/examples/demo.js <file>
  * @param process.argv[2] path of the file whose line count is printed
  */
 import { readFileSync } from "node:fs";

@@ -64,7 +64,7 @@ impl fmt::Debug for RootedValue {
             .finish()
     }
 }
-#[allow(dead_code, reason = "lunarstorm: called by jetbunny's VM call path (src/vm), which is not taken")]
+#[allow(dead_code, reason = "lunar: called by jetbunny's VM call path (src/vm), which is not taken")]
 impl RootedValue {
     /// Private VM lease on the same ownership record; it creates no new native
     /// root and never exposes implicit public Clone semantics.

@@ -1,17 +1,17 @@
 # The CLI host's compiler: a `program` or `module` project into a `.jbn` the
 # CLI host runs (`lunar run --trust <trust.json> <package>`).
 [package]
-name = "lunarstorm-cli-compiler"
+name = "lunar-cli-compiler"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Lunarstorm CLI compiler: the Target that compiles program and module projects with the CLI host's Runtime"
+description = "LunarStorm CLI compiler: the Target that compiles program and module projects with the CLI host's Runtime"
 
 [dependencies]
-lunarstorm-compiler = { path = "../compiler" }
-lunarstorm-project-file = { path = "../project-file" }
-lunarstorm-host-command-line = { path = "../../../cli/host" }
-lunarstorm-jbn-package-format = { path = "../../../../runtime/jbn-package-format" }
+lunar-compiler = { path = "../compiler" }
+lunar-project-file = { path = "../project-file" }
+lunar-host-command-line = { path = "../../../cli/host" }
+lunar-jbn-package-format = { path = "../../../../runtime/jbn-package-format" }
 
 [dev-dependencies]
 tempfile.workspace = true

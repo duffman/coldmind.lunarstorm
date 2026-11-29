@@ -1,11 +1,11 @@
-# lunarstorm-compiler
+# lunar-compiler
 
 The shared part of every host's compiler: a `lunar.project.json` project in, a signed
 `build/<name>.jbn` and `build/trust.json` out. Each host adds only a `Target`
 (`crates/cli-compiler`, later `crates/desktop-compiler`).
 
 ```text
-load (lunarstorm-project-file) → check_target → check_types (tsc --noEmit)
+load (lunar-project-file) → check_target → check_types (tsc --noEmit)
   → Target::compile_backend + Target::resources → sign → write
 ```
 
@@ -16,8 +16,8 @@ load (lunarstorm-project-file) → check_target → check_types (tsc --noEmit)
 - `build(root, &dyn Target, &Key, release) -> Result<Built, Error>`; `Key::{Development, Developer(path)}`.
 - `check_target`, `check_types`, `spec_areas(spec)`, `write(root, name, builder, signer, metadata)`,
   `development_key(root)`.
-- `developer`: developer keys issued by Lunarstorm (`ROOT`, `DeveloperKey`, `issue`, `signed_by`),
-  moved here from `lunarstorm-project`, which re-exports it.
+- `developer`: developer keys issued by LunarStorm (`ROOT`, `DeveloperKey`, `issue`, `signed_by`),
+  moved here from `lunar-project`, which re-exports it.
 
 ## Decisions
 
@@ -35,10 +35,10 @@ load (lunarstorm-project-file) → check_target → check_types (tsc --noEmit)
 
 ## Users
 
-`lunarstorm-project` (`lunar project compile`/`sign` on a project with `lunar.project.json`).
+`lunar-project` (`lunar project compile`/`sign` on a project with `lunar.project.json`).
 
 ## Build and test
 
 ```bash
-cargo test -p lunarstorm-compiler -p lunarstorm-cli-compiler
+cargo test -p lunar-compiler -p lunar-cli-compiler
 ```

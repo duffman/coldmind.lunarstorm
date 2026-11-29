@@ -21,7 +21,7 @@
 //!   component gets its connected events and whether it may send property values.
 //!   Handler names stay in the backend.
 
-use lunarstorm_model::{Element, Form, Project, Value};
+use lunar_model::{Element, Form, Project, Value};
 use serde_json::{Map, Value as Json};
 
 use crate::host::{bridged_events, literal};

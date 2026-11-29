@@ -254,7 +254,7 @@ impl<'js, T> Module<'js, T> {
         &self.ctx
     }
 
-    /// lunarstorm patch: the module as an engine value (`JS_TAG_MODULE`), borrowed;
+    /// lunar patch: the module as an engine value (`JS_TAG_MODULE`), borrowed;
     /// for native code that walks a compiled module, such as the debugger's marker
     /// enumeration.
     ///
@@ -275,7 +275,7 @@ impl<'js> Module<'js, Declared> {
         Self::declare_with_flags(ctx, name, source, 0)
     }
 
-    /// lunarstorm patch: [`Module::declare`] with extra `JS_Eval` flags, such as
+    /// lunar patch: [`Module::declare`] with extra `JS_Eval` flags, such as
     /// `JS_EVAL_FLAG_DEBUG` (statement markers for the debugger).
     ///
     /// # Arguments
@@ -465,7 +465,7 @@ impl<'js> Module<'js, Declared> {
             let base_name_c_str =
                 qjs::JS_AtomToCStringLen(ctx.as_ptr(), null_mut(), base_name.atom);
 
-            // lunarstorm patch: QuickJS-NG 0.17.0 takes the import attributes;
+            // lunar patch: QuickJS-NG 0.17.0 takes the import attributes;
             // `import(specifier)` from Rust has none.
             let res = qjs::JS_LoadModule(ctx.as_ptr(), base_name_c_str, specifier.as_ptr(), qjs::JS_UNDEFINED);
 

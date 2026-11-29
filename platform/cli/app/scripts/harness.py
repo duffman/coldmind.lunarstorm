@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Feature harness: runs every project and package feature on the real binaries.
 
-Builds `lunar`, `lunarstorm-debug`, `lunarstorm-release` and `lunarstorm-pack`
+Builds `lunar`, `lunar-debug`, `lunar-release` and `lunar-pack`
 once (or takes them from --bin-dir), then drives them the way a user does, with
 packages from the real npm registry, the real `tsc` and real desktop windows:
 
@@ -14,7 +14,7 @@ packages from the real npm registry, the real `tsc` and real desktop windows:
            its window and the page reaches the backend, lunar debug shows a
            source edit in the open window, the packed starter opens its window
   desktop  an app with a package: lunar run (release), lunar debug (from
-           source) and the app packed by lunarstorm-pack with node_modules moved
+           source) and the app packed by lunar-pack with node_modules moved
            out of reach
 
 Each check prints PASS or FAIL with what it saw; a failed check stops its own
@@ -27,7 +27,7 @@ Decisions:
 - Packages: `kleur` (CommonJS and ESM through an exports map, typed) and
   `escape-string-regexp` (ESM only, typed). Both ship declarations, so the
   strict type check of a `lunar new` project passes on correct code.
-- A desktop app is a process group (`lunar run` starts lunarstorm-debug), so it
+- A desktop app is a process group (`lunar run` starts lunar-debug), so it
   is started in its own session and the whole group is killed.
 
 Usage: platform/cli/app/scripts/harness.py [--bin-dir DIR] [--only cli|desktop]
@@ -59,7 +59,7 @@ console.log(kleur.bold(escapeStringRegexp('lunar.storm')));
 PROGRAM_OUTPUT = "lunar\\.storm"
 
 # The desktop page: in.txt through the package into out.txt, through api.fs.
-PAGE = """import { api } from '@lunarstorm/api';
+PAGE = """import { api } from '@lunar/api';
 import escapeStringRegexp from 'escape-string-regexp';
 
 (async () => {
@@ -80,7 +80,7 @@ DESKTOP_OUTPUT = "a\\.b"
 # What `lunar create desktop` writes, besides generated node_modules/ and .lunar/.
 STARTER_FILES = {".gitignore", "README.md", "lunar.project.json", "src/app.tsx", "src/forms/about.tsx", "src/forms/main.tsx", "tsconfig.json"}
 # The starter form's caption, which is its window's title.
-STARTER_TITLE = "Lunarstorm"
+STARTER_TITLE = "LunarStorm"
 # The host's line once a window's page has run and reached its backend.
 CONNECTED = "Main: WebView connected over IPC (backend epoch 1, loaded"
 
@@ -106,14 +106,14 @@ class Harness:
 
     def __init__(self, binaries):
         self.lunar = binaries / "lunar"
-        self.release = binaries / "lunarstorm-release"
-        self.pack = binaries / "lunarstorm-pack"
+        self.release = binaries / "lunar-release"
+        self.pack = binaries / "lunar-pack"
         self.results = []
 
     def run(self, cwd, *args, env=None):
         """Runs lunar; returns (status, stdout, stderr)."""
         environment = dict(os.environ, NO_COLOR="1", **(env or {}))
-        environment.pop("LUNARSTORM_DEVELOPER_KEY", None)
+        environment.pop("LUNAR_DEVELOPER_KEY", None)
         done = subprocess.run([str(self.lunar), *map(str, args)], cwd=cwd, env=environment, capture_output=True, text=True, timeout=600)
         return done.returncode, done.stdout, done.stderr
 
@@ -199,7 +199,7 @@ class Window:
 
     def __init__(self, command, log, automate=False):
         """Starts `command`, its output going to `log`; with `automate`, the app listens on
-        the automation socket (`LUNARSTORM_AUTOMATION`, lunarstorm-debug only) next to the log."""
+        the automation socket (`LUNAR_AUTOMATION`, lunar-debug only) next to the log."""
         if Window.tool is None:
             source, Window.tool = WORK / "windows.swift", WORK / "windows"
             source.write_text(WINDOWS_SWIFT)
@@ -209,9 +209,9 @@ class Window:
         self.socket_path = log.with_suffix(".sock") if automate else None
         self.channel = None
         environment = dict(os.environ)
-        environment.pop("LUNARSTORM_AUTOMATION", None)
+        environment.pop("LUNAR_AUTOMATION", None)
         if self.socket_path:
-            environment["LUNARSTORM_AUTOMATION"] = str(self.socket_path)
+            environment["LUNAR_AUTOMATION"] = str(self.socket_path)
         self.process = subprocess.Popen([str(part) for part in command], stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True, env=environment)
 
     def ask(self, request, check=True):
@@ -252,7 +252,7 @@ class Window:
             raise Failed(f"{failure}\n--- last shown ---\n{seen[-1] if seen else '(nothing)'!r}")
 
     def titles(self):
-        """The titles of the group's on-screen windows (`lunar` starts lunarstorm-debug as a child)."""
+        """The titles of the group's on-screen windows (`lunar` starts lunar-debug as a child)."""
         pids = subprocess.run(["pgrep", "-g", str(self.process.pid)], capture_output=True, text=True).stdout.split()
         listed = subprocess.run([str(Window.tool), *pids], capture_output=True, text=True).stdout
         return [line for line in listed.splitlines()]
@@ -296,9 +296,9 @@ class Window:
 
 
 def pack_app(h, project, out):
-    """Packs a built app with lunarstorm-pack; returns (bundle, its executable)."""
+    """Packs a built app with lunar-pack; returns (bundle, its executable)."""
     done = subprocess.run([str(h.pack), str(project), "--runtime", str(h.release), "--out", str(out)], capture_output=True, text=True, timeout=600)
-    expect(done.returncode == 0, f"lunarstorm-pack exited {done.returncode}", done.stdout + done.stderr)
+    expect(done.returncode == 0, f"lunar-pack exited {done.returncode}", done.stdout + done.stderr)
     bundle = Path(done.stdout.strip().splitlines()[-1])
     executables = list((bundle / "Contents" / "MacOS").iterdir()) if bundle.suffix == ".app" else [bundle]
     return bundle, executables[0]
@@ -419,7 +419,7 @@ def starter_checks(h):
             out = window.output()
         finally:
             window.stop()
-        expect("automation on" not in out, "the app listened without LUNARSTORM_AUTOMATION", out)
+        expect("automation on" not in out, "the app listened without LUNAR_AUTOMATION", out)
         stray = [p.name for p in base.glob("*.sock") if p.name != "run.sock" and p.name != "clicks.sock"]
         expect(not stray, f"socket files without the variable: {stray}")
         return "no automation line, no socket file"
@@ -491,7 +491,7 @@ def starter_checks(h):
         expect(key.returncode == 0, f"issue developer exited {key.returncode}", key.stdout + key.stderr)
         key_file = base / "developer.json"
         key_file.write_text(key.stdout)
-        status, out, err = h.run(project, "publish", "--key", key_file, env={"LUNARSTORM_TEST_ROOT": root})
+        status, out, err = h.run(project, "publish", "--key", key_file, env={"LUNAR_TEST_ROOT": root})
         expect(status == 0, f"lunar publish exited {status}", out + err)
         apps = list((project / "build" / "publish").glob("*.app"))
         expect(len(apps) == 1, "build/publish holds no app bundle", "\n".join(str(p) for p in (project / "build" / "publish").rglob("*")))
@@ -510,10 +510,10 @@ def starter_checks(h):
         ("lunar run: the starter's window opens, its page reaches the backend, Greet answers", run_release),
         ("lunar run again: the unchanged package is reused (< 5 s), a touched form rebuilds", run_again),
         ("lunar debug: clicking Greet twice shows Hello ×2 (automation socket)", debug_clicks),
-        ("lunar debug without LUNARSTORM_AUTOMATION: no socket", no_variable_no_socket),
+        ("lunar debug without LUNAR_AUTOMATION: no socket", no_variable_no_socket),
         ("lunar debug: a layout edit keeps the backend's state (Hello ×2 after the edit)", state_survives_layout_edit),
         ("lunar debug: a source edit reaches the open window", debug_edit),
-        ("lunarstorm-pack: the packed starter opens its window", packed),
+        ("lunar-pack: the packed starter opens its window", packed),
         ("lunar publish with a developer key: build/publish holds a signed app that starts", publish),
         ("the starter's menus: Help › About opens About, File › Quit exits", menu_about_quit),
         ("lunar create desktop --template web: builds type-checked, its page connects", web_template),
@@ -675,7 +675,7 @@ def desktop_checks(h):
         ("desktop app + lunar add escape-string-regexp", create),
         ("lunar run: the release package opens and uses the package", run_release),
         ("lunar debug: built from source, uses the package", debug),
-        ("lunarstorm-pack: the packed app runs without node_modules", packed),
+        ("lunar-pack: the packed app runs without node_modules", packed),
     ]
 
 
@@ -685,8 +685,8 @@ def binaries(args):
         return args.bin_dir.resolve()
     # `test-root`: this lunar accepts a developer key issued by a root made for the run
     # (`lunar publish` check); the `issue` example makes that root and key.
-    command = ["cargo", "build", "-p", "lunarstorm", "-p", "lunarstorm-platform", "-p", "lunarstorm-pack", "--bins",
-               "-p", "lunarstorm-project", "--example", "issue", "--features", "lunarstorm-compiler/test-root"]
+    command = ["cargo", "build", "-p", "lunar", "-p", "lunar-platform", "-p", "lunar-pack", "--bins",
+               "-p", "lunar-project", "--example", "issue", "--features", "lunar-compiler/test-root"]
     print("+ " + " ".join(command), flush=True)
     subprocess.run(command, cwd=ROOT, check=True)
     metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=ROOT))

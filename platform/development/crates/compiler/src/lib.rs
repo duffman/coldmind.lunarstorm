@@ -7,7 +7,7 @@
 //!
 //! | module        | role                                                                  |
 //! |---------------|-----------------------------------------------------------------------|
-//! | [`developer`] | developer keys issued by Lunarstorm, and the root that verifies them  |
+//! | [`developer`] | developer keys issued by LunarStorm, and the root that verifies them  |
 //!
 //! Decisions:
 //! - A backend is compiled by a Runtime of the host that runs it
@@ -17,13 +17,13 @@
 //!   only strips types. No `tsconfig.json` means no check; no `tsc` installed
 //!   means the check is skipped with a warning, never a silent pass.
 //! - A project signs with its development key (`.lunar/dev.der`, made on first
-//!   use, owner-only) or with a developer key issued by Lunarstorm
+//!   use, owner-only) or with a developer key issued by LunarStorm
 //!   ([`developer`]), whose certificate goes into the manifest metadata.
 
 pub mod developer;
 
-use lunarstorm_jbn_package_format::{Builder, Signer, TrustStore, Trusted};
-use lunarstorm_project_file::{Kind, Problems, Project};
+use lunar_jbn_package_format::{Builder, Signer, TrustStore, Trusted};
+use lunar_project_file::{Kind, Problems, Project};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -42,7 +42,7 @@ pub trait Target {
     fn areas(&self) -> Vec<String>;
 
     /// Writes what the project's sources need before they are checked or
-    /// compiled (the desktop's generated `@lunarstorm/api`); nothing by default.
+    /// compiled (the desktop's generated `@lunar/api`); nothing by default.
     ///
     /// # Arguments
     /// * `root` - the project directory.
@@ -109,7 +109,7 @@ pub enum Mode {
 pub enum Key {
     /// The project's development key, `.lunar/dev.der`.
     Development,
-    /// A developer key file issued by Lunarstorm.
+    /// A developer key file issued by LunarStorm.
     Developer(PathBuf),
 }
 
@@ -202,7 +202,7 @@ pub fn build(root: &Path, target: &dyn Target, key: &Key, release: u64) -> Resul
 /// # Errors
 /// See [`Error`]; nothing is written to `build/`.
 pub fn assemble(root: &Path, target: &dyn Target, mode: Mode, release: u64) -> Result<(Project, Builder, Option<String>), Error> {
-    let project = lunarstorm_project_file::load(root).map_err(Error::Project)?;
+    let project = lunar_project_file::load(root).map_err(Error::Project)?;
     check_target(&project, target)?;
     target.prepare(root, &project).map_err(Error::Io)?;
     let skipped_check = match mode {

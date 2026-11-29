@@ -4,7 +4,7 @@ A complete project in the generated-output layout the platform runs (`platform/R
 "Steps 1-5 ... `OutputDirPipeline` reads a generated output directory"). It is not a crate
 and not a model project: there is no `src/`, no `*.view.tsx`, nothing to compile.
 
-Consumers: `lunarstorm-debug`, `lunarstorm-web`, `lunarstorm-pack`, and the Rust unit tests
+Consumers: `lunar-debug`, `lunar-web`, `lunar-pack`, and the Rust unit tests
 of `platform/desktop/app`, `platform/desktop/pack` and `platform/desktop/web`, which build it through the real
 `OutputDirPipeline` (`sample_build()` in `desktop/src/pipeline.rs`, `pack/src/package.rs`,
 `web/src/browser.rs`).
@@ -28,7 +28,7 @@ a status bar, a File/Edit menu. `onCloseQuery` refuses to close while dirty.
 
 Nobody. This directory is hand-written output: its own comments say it "stands in for what
 4c generates" (`backend.js`), "stands in for 4b output" (`MainForm.js`) and "stands in for
-the React VCL" (`vcl.js`). The real pipeline (`lunarstorm build -p <project>`, crate
+the React VCL" (`vcl.js`). The real pipeline (`lunar build -p <project>`, crate
 `toolchain/crates/pipeline`) writes the same file set from a model project such as
 `platform/desktop/types/app`, but with different content: its starter form has `OwnerEdit`,
 `StatusEdit`, `NotesMemo`, no timer, and the VCL is `templates/zebra.framework/dist/vcl.js`.
@@ -36,10 +36,10 @@ the React VCL" (`vcl.js`). The real pipeline (`lunarstorm build -p <project>`, c
 ## Running
 
 ```bash
-cargo run --bin lunarstorm-debug -- platform/desktop/examples/app          # native window, watcher, devtools
-cargo run --bin lunarstorm-web -- platform/desktop/examples/app            # http://127.0.0.1:7878, backend in a Worker
-cargo run --bin lunarstorm-web -- platform/desktop/examples/app --port 0   # free port
-LUNARSTORM_APP_RUNTIME=mock cargo run --bin lunarstorm-debug -- platform/desktop/examples/app
+cargo run --bin lunar-debug -- platform/desktop/examples/app          # native window, watcher, devtools
+cargo run --bin lunar-web -- platform/desktop/examples/app            # http://127.0.0.1:7878, backend in a Worker
+cargo run --bin lunar-web -- platform/desktop/examples/app --port 0   # free port
+LUNAR_APP_RUNTIME=mock cargo run --bin lunar-debug -- platform/desktop/examples/app
 ```
 
 Debug watches the directory (80 ms debounce) and classifies each edit by the 6.1 change
@@ -49,7 +49,7 @@ lists `os.*`, `window.setTitle`, `clipboard.writeText`.
 ## Hazards
 
 - Checked-in, not regenerated: do not run the pipeline into this directory. Output of
-  `lunarstorm build` would replace it with a different app and break the tests that name its
+  `lunar build` would replace it with a different app and break the tests that name its
   controls (`NameEdit`, `ClockTimer`, `ProjectList`, `SaveItem`; e.g. `desktop/src/envelope.rs`).
 - Keep `zebra.json` and `backend.js` in step by hand: the control property tables in
   `zebra.json` and the `accessors(...)` lists and `mainFormConnections` in `backend.js` must name

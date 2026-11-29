@@ -1,4 +1,4 @@
-//! Demo and harness for `lunarstorm:ipc` and `lunarstorm:worker`.
+//! Demo and harness for `lunar:ipc` and `lunar:worker`.
 //!
 //! The harness embeds a Runtime on one thread and plays the application on the
 //! main thread: it posts messages through `Runtime::inbox()` and prints what the
@@ -6,11 +6,11 @@
 //! `examples/ipc-demo/main.js`, which starts `worker.js` on a thread of its own.
 //!
 //! ```text
-//! cargo run -p lunarstorm-event-loop-runtime --example ipc-demo
+//! cargo run -p lunar-event-loop-runtime --example ipc-demo
 //! ```
 
-use lunarstorm_event_loop_runtime::{Access, Host, Log, Runtime, Source, Stream};
-use lunarstorm_engine_quickjs_adapter::QuickJs;
+use lunar_event_loop_runtime::{Access, Host, Log, Runtime, Source, Stream};
+use lunar_engine_quickjs_adapter::QuickJs;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Sender};
@@ -28,11 +28,11 @@ struct Demo {
 
 impl Host for Demo {
     /// No extensions.
-    type Extensions<V: lunarstorm_event_loop_runtime::vm::Vm> = ();
+    type Extensions<V: lunar_event_loop_runtime::vm::Vm> = ();
 
     /// # Returns
     /// The empty set.
-    fn extensions<V: lunarstorm_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
+    fn extensions<V: lunar_event_loop_runtime::vm::Vm>(&self) -> Self::Extensions<V> {}
 
     const IPC: bool = true;
     const WORKERS: bool = true;

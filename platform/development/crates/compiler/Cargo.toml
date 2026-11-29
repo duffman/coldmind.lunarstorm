@@ -5,24 +5,24 @@
 # (`crates/cli-compiler`, `crates/desktop-compiler`) only implements `Target`,
 # so the steps every host shares exist once.
 [package]
-name = "lunarstorm-compiler"
+name = "lunar-compiler"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Lunarstorm compiler: builds a lunar.project.json project into a signed .jbn through a host's Target"
+description = "LunarStorm compiler: builds a lunar.project.json project into a signed .jbn through a host's Target"
 
 [features]
-# `LUNARSTORM_TEST_ROOT` (64 hex digits) replaces the issuing root, so a test run can
+# `LUNAR_TEST_ROOT` (64 hex digits) replaces the issuing root, so a test run can
 # issue its own developer key (plan desktop, phase 4: `lunar publish` in the feature
 # harness). Decision: a feature, never on by default, so a shipped `lunar` has no way to
-# accept a key Lunarstorm did not issue; an environment variable alone was rejected.
+# accept a key LunarStorm did not issue; an environment variable alone was rejected.
 test-root = []
 
 [dependencies]
-lunarstorm-project-file = { path = "../project-file" }
-lunarstorm-jbn-package-format = { path = "../../../../runtime/jbn-package-format" }
+lunar-project-file = { path = "../project-file" }
+lunar-jbn-package-format = { path = "../../../../runtime/jbn-package-format" }
 # Developer certificates (src/developer.rs): the same version and features
-# `lunarstorm-jbn-package-format` uses.
+# `lunar-jbn-package-format` uses.
 ed25519-dalek = { version = "2", features = ["pkcs8", "alloc"] }
 serde_json.workspace = true
 

@@ -51,7 +51,7 @@ fn spans(unit: SourceUnit) -> SpanMetadata {
 fn native_locations_do_not_invent_source_spans_or_compiler_identity() {
     let f = function();
     let bytes = encode(&f).unwrap();
-    assert_eq!(bytes[0], 94); // lunarstorm patch: native format version 94 (user-catch table)
+    assert_eq!(bytes[0], 94); // lunar patch: native format version 94 (user-catch table)
     let image = decode_and_verify(&bytes).unwrap();
     assert_eq!(image.function().debug_locations, f.debug_locations);
     assert!(image.spans().is_none());

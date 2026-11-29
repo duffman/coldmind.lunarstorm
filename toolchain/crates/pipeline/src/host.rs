@@ -19,8 +19,8 @@
 //! - Output is deterministic: props keep source order, lists keep document
 //!   order, control tables are sorted by name.
 
-use lunarstorm_model::schema;
-use lunarstorm_model::{Element, Form, Project, Value};
+use lunar_model::schema;
+use lunar_model::{Element, Form, Project, Value};
 use serde_json::{json, Map, Value as Json};
 
 /// The host configuration schema this generator writes.

@@ -1,6 +1,6 @@
-# Lunarstorm
+# LunarStorm
 
-Lunarstorm compiles a unified TypeScript form into a WebView frontend and a QuickJS
+LunarStorm compiles a unified TypeScript form into a WebView frontend and a QuickJS
 backend. The JSX returned by `content()` becomes the frontend layout. The class
 state and `@action` methods become the backend, and `@outlet` marks the controls
 whose properties cross the bridge.
@@ -10,13 +10,13 @@ connects a button action to a counter label. To inspect the generated `frontend/
 `backend.js`, and `zebra.json` for that project at `./counter`, run:
 
 ```sh
-cargo run -p lunarstorm-pipeline --bin lunarstorm-build -- ./counter ./out
+cargo run -p lunar-pipeline --bin lunar-build -- ./counter ./out
 ```
 
 For a signed desktop app, set `"forms": true` in `lunar.project.json` and run `lunar build`.
 
-Lunarstorm also supports projects with a separately written frontend and backend.
-The generated `@lunarstorm/api` client lets the frontend call the host APIs permitted
+LunarStorm also supports projects with a separately written frontend and backend.
+The generated `@lunar/api` client lets the frontend call the host APIs permitted
 by `lunar.project.json`.
 
 ## Create and ship a desktop app
@@ -26,7 +26,7 @@ tools, Rust through rustup, Node.js 24+, pnpm as pinned in `package.json`, and B
 the JavaScript adapter checks. Cargo uses the pinned `rust-toolchain.toml` toolchain.
 
 From this repository, install the workspace and the developer tools. The installer
-copies `lunar`, `lunarstorm-debug`, `lunarstorm-release` and `lunarstorm-pack` to
+copies `lunar`, `lunar-debug`, `lunar-release` and `lunar-pack` to
 `~/.local/bin` and `_build/`. `LUNAR_BIN_DIR` changes the installation directory.
 
 ```sh
@@ -47,7 +47,7 @@ or put `tsc` on PATH.
 After closing the development app, package the signed build and launch it.
 
 ```sh
-lunarstorm-pack ./notes --runtime _build/lunarstorm-release --out _build/apps
+lunar-pack ./notes --runtime _build/lunar-release --out _build/apps
 open _build/apps/notes.app
 ```
 
@@ -65,8 +65,8 @@ commands, then launches the app and exercises the starter's Save handler.
 python3 platform/desktop/pack/scripts/smoke.py
 # Check the installed tools without rebuilding them.
 python3 platform/desktop/pack/scripts/smoke.py --bin-dir _build
-cargo test --locked -p lunarstorm-model -p lunarstorm-pipeline -p lunarstorm-desktop-compiler -p lunarstorm-development -p lunarstorm-pack
-cargo test --locked -p lunarstorm --test commands
+cargo test --locked -p lunar-model -p lunar-pipeline -p lunar-desktop-compiler -p lunar-development -p lunar-pack
+cargo test --locked -p lunar --test commands
 bun test toolchain/crates/pipeline/tests/forms-runtime.test.ts
 pnpm typecheck
 pnpm --filter @coldmind/config --filter @coldmind/bus --filter @coldmind/wire test

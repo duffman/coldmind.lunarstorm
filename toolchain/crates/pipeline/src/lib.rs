@@ -8,8 +8,8 @@
 //! package.json    the project's, copied; a change restarts the app (spec 6.1)
 //! ```
 //!
-//! [`command`] exports the pipeline as the `build` command of the `lunarstorm` command
-//! line (`lunarstorm-cli-contract`).
+//! [`command`] exports the pipeline as the `build` command of the `lunar` command
+//! line (`lunar-cli-contract`).
 //!
 //! Decision: the pipeline never writes a partial build. A project with a compile
 //! error produces diagnostics and leaves the output directory as it was, so the
@@ -27,7 +27,7 @@ use std::io;
 use std::path::Path;
 
 pub use command::package;
-pub use lunarstorm_model::{extract, Code, Diagnostic, Project, APPLICATION};
+pub use lunar_model::{extract, Code, Diagnostic, Project, APPLICATION};
 
 /// Why a build produced no output.
 #[derive(Debug)]

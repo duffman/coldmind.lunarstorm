@@ -100,7 +100,7 @@ None of these has a caller outside tests:
   - the README cites `scripts/test-reference.py`, which does not exist;
   - `class_emit.rs:4` says BC93;
   - `PATCHES.md` cites `tests/compiler-contract/target.json`, which is not in the repo;
-  - the root `Cargo.toml` says "copied byte for byte", but 28 `lunarstorm patch` edits exist.
+  - the root `Cargo.toml` says "copied byte for byte", but 28 `lunar patch` edits exist.
 
 ## Tests
 

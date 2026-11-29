@@ -61,7 +61,7 @@ use crate::node_builtins::{self, Node};
 use crate::internal_natives;
 use crate::blocking_work_pool::Pool;
 use crossbeam_channel::{unbounded, Receiver};
-use lunarstorm_engine_contract::{
+use lunar_engine_contract::{
     Context, Image, Instance, Interrupt, Kind, Limits, ModuleMeta, ModuleSource, Outcome, Scope, Thrown, Vm,
 };
 use mio::{Events, Poll, Waker};
@@ -125,9 +125,9 @@ pub struct Runtime<V: Vm, H: Host> {
     /// cleared before the instance is destroyed.
     pub(crate) registry: Rc<Registry<V>>,
     /// Files and packages, shared with the loader; the entry module goes through it too.
-    pub(crate) sources: Rc<lunarstorm_module_sources::Modules>,
+    pub(crate) sources: Rc<lunar_module_sources::Modules>,
     /// The `.jbn` package being run, shared with the loader; set once by `load`.
-    pub(crate) package: Rc<OnceCell<lunarstorm_jbn_package_format::Package>>,
+    pub(crate) package: Rc<OnceCell<lunar_jbn_package_format::Package>>,
     /// Specifiers of the host modules, kept by `start` for [`Runtime::package`].
     pub(crate) hosted: Vec<&'static str>,
     /// The readiness source.
@@ -142,9 +142,9 @@ pub struct Runtime<V: Vm, H: Host> {
     pub(crate) tasks: Receiver<Task<V>>,
     /// The sending side, cloned for each [`Runtime::poster`].
     pub(crate) poster: Poster<V>,
-    /// The `lunarstorm:ipc` channel and receiver.
+    /// The `lunar:ipc` channel and receiver.
     pub(crate) ipc: Rc<Ipc<V>>,
-    /// The `lunarstorm:worker` children and, for a worker, the link to its parent.
+    /// The `lunar:worker` children and, for a worker, the link to its parent.
     pub(crate) workers: Rc<Workers<V>>,
     /// The builtins' kept values and queues; handles into the heap, cleared before
     /// the instance is destroyed.
@@ -271,7 +271,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     /// the host's manifest uses. Creates no VM; works before and after `start`.
     ///
     /// Decision: declarations with the same specifier are merged into one, in
-    /// that order, so `lunarstorm:internal` lists the Runtime's and the host's
+    /// that order, so `lunar:internal` lists the Runtime's and the host's
     /// natives together, as the `ops` object holds them.
     ///
     /// # Returns
@@ -280,13 +280,13 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     /// # Errors
     /// The manifest check's or an extension's message, as [`Runtime::start`]
     /// reports it.
-    pub fn declarations(&self) -> Result<Vec<lunarstorm_engine_contract::ModuleDecl>, String> {
+    pub fn declarations(&self) -> Result<Vec<lunar_engine_contract::ModuleDecl>, String> {
         let host = &self.shared.host;
         let extensions = host.extensions::<V>();
         crate::extension_manifest_check::check(host.manifest(), &ExtensionSet::<V>::offers(&extensions)).map_err(|errors| errors.join("\n"))?;
         let mut used = Bindings::<V>::new();
         ExtensionSet::<V>::install(&extensions, host.manifest(), &mut used)?;
-        let mut merged: Vec<lunarstorm_engine_contract::ModuleDecl> = Vec::new();
+        let mut merged: Vec<lunar_engine_contract::ModuleDecl> = Vec::new();
         for decl in std::iter::once(internal_natives::declare()).chain(self.bindings.declarations()).chain(used.declarations()) {
             match merged.iter_mut().find(|known| known.specifier == decl.specifier) {
                 Some(known) => known.items.extend(decl.items),
@@ -307,7 +307,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     /// # Arguments
     /// * `link` - the way back to the parent.
     /// * `inbound` - the channel the parent's messages arrive on; it replaces the
-    ///   Runtime's own `lunarstorm:ipc` queue, so a worker's `onMessage` reads it.
+    ///   Runtime's own `lunar:ipc` queue, so a worker's `onMessage` reads it.
     /// * `terminated` - the flag the parent sets to end this Runtime.
     ///
     /// # Panics
@@ -319,7 +319,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
         // worker. Decision: drop that closure first and build the source modules
         // again after the flag is replaced (an alternative, a `RefCell` around the
         // flag, would touch every reader of it).
-        drop(std::mem::replace(&mut self.sources, Rc::new(lunarstorm_module_sources::Modules::new(Box::new(|_| Err(String::new()))))));
+        drop(std::mem::replace(&mut self.sources, Rc::new(lunar_module_sources::Modules::new(Box::new(|_| Err(String::new()))))));
         Rc::get_mut(&mut self.shared).expect("a Runtime becomes a worker before it starts").terminated = terminated;
         self.sources = loader::sources(&self.shared);
         self.workers.attach(link);
@@ -332,7 +332,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     }
 
     /// # Returns
-    /// The host's side of the program's `lunarstorm:ipc` channel, usable from any
+    /// The host's side of the program's `lunar:ipc` channel, usable from any
     /// thread. It exists whether or not the host type enables the module
     /// ([`Host::IPC`]); a program that cannot import the module never reads it.
     pub fn inbox(&self) -> Inbox {
@@ -381,7 +381,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     /// and before [`Runtime::load`]: modules compiled after it are debuggable.
     ///
     /// The returned handle is the protocol side; drive it with
-    /// `lunarstorm_debugger::debug::DapAdapter` on another thread. Requests wake this
+    /// `lunar_debugger::debug::DapAdapter` on another thread. Requests wake this
     /// loop, which serves them at its next step.
     ///
     /// # Arguments
@@ -392,7 +392,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     ///
     /// # Errors
     /// The Runtime is not started, the engine has no debugger, or one is attached.
-    pub fn debug(&mut self, options: lunarstorm_engine_contract::lunarstorm_debugger::debug::DebugSessionOptions) -> Result<lunarstorm_engine_contract::lunarstorm_debugger::debug::VmDebugHandle, String> {
+    pub fn debug(&mut self, options: lunar_engine_contract::lunar_debugger::debug::DebugSessionOptions) -> Result<lunar_engine_contract::lunar_debugger::debug::VmDebugHandle, String> {
         let engine = self.engine.as_ref().ok_or_else(|| String::from("the runtime is not started"))?;
         let waker = self.poster.waker.clone();
         engine.instance.debug(&engine.context, Arc::new(move || {
@@ -553,17 +553,17 @@ impl<V: Vm, H: Host> Runtime<V, H> {
     /// # Errors
     /// A message when the Runtime is not started, the engine cannot write
     /// bytecode, or a module cannot be read, resolved or compiled.
-    pub fn package(&mut self, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    pub fn package(&mut self, entry: &Path, name: &str, version: &str, release: u64) -> Result<lunar_jbn_package_format::Builder, String> {
         self.package_entry(entry, None, name, version, release)
     }
 
     /// Packages generated ES module source under the name of its existing source
     /// entry, which must be readable under the host's policy.
-    pub fn package_source(&mut self, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    pub fn package_source(&mut self, entry: &Path, source: Vec<u8>, name: &str, version: &str, release: u64) -> Result<lunar_jbn_package_format::Builder, String> {
         self.package_entry(entry, Some(source), name, version, release)
     }
 
-    fn package_entry(&mut self, entry: &Path, source: Option<Vec<u8>>, name: &str, version: &str, release: u64) -> Result<lunarstorm_jbn_package_format::Builder, String> {
+    fn package_entry(&mut self, entry: &Path, source: Option<Vec<u8>>, name: &str, version: &str, release: u64) -> Result<lunar_jbn_package_format::Builder, String> {
         if !V::capabilities().bytecode_cache {
             return Err(format!("{} cannot write bytecode", V::descriptor().adapter));
         }
@@ -579,7 +579,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
         while let Some((module, code)) = queue.pop() {
             let text = String::from_utf8(code).map_err(|_| format!("{module}: not UTF-8"))?;
             let mut table = Vec::new();
-            for specifier in lunarstorm_module_sources::load_time_esm_transforms::imports(&module, &text).map_err(|e| e.to_string())? {
+            for specifier in lunar_module_sources::load_time_esm_transforms::imports(&module, &text).map_err(|e| e.to_string())? {
                 let target = loader::resolve(&native, &self.sources, &module, &specifier)
                     .map_err(|e| format!("{module}: cannot resolve {specifier}: {e}"))?;
                 if native(&target).as_deref() != Some(target.as_str()) && seen.insert(target.clone()) {
@@ -602,7 +602,7 @@ impl<V: Vm, H: Host> Runtime<V, H> {
                 })
                 .collect::<Result<Vec<_>, String>>()
         })??;
-        let mut builder = lunarstorm_jbn_package_format::Builder::new(name, version, release, &engine::<V>(), &entry_name);
+        let mut builder = lunar_jbn_package_format::Builder::new(name, version, release, &engine::<V>(), &entry_name);
         for (module, bytecode, table) in compiled {
             builder.module(&module, bytecode, table);
         }

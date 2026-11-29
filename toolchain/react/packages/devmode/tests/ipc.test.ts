@@ -14,7 +14,7 @@ test("RESP runs over the host envelope: request envelopes out, __zebraReceive in
   const b = new RedisClient(ipcTransport("resp", win));
   expect(a.url).toBe("ipc://resp");
   expect(text(await a.send([["SET", "k", "v"], ["GET", "k"], ["SUBSCRIBE", "news"]]))).toEqual(["OK", '"v"', '1) "subscribe"\n2) "news"\n3) (integer) 1']);
-  expect(a.info).toEqual({ proto: 3, server: "lunarstorm-mock", version: "0.1.0" });
+  expect(a.info).toEqual({ proto: 3, server: "lunar-mock", version: "0.1.0" });
   const pushes: Reply[] = [];
   a.onPush((r) => pushes.push(r));
   expect(text(await b.send([["PUBLISH", "news", "hi"]]))).toEqual(["(integer) 1"]);

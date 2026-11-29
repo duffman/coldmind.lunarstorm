@@ -12,7 +12,7 @@
 //!
 //! Decisions:
 //! - The manifest is `lunar.project.json` when the project has one, else
-//!   `package.json` ([`manifest::path`]); a Lunarstorm project never gets a
+//!   `package.json` ([`manifest::path`]); a LunarStorm project never gets a
 //!   `package.json` beside it.
 //! - Every command takes `--dir` (default `.`) and `--registry`, which overrides the
 //!   `.npmrc` registry for this run ([`RegistryConfig::load`]).
@@ -34,7 +34,7 @@ use crate::{
     resolve,
     transport::Transport,
 };
-use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
+use lunar_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,

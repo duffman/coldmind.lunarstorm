@@ -1,9 +1,9 @@
-# @lunarstorm/devmode
+# @lunar/devmode
 
 The dev parent app for React apps. `DevApp` wraps the app in an error boundary and docks the dev mode below it: a developer console and a redis-cli style executor for the host's API.
 
 ```tsx
-import { DevApp, installCapture } from "@lunarstorm/devmode";
+import { DevApp, installCapture } from "@lunar/devmode";
 
 if (import.meta.env.DEV) installCapture(); // optional: keep logs from before the first render
 root.render(<DevApp enabled={import.meta.env.DEV} api={hostApiSpec}><App /></DevApp>);
@@ -38,4 +38,4 @@ Toggle with `` Ctrl+` `` (prop `hotkey`) or the floating launcher (`launcher={fa
 - `dev/resp-mock.ts` is an in-memory Redis-protocol server used by the tests.
 
 ## Commands
-`pnpm --filter @lunarstorm/devmode test` · `pnpm --filter @lunarstorm/devmode typecheck`
+`pnpm --filter @lunar/devmode test` · `pnpm --filter @lunar/devmode typecheck`

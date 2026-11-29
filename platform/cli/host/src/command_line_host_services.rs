@@ -10,13 +10,13 @@
 //!   in front of the descriptor would only add a copy.
 //! - The terminal API is the HostApi area `ui` ([`crate::terminal_ui_area`]), selected by the
 //!   host's manifest (`manifest.json`). The host's own bindings keep `ops.color`
-//!   and `ops.tty`, which the Runtime's console reads, and `lunarstorm:ui`, the
+//!   and `ops.tty`, which the Runtime's console reads, and `lunar:ui`, the
 //!   specifier scripts used before HostApi.
 
 use lunar_extension_hostapi::HostApi;
-use lunarstorm_cliui::{report, term};
-use lunarstorm_event_loop_runtime::vm::{Scope, Vm};
-use lunarstorm_event_loop_runtime::{Access, Bindings, Host, Log, Manifest, Stream};
+use lunar_cliui::{report, term};
+use lunar_event_loop_runtime::vm::{Scope, Vm};
+use lunar_event_loop_runtime::{Access, Bindings, Host, Log, Manifest, Stream};
 use std::io;
 use std::sync::OnceLock;
 
@@ -24,8 +24,8 @@ use crate::terminal_ui_area::Ui;
 use crate::terminal_ui_module;
 
 /// Specifier scripts import the terminal UI module by, besides
-/// `lunarstorm:hostapi/ui`.
-pub const UI_NAME: &str = "lunarstorm:ui";
+/// `lunar:hostapi/ui`.
+pub const UI_NAME: &str = "lunar:ui";
 
 
 /// The host's manifest: the extensions and plugins every program of this host
@@ -43,16 +43,16 @@ const MANIFEST: &str = include_str!("../manifest.json");
 /// `the_manifest_matches_the_host` catches.
 fn manifest() -> &'static Manifest {
     static PARSED: OnceLock<Manifest> = OnceLock::new();
-    PARSED.get_or_init(|| Manifest::parse(MANIFEST).expect("manifest.json of lunarstorm-host-command-line"))
+    PARSED.get_or_init(|| Manifest::parse(MANIFEST).expect("manifest.json of lunar-host-command-line"))
 }
 /// Most bytes `getentropy(2)` hands out per call.
 const ENTROPY_CHUNK: usize = 256;
 
-/// The host services of the `lunarstorm` command.
+/// The host services of the `lunar` command.
 pub struct CliHost {
     /// `process.argv`: `[runtime, script, ...args]`.
     args: Vec<String>,
-    /// Script stdout goes to stderr: under `lunarstorm debug` stdout carries the
+    /// Script stdout goes to stderr: under `lunar debug` stdout carries the
     /// Debug Adapter Protocol and nothing else may write to it.
     stdout_to_stderr: bool,
 }
@@ -67,7 +67,7 @@ impl CliHost {
         Self { args, stdout_to_stderr: false }
     }
 
-    /// A host whose script stdout goes to stderr, for `lunarstorm debug`.
+    /// A host whose script stdout goes to stderr, for `lunar debug`.
     ///
     /// # Arguments
     /// * `args` - `process.argv`.
@@ -185,7 +185,7 @@ impl Host for CliHost {
             let filled = unsafe { libc::getentropy(chunk.as_mut_ptr().cast(), chunk.len()) };
             // The call cannot fail for a valid buffer of this size; if it ever
             // does, predictable "random" bytes must not reach a script.
-            assert!(filled == 0, "lunarstorm: the system entropy source failed");
+            assert!(filled == 0, "lunar: the system entropy source failed");
         }
     }
 
@@ -196,7 +196,7 @@ impl Host for CliHost {
     /// * `record` - the record.
     fn log(&self, record: Log<'_>) {
         match record {
-            Log::Warning(message) | Log::Error(message) => eprintln!("lunarstorm: {message}"),
+            Log::Warning(message) | Log::Error(message) => eprintln!("lunar: {message}"),
             Log::Uncaught { in_promise, description } => {
                 term::restore();
                 let label = if in_promise { "Uncaught (in promise)" } else { "Uncaught" };
@@ -207,7 +207,7 @@ impl Host for CliHost {
 }
 
 /// Builds the bindings this host registers itself: the terminal facts the
-/// Runtime's console reads, and the `lunarstorm:ui` specifier. The terminal API
+/// Runtime's console reads, and the `lunar:ui` specifier. The terminal API
 /// is the HostApi area `ui` ([`crate::terminal_ui_area`]).
 ///
 /// # Returns
@@ -222,12 +222,12 @@ pub fn bindings<V: Vm>() -> Bindings<V> {
             let tty = |fd| scope.boolean(term::is_tty(fd));
             scope.set(ops, "tty", scope.array(&[tty(1), tty(2)])?)
         })
-        // `lunarstorm:ui`, the same module as `lunarstorm:hostapi/ui`.
+        // `lunar:ui`, the same module as `lunar:hostapi/ui`.
         //
         // Decision: a native module whose exports are the area module's own
         // objects (`terminal_ui_module::exports` builds them once and reuses them),
         // so both specifiers share one live region. It replaces a JS re-export
-        // (`export * from 'lunarstorm:hostapi/ui'`).
+        // (`export * from 'lunar:hostapi/ui'`).
         .native_module_with_internals(terminal_ui_module::declaration(UI_NAME), |scope, ops, live, exports| {
             terminal_ui_module::exports::<V>(scope, ops, live, exports)
         })
@@ -235,8 +235,8 @@ pub fn bindings<V: Vm>() -> Bindings<V> {
 
 #[cfg(test)]
 mod tests {
-    use lunarstorm_event_loop_runtime::{check, ExtensionSet};
-    use lunarstorm_engine_quickjs_adapter::QuickJs;
+    use lunar_event_loop_runtime::{check, ExtensionSet};
+    use lunar_engine_quickjs_adapter::QuickJs;
 
     use super::*;
 

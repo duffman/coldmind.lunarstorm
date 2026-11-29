@@ -11,8 +11,8 @@
 //!   screen answers "what happens if I type it".
 //! - A missing `git` or a folder outside a repository is a row, never an error.
 
-use lunarstorm_cli_contract::Section;
-use lunarstorm_project_file::{Kind, Project};
+use lunar_cli_contract::Section;
+use lunar_project_file::{Kind, Project};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
@@ -23,10 +23,10 @@ use std::time::SystemTime;
 /// `THIS PROJECT` and `ACTIONS`, or nothing outside a project. A project file
 /// that does not load is shown as its problems.
 pub fn sections() -> Vec<Section> {
-    let Some(root) = std::env::current_dir().ok().and_then(|here| lunarstorm_project_file::find(&here)) else {
+    let Some(root) = std::env::current_dir().ok().and_then(|here| lunar_project_file::find(&here)) else {
         return Vec::new();
     };
-    let project = match lunarstorm_project_file::load(&root) {
+    let project = match lunar_project_file::load(&root) {
         Ok(project) => project,
         Err(problems) => {
             let rows = problems.to_string().lines().map(|line| (line.to_owned(), String::new())).collect();
@@ -52,7 +52,7 @@ pub fn sections() -> Vec<Section> {
 ///
 /// # Returns
 /// `(command, what it does here)` rows.
-fn frontend_tools(frontend: &lunarstorm_project_file::Frontend) -> Vec<(String, String)> {
+fn frontend_tools(frontend: &lunar_project_file::Frontend) -> Vec<(String, String)> {
     let root = frontend.root.trim_end_matches('/');
     // 5173 is `devtools_server::Config`'s default port.
     let port = format!("port {}", frontend.port.unwrap_or(5173));
@@ -147,10 +147,10 @@ fn actions(root: &Path, project: &Project, key: Option<&str>) -> Vec<(String, St
 /// * `root` - the project directory.
 ///
 /// # Returns
-/// `$LUNARSTORM_DEVELOPER_KEY (path)` or `developer.json`, else `None`.
+/// `$LUNAR_DEVELOPER_KEY (path)` or `developer.json`, else `None`.
 fn developer_key(root: &Path) -> Option<String> {
-    if let Some(path) = std::env::var_os("LUNARSTORM_DEVELOPER_KEY").filter(|path| !path.is_empty()) {
-        return Some(format!("$LUNARSTORM_DEVELOPER_KEY ({})", home(Path::new(&path))));
+    if let Some(path) = std::env::var_os("LUNAR_DEVELOPER_KEY").filter(|path| !path.is_empty()) {
+        return Some(format!("$LUNAR_DEVELOPER_KEY ({})", home(Path::new(&path))));
     }
     root.join("developer.json").is_file().then(|| "developer.json".to_owned())
 }

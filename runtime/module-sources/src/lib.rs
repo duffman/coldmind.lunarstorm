@@ -1,4 +1,4 @@
-//! Module sources for the Lunarstorm Runtime: every file a script can import
+//! Module sources for the LunarStorm Runtime: every file a script can import
 //! becomes an ES module the VM can compile, and every specifier resolves to a file.
 //!
 //! | module      | role                                                              |

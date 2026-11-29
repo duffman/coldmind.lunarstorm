@@ -7,9 +7,9 @@
 //! | Windows | `<name>.exe` with the archive as an overlay                    | `signtool`, if set |
 //! | Linux   | `<name>/<name>` + `<name>.zebra` + `<name>.desktop`             | none               |
 
-use lunarstorm_platform::assets::append_overlay;
-use lunarstorm_platform::manifest::HostConfig;
-use lunarstorm_platform::pipeline::BuildOutput;
+use lunar_platform::assets::append_overlay;
+use lunar_platform::manifest::HostConfig;
+use lunar_platform::pipeline::BuildOutput;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -43,7 +43,7 @@ impl Target {
 /// The target an executable was built for, read from its header.
 ///
 /// Fix (plan desktop, phase 4): `package` copied any `--runtime` into any `--target`
-/// layout, so a macOS `lunarstorm-release` packed for Windows gave an `.exe` that does
+/// layout, so a macOS `lunar-release` packed for Windows gave an `.exe` that does
 /// not start. Decision: the header decides (Mach-O magic, PE `MZ`, ELF `\x7fELF`); a
 /// file name or extension check was rejected because release runtimes have no fixed name.
 ///
@@ -91,7 +91,7 @@ pub fn exe_name(name: &str) -> String {
 /// # Arguments
 /// * `build` - pipeline output.
 /// * `attachment` - the verified signed app attachment or legacy archive.
-/// * `runtime` - path of the prebuilt `lunarstorm-release` executable for `target`.
+/// * `runtime` - path of the prebuilt `lunar-release` executable for `target`.
 /// * `out` - output directory.
 /// * `target` - packaging target.
 /// * `sign` - signing identity (`-` for ad-hoc on macOS); `None` skips signing except
@@ -292,8 +292,8 @@ pub fn icns(png: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lunarstorm_platform::assets::{attached_path, read_archive, split_overlay, write_archive};
-    use lunarstorm_platform::pipeline::{OutputDirPipeline, Pipeline};
+    use lunar_platform::assets::{attached_path, read_archive, split_overlay, write_archive};
+    use lunar_platform::pipeline::{OutputDirPipeline, Pipeline};
 
     /// The example app in `platform/desktop/examples/app`, built through the real pipeline.
     fn sample_build() -> BuildOutput {
@@ -308,7 +308,7 @@ mod tests {
     /// # Returns
     /// A fresh directory.
     fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("lunarstorm-pack-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lunar-pack-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -320,7 +320,7 @@ mod tests {
         let build = sample_build();
         let dir = scratch("mismatch");
         let attachment = write_archive(&build).unwrap();
-        let mac = dir.join("lunarstorm-release");
+        let mac = dir.join("lunar-release");
         std::fs::write(&mac, [0xcf, 0xfa, 0xed, 0xfe, 0, 0]).unwrap();
         let error = package(&build, &attachment, &mac, &dir.join("win"), Target::Windows, None).unwrap_err();
         assert!(error.contains("MacOs") && error.contains("Windows"), "{error}");
@@ -341,9 +341,9 @@ mod tests {
     fn windows_and_linux_layouts_carry_a_readable_archive() {
         let build = sample_build();
         let dir = scratch("wl");
-        let runtime = dir.join("lunarstorm-release");
+        let runtime = dir.join("lunar-release");
         std::fs::write(&runtime, b"MZ prebuilt runtime").unwrap();
-        let elf = dir.join("lunarstorm-release-linux");
+        let elf = dir.join("lunar-release-linux");
         std::fs::write(&elf, b"\x7fELF prebuilt runtime").unwrap();
         let attachment = write_archive(&build).unwrap();
 

@@ -22,8 +22,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use lunarstorm_model::schema::{self, PropSpec, Type};
-use lunarstorm_model::{Element, Form, Project, Value};
+use lunar_model::schema::{self, PropSpec, Type};
+use lunar_model::{Element, Form, Project, Value};
 use rolldown::{BundlerBuilder, BundlerOptions, InputItem, OutputFormat, Platform, ResolveOptions};
 use rolldown_common::Output;
 use rolldown_plugin::{HookLoadArgs, HookLoadOutput, HookLoadReturn, HookUsage, Plugin, SharedLoadPluginContext};
@@ -39,12 +39,12 @@ pub const RUNTIME_MODULE: &str = "@desktop/forms";
 
 /// The modules the host provides; never bundled.
 ///
-/// Decision (plan desktop, phase 7): `lunarstorm:hostapi/fs` is listed, so a form's
+/// Decision (plan desktop, phase 7): `lunar:hostapi/fs` is listed, so a form's
 /// backend reads and writes files through the host's `fs` area (the starter opens a
 /// text file and keeps its settings with it). Each HostApi module is named, since
 /// rolldown's `external` takes names; a new host area is added here when a backend
 /// needs it.
-pub const HOST_MODULES: [&str; 3] = ["@desktop/bridge", "@desktop/api", "lunarstorm:hostapi/fs"];
+pub const HOST_MODULES: [&str; 3] = ["@desktop/bridge", "@desktop/api", "lunar:hostapi/fs"];
 
 /// The value a prop has when the view resource does not set it.
 ///
@@ -194,7 +194,7 @@ struct FormModules(HashMap<PathBuf, String>);
 
 impl Plugin for FormModules {
     fn name(&self) -> Cow<'static, str> {
-        Cow::Borrowed("lunarstorm:form-modules")
+        Cow::Borrowed("lunar:form-modules")
     }
 
     async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
@@ -224,7 +224,7 @@ impl WorkDir {
         static SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let sequence = SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |time| time.as_nanos());
-        let path = std::env::temp_dir().join(format!("lunarstorm-backend-{}-{unique}-{sequence}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("lunar-backend-{}-{unique}-{sequence}", std::process::id()));
         fs::create_dir(&path)?;
         Ok(Self(path))
     }
@@ -282,7 +282,7 @@ fn stable_comments(code: &str, work: &Path) -> String {
 /// The bundler's diagnostics, as text, when the project's code does not bundle
 /// (a syntax error in a form class or model, an import that does not resolve).
 pub fn generate(project: &Project, root: &Path) -> Result<String, String> {
-    // Fix: a relative project root (`lunarstorm-build starters/desktop out`) put
+    // Fix: a relative project root (`lunar-build starters/desktop out`) put
     // relative class paths in the entry, which the bundler resolved against the
     // work directory and reported as "Module not found". The root is made
     // absolute here, at the one place the entry and the bundler's cwd come from.

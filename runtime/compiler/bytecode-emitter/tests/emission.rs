@@ -58,7 +58,7 @@ fn strict_boolean_not_is_logical_and_serializes_in_rust() {
     .unwrap();
     let image = unit.finalize().unwrap();
     assert!(image.function().strict);
-    assert_eq!(image.bytes()[0], 94); // lunarstorm patch: native format version 94 (user-catch table)
+    assert_eq!(image.bytes()[0], 94); // lunar patch: native format version 94 (user-catch table)
     let decoded = qjs_bytecode_image_verifier::decode_schema(
         &image.function().code,
         qjs_bytecode_image_verifier::Limits::default(),

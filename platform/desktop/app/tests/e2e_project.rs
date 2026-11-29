@@ -1,6 +1,6 @@
-//! `lunarstorm-debug` on a `lunar.project.json` app: the desktop compiler turns a
+//! `lunar-debug` on a `lunar.project.json` app: the desktop compiler turns a
 //! TypeScript backend (two modules) and a TypeScript page importing
-//! `@lunarstorm/api` into one package, the app starts from it, and the page reads
+//! `@lunar/api` into one package, the app starts from it, and the page reads
 //! and writes files through `api.fs`. Editing the page's source rebuilds the app
 //! and the window shows the new page.
 
@@ -38,7 +38,7 @@ fn wait_for(path: &Path, until: Instant) -> String {
 }
 
 /// The page's source; `__TAG__` tells the two versions apart.
-const PAGE: &str = "import { api } from '@lunarstorm/api';\n\
+const PAGE: &str = "import { api } from '@lunar/api';\n\
 (async () => {\n  const text: string = await api.fs.readText('in.txt');\n  await api.fs.writeText('out.txt', '__TAG__:' + text);\n})();\n";
 
 #[test]
@@ -64,9 +64,9 @@ fn a_project_runs_from_its_package_and_a_page_edit_reloads_the_window() {
     std::fs::write(project.join("frontend/src/main.ts"), PAGE.replace("__TAG__", "v1")).expect("main.ts");
     std::fs::write(data.join("in.txt"), "hello from disk").expect("in.txt");
 
-    let mut app = App(Command::new(env!("CARGO_BIN_EXE_lunarstorm-debug")).arg(&project).spawn().expect("start lunarstorm-debug"));
+    let mut app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
     assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "v1:hello from disk");
-    assert!(project.join("node_modules/@lunarstorm/api/index.d.ts").is_file(), "the api package is generated for tsc and the editor");
+    assert!(project.join("node_modules/@lunar/api/index.d.ts").is_file(), "the api package is generated for tsc and the editor");
 
     std::fs::remove_file(data.join("out.txt")).expect("remove out.txt");
     std::fs::write(project.join("frontend/src/main.ts"), PAGE.replace("__TAG__", "v2")).expect("edit main.ts");

@@ -6,8 +6,8 @@
 //! indirect eval, `new Function` and direct/debugger eval all compile here and
 //! install only images that passed the Rust image verifier.
 //!
-//! lunarstorm patch: jetbunny's `src/engines/quickjs_ng/compiler.rs`, moved
-//! from `lunarstorm-debug` into rquickjs-core. With the C parser removed this
+//! lunar patch: jetbunny's `src/engines/quickjs_ng/compiler.rs`, moved
+//! from `lunar-debug` into rquickjs-core. With the C parser removed this
 //! is the engine's only compiler, so every context rquickjs creates installs it
 //! ([`install_base`]), not only the contexts the debugger wraps. Changes from
 //! jetbunny's text, each marked: the private bridge declarations live in
@@ -24,7 +24,7 @@ use std::format;
 
 const EVAL_TYPE_MASK: c_int = 3;
 const EVAL_TYPE_MODULE: c_int = 1;
-/// lunarstorm patch: `JS_EVAL_FLAG_STRICT`, the caller forces strict mode.
+/// lunar patch: `JS_EVAL_FLAG_STRICT`, the caller forces strict mode.
 const EVAL_FLAG_STRICT: c_int = 1 << 3;
 const EVAL_FLAG_DEBUG: c_int = 1 << 8;
 const EVAL_FLAG_FUNCTION: c_int = 1 << 10;
@@ -35,7 +35,7 @@ const INTERNAL: c_int = 3;
 
 /// The kind of source a compile request carries, as the debugger registers it.
 ///
-/// lunarstorm patch: mirrors `lunarstorm-debug`'s `ScriptKind`, which this
+/// lunar patch: mirrors `lunar-debug`'s `ScriptKind`, which this
 /// crate cannot name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceKind {
@@ -51,8 +51,8 @@ pub enum SourceKind {
 
 /// The compiler's view of a debugger backend.
 ///
-/// lunarstorm patch: jetbunny's compiler called `QuickJsDebug` directly; these
-/// are exactly the calls it made, so `lunarstorm-debug` implements this trait
+/// lunar patch: jetbunny's compiler called `QuickJsDebug` directly; these
+/// are exactly the calls it made, so `lunar-debug` implements this trait
 /// for its backend and passes it to [`install`].
 pub trait CompileObserver {
     /// What [`CompileObserver::register_source`] hands back to
@@ -130,7 +130,7 @@ pub unsafe fn install<O: CompileObserver>(context: *mut BridgeContext, observer:
     unsafe { ffi::jbq_set_compiler(context, Some(compile::<O>), observer.cast_mut().cast()) == 0 }
 }
 
-/// lunarstorm patch: install the Rust compiler as the base compiler of an
+/// lunar patch: install the Rust compiler as the base compiler of an
 /// engine context rquickjs created (`JS_JetbunnySetBaseCompiler`), with no
 /// observer. A debugger may later install its own on top; releasing it falls
 /// back to this one.
@@ -153,7 +153,7 @@ pub unsafe fn install_base(context: *mut rquickjs_sys::JSContext) -> bool {
 
 /// The compiler callback `jbq_set_compiler` registers (jetbunny's `compile`).
 ///
-/// lunarstorm patch: public so `lunarstorm-debug`'s boundary tests can drive
+/// lunar patch: public so `lunar-debug`'s boundary tests can drive
 /// it directly, as they did when the function lived there.
 ///
 /// # Safety
@@ -177,7 +177,7 @@ pub unsafe extern "C" fn compile<O: CompileObserver>(
             // SAFETY: ContextState retains the installed backend until native teardown.
             Some(unsafe { &*opaque.cast::<O>() })
         };
-        // lunarstorm patch: jetbunny's `#[cfg(test)]` compile counter is the
+        // lunar patch: jetbunny's `#[cfg(test)]` compile counter is the
         // observer's `compiling` hook.
         if let Some(debug) = debug {
             debug.compiling();
@@ -285,7 +285,7 @@ unsafe fn compile_image(
     let program = if module {
         qjs_js_parser_frontend::compile_module_input(&input, name)
     } else if flags & EVAL_FLAG_STRICT != 0 {
-        // lunarstorm patch: rquickjs's `Ctx::eval` forces strict mode with
+        // lunar patch: rquickjs's `Ctx::eval` forces strict mode with
         // `JS_EVAL_FLAG_STRICT`, which jetbunny never passes and this callback
         // ignored: a forced-strict script compiled sloppy (`this` in a plain call
         // was the global object, not `undefined`). The front end's entry point for
@@ -442,8 +442,8 @@ unsafe fn binding_name(
     }
 }
 
-/// lunarstorm patch: the bridge declarations the compiler uses, copied
-/// verbatim from `lunarstorm-debug`'s `ffi.rs` (jetbunny's private C ABI in
+/// lunar patch: the bridge declarations the compiler uses, copied
+/// verbatim from `lunar-debug`'s `ffi.rs` (jetbunny's private C ABI in
 /// `bridge.h`), plus `jbq_set_base_compiler`.
 #[allow(dead_code)]
 mod bridge {
@@ -509,7 +509,7 @@ mod bridge {
             compiler: Option<Compiler>,
             opaque: *mut c_void,
         ) -> c_int;
-        /// lunarstorm patch: base compiler of a context the bridge does not own.
+        /// lunar patch: base compiler of a context the bridge does not own.
         pub fn jbq_set_base_compiler(
             js_context: *mut c_void,
             compiler: Option<Compiler>,

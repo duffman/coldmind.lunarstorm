@@ -50,7 +50,7 @@ struct Instruction {
     taken: Option<(usize, usize)>,
     terminal: bool,
     span: ir::Span,
-    /// lunarstorm patch: `true` for a `catch` that installs a user catch
+    /// lunar patch: `true` for a `catch` that installs a user catch
     /// clause under debug markers; its target goes into
     /// `FunctionImage::user_catches` (replaces jetbunny's `debug_catch`).
     user_catch: bool,
@@ -615,7 +615,7 @@ impl Emitter<'_> {
         let image = image::ModuleImage {
             name: filename,
             required_modules: module.requests.clone(),
-            // lunarstorm patch: import attributes reach the engine's loader;
+            // lunar patch: import attributes reach the engine's loader;
             // an all-empty table is written as no table.
             required_attributes: if module.request_attributes.iter().all(Vec::is_empty) {
                 Vec::new()

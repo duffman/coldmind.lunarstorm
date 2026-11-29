@@ -3,8 +3,8 @@
 
 use std::cell::RefCell;
 
-use lunarstorm_cli_contract::{Arg, Command, Failure, Package, ValueType};
-use lunarstorm_cli_host::Cli;
+use lunar_cli_contract::{Arg, Command, Failure, Package, ValueType};
+use lunar_cli_host::Cli;
 
 thread_local! {
     /// What the probe's handlers saw, one line per call. Thread-local because the

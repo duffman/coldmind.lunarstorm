@@ -12,8 +12,8 @@ else. `H` is a type parameter, so a host's answers are inlined into the loop.
 | item | default | used for |
 |---|---|---|
 | `const PULSE` | `false` | compiles the two pulse writes per JS entry in or out |
-| `const IPC` | `false` | whether `lunarstorm:ipc` resolves at all |
-| `const WORKERS` | `false` | whether `lunarstorm:worker` resolves; needs `worker_host` |
+| `const IPC` | `false` | whether `lunar:ipc` resolves at all |
+| `const WORKERS` | `false` | whether `lunar:worker` resolves; needs `worker_host` |
 | `type Extensions<V>` + `extensions()` | required | the extension tuple, built fresh per Runtime |
 | `manifest()` | empty | which extensions and plugins are active |
 | `args`, `environment`, `working_directory` | required | `process.argv`, `process.env` (read lazily), base for `[eval]` and relative paths |
@@ -24,7 +24,7 @@ else. `H` is a type parameter, so a host's answers are inlined into the loop.
 | `log(Log)` | required | warnings, fatal errors, uncaught reports |
 | `uncaught(in_promise, text)` | log + `exit(1)` | a host that survives script errors returns instead |
 | `worker_host()` | `None` | factory, called on the new thread, for a worker's host |
-| `ipc_send(bytes)` | no-op | receives `lunarstorm:ipc` `send` |
+| `ipc_send(bytes)` | no-op | receives `lunar:ipc` `send` |
 
 There is one fs and one net implementation, the Runtime's. A host does not replace them; it
 only decides what they may touch.
@@ -37,13 +37,13 @@ only decides what they may touch.
 | loop | `runtime.run()` | `hold(true)`; events are posted tasks; reload/stop over a control channel |
 | policy | allow everything | fs only under `Program::roots`; `Listen` and `Connect` refused |
 | uncaught | framed report on stderr, `exit(1)` | `Shell::error(epoch, text)`, keeps going |
-| `PULSE` | false | true: a `lunarstorm-budget` watchdog thread interrupts an entry that runs past `Program::budget` |
+| `PULSE` | false | true: a `lunar-budget` watchdog thread interrupts an entry that runs past `Program::budget` |
 | extensions | `(HostApi<V, (Ui,)>,)` with the embedded `manifest.json` | `()` |
-| host modules | `lunarstorm:ui` (alias of `lunarstorm:hostapi/ui`) | `@desktop/bridge`, `@desktop/api` (native, `src/desktop_bridge_natives.rs`) |
+| host modules | `lunar:ui` (alias of `lunar:hostapi/ui`) | `@desktop/bridge`, `@desktop/api` (native, `src/desktop_bridge_natives.rs`) |
 | IPC / workers | off | off |
 | isolation | one Runtime per process | **one Runtime per epoch**: a reload is a new Runtime (new heap, jobs, timers) |
 
-**No product host turns on `lunarstorm:ipc` or `lunarstorm:worker`.** Only the tests
+**No product host turns on `lunar:ipc` or `lunar:worker`.** Only the tests
 (`runtime/event-loop-runtime/tests/{ipc,worker,extensions}.rs`) and `runtime/event-loop-runtime/examples/ipc-demo.rs` set
 `IPC`/`WORKERS`. The desktop backend talks to its process through two native modules, `@desktop/bridge` and
 `@desktop/api` (`src/desktop_bridge_natives.rs`); nothing is added to `ops`. Their state (handler,
@@ -57,7 +57,7 @@ and the backend thread calls `dispatch`/`settle` there directly.
 - the constants `argv`, `pid`, `version`, `platform`, `arch`;
 - everything registered through `Bindings`.
 
-The native builtins read it at start. Host modules reach it through `lunarstorm:internal`.
+The native builtins read it at start. Host modules reach it through `lunar:internal`.
 Programs never reach it.
 
 | `Bindings` call | effect |
@@ -65,15 +65,15 @@ Programs never reach it.
 | `function(name, f)` | `ops.<name>` = a native closure `Fn(&Call<V>) -> Outcome<Value>` |
 | `values(f)` | arbitrary writes on `ops` at start (the CLI's `ops.color`, `ops.tty`) |
 | `module(specifier, source)` | a host module, compiled on first import |
-| `merge(owner, other)` | adds an extension's set; modules must lie in `lunarstorm:<owner>[/...]`; refuses a module or function already bound |
+| `merge(owner, other)` | adds an extension's set; modules must lie in `lunar:<owner>[/...]`; refuses a module or function already bound |
 
 Installers run once, at `start`, *before* the builtins: `console` reads `ops.color` while it is
 built.
 
 The call path from a program into host Rust is: program →
-`import { f } from 'lunarstorm:x'` (a JS module) → `ops.x_f(...)` (a property load on a hidden
+`import { f } from 'lunar:x'` (a JS module) → `ops.x_f(...)` (a property load on a hidden
 object) → `Native<F>` adapter (args copied to a stack array) → closure. Core native modules
-(`lunarstorm:ipc`, `lunarstorm:worker`, builtins) skip the JS wrapper module: their exports
+(`lunar:ipc`, `lunar:worker`, builtins) skip the JS wrapper module: their exports
 *are* the natives. An extension cannot declare a native module today.
 
 **Hazard:** `merge` checks names only against other `Bindings` functions. It does not see the
@@ -98,15 +98,15 @@ Runtime::start
 - `ExtensionSet` is implemented for `()` and tuples up to 8, so it is static like everything else.
 - An unused extension installs nothing, so its specifiers do not resolve.
 - HostApi (`extensions/hostapi`) is the extension through which a host exposes its own API as
-  plugins ("areas"), fenced to `lunarstorm:hostapi/<area>`. The CLI's terminal UI is area `ui`
+  plugins ("areas"), fenced to `lunar:hostapi/<area>`. The CLI's terminal UI is area `ui`
   (`platform/cli/host/src/terminal_ui_area.rs`).
 - `Runtime::register` bindings are **not** installed in workers. A worker gets only what its
   host's `extensions()` returns.
 
-## `lunarstorm:ipc` (`ipc_module.rs`, `cross_thread_message_channel.rs`)
+## `lunar:ipc` (`ipc_module.rs`, `cross_thread_message_channel.rs`)
 
 ```js
-import { send, onMessage } from 'lunarstorm:ipc';
+import { send, onMessage } from 'lunar:ipc';
 onMessage((bytes) => send(bytes));   // Uint8Array both ways
 ```
 
@@ -122,13 +122,13 @@ onMessage((bytes) => send(bytes));   // Uint8Array both ways
   `onMessage`.
 - Dropping the Runtime closes the channel, so `post` then returns `false`.
 
-## `lunarstorm:worker` (`worker_threads_module.rs`)
+## `lunar:worker` (`worker_threads_module.rs`)
 
 ```js
-import { spawn } from 'lunarstorm:worker';
+import { spawn } from 'lunar:worker';
 const w = spawn('./job.js', { maxMemory: 64 << 20 });   // path relative to the entry module's directory
 w.onMessage((data) => ...); w.postMessage({ n: 1 }); await w.exited;   // {state:'fulfilled'|'terminated'} or rejects WorkerError
-// in job.js: import { onMessage, postMessage, close } from 'lunarstorm:worker';
+// in job.js: import { onMessage, postMessage, close } from 'lunar:worker';
 ```
 
 - A worker is a full `Runtime<V, H>` on its own thread, built from `Host::worker_host()`, with a

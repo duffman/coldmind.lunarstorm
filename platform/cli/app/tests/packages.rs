@@ -160,7 +160,7 @@ fn app_with_packages(dir: &Path, url: &str) -> PathBuf {
 #[test]
 fn lunar_ci_restores_a_fresh_clone_that_then_runs() {
     let url = registry();
-    let dir = scratch("lunarstorm-packages-ci");
+    let dir = scratch("lunar-packages-ci");
     let app = app_with_packages(&dir, &url);
     let lock = std::fs::read(app.join("lunar-lock.json")).expect("lunar add wrote the lockfile");
     std::fs::remove_dir_all(app.join("node_modules")).expect("remove node_modules");
@@ -182,7 +182,7 @@ fn lunar_ci_restores_a_fresh_clone_that_then_runs() {
 #[test]
 fn run_and_build_name_the_packages_that_are_not_installed() {
     let url = registry();
-    let dir = scratch("lunarstorm-packages-missing");
+    let dir = scratch("lunar-packages-missing");
     let app = app_with_packages(&dir, &url);
     std::fs::remove_dir_all(app.join("node_modules")).expect("remove node_modules");
 
@@ -198,7 +198,7 @@ fn run_and_build_name_the_packages_that_are_not_installed() {
 #[test]
 fn lunar_run_runs_a_cli_app_with_packages() {
     let url = registry();
-    let dir = scratch("lunarstorm-packages-cli-app");
+    let dir = scratch("lunar-packages-cli-app");
     let app = app_with_packages(&dir, &url);
     let (status, stdout, stderr) = lunar(&app, &["run"]);
     assert_eq!((status, stdout.trim()), (0, "HELLO LUNAR!"), "{stderr}");
@@ -222,7 +222,7 @@ fn build_checks_calls_into_packages_against_their_declarations() {
         return;
     }
     let url = registry();
-    let dir = scratch("lunarstorm-packages-types");
+    let dir = scratch("lunar-packages-types");
     let app = app_with_packages(&dir, &url);
     std::fs::write(app.join("index.ts"), "import { greet } from 'greet';\nimport shout from 'shout';\n\nconsole.log(shout(greet(42)));\n").unwrap();
     let (status, _, stderr) = lunar(&app, &["build"]);
@@ -235,7 +235,7 @@ fn build_checks_calls_into_packages_against_their_declarations() {
 #[test]
 fn the_project_screen_shows_the_dependencies_and_offers_install() {
     let url = registry();
-    let dir = scratch("lunarstorm-packages-screen");
+    let dir = scratch("lunar-packages-screen");
     let (status, _, stderr) = lunar(&dir, &["new", "app"]);
     assert_eq!(status, 0, "{stderr}");
     let app = dir.join("app");

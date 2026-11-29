@@ -116,9 +116,9 @@ pub trait Instance<V: Vm>: Sized {
 
     /// Opens a debugger session on a context. Requires [`Capabilities::debug_hooks`].
     ///
-    /// Decision: the debugger is jetbunny's (`lunarstorm-debug`): the adapter owns
+    /// Decision: the debugger is jetbunny's (`lunar-debug`): the adapter owns
     /// the engine half, the returned handle is the protocol half and goes to a DAP
-    /// transport (`lunarstorm_debugger::debug::DapAdapter`). Code compiled after this
+    /// transport (`lunar_debugger::debug::DapAdapter`). Code compiled after this
     /// call carries statement markers; code compiled before it is not debuggable.
     ///
     /// # Arguments
@@ -136,8 +136,8 @@ pub trait Instance<V: Vm>: Sized {
         &self,
         context: &V::Context,
         wake: Arc<dyn Fn() + Send + Sync>,
-        options: lunarstorm_debugger::debug::DebugSessionOptions,
-    ) -> Result<lunarstorm_debugger::debug::VmDebugHandle, String> {
+        options: lunar_debugger::debug::DebugSessionOptions,
+    ) -> Result<lunar_debugger::debug::VmDebugHandle, String> {
         let _ = (context, wake, options);
         Err(String::from("this engine has no debugger"))
     }

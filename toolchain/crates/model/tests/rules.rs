@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use lunarstorm_model::{extract, Code, Extraction, Value};
+use lunar_model::{extract, Code, Extraction, Value};
 use tempfile::TempDir;
 
 /// A valid application resource.

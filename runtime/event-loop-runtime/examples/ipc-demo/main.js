@@ -1,7 +1,7 @@
-// The program under demo: talks to the host over `lunarstorm:ipc` and farms
-// summing out to a `lunarstorm:worker`.
-import { send, onMessage } from 'lunarstorm:ipc';
-import { spawn } from 'lunarstorm:worker';
+// The program under demo: talks to the host over `lunar:ipc` and farms
+// summing out to a `lunar:worker`.
+import { send, onMessage } from 'lunar:ipc';
+import { spawn } from 'lunar:worker';
 
 const text = new TextDecoder();
 const bytes = new TextEncoder();

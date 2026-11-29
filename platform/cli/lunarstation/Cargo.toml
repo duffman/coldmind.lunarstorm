@@ -11,7 +11,7 @@ name = "lunarstation"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Lunarstation command line: the Lunarstorm packages mounted on the CLI host under its own name"
+description = "Lunarstation command line: the LunarStorm packages mounted on the CLI host under its own name"
 
 [[bin]]
 name = "lunarstation"
@@ -19,25 +19,25 @@ path = "src/main.rs"
 
 [features]
 default = ["runtime", "build", "frontend", "project", "packages"]
-# `run`: scripts on the Lunarstorm runtime (platform/cli/host).
-runtime = ["dep:lunarstorm-host-command-line"]
+# `run`: scripts on the LunarStorm runtime (platform/cli/host).
+runtime = ["dep:lunar-host-command-line"]
 # `build`, `dev`: lunar.project.json projects built for their host (platform/development).
-build = ["dep:lunarstorm-development"]
+build = ["dep:lunar-development"]
 # `serve`, `bundle`, `preview`, `transpile`: the frontend tools (toolchain/crates/cli).
 frontend = ["dep:devtools-cli"]
 # `project types`, `project <type> <action>`, `insight`, `compile`, `sign`
 # (platform/project), with the cli types (program, module) and desktop types (app).
-project = ["dep:lunarstorm-project", "dep:lunarstorm-cli-types", "dep:lunarstorm-desktop-types"]
+project = ["dep:lunar-project", "dep:lunar-cli-types", "dep:lunar-desktop-types"]
 # `install`, `ci`, `add`, `remove`, `list`: the npm package manager (toolchain/jetpack)
 # over HTTPS, for `package.json` and `lunar.project.json` projects.
 packages = ["dep:jetpack"]
 
 [dependencies]
-lunarstorm-cli-host = { path = "../../../crates/cli-host" }
-lunarstorm-host-command-line = { path = "../host", optional = true }
-lunarstorm-development = { path = "../../development", optional = true }
+lunar-cli-host = { path = "../../../crates/cli-host" }
+lunar-host-command-line = { path = "../host", optional = true }
+lunar-development = { path = "../../development", optional = true }
 devtools-cli = { path = "../../../toolchain/crates/cli", optional = true }
-lunarstorm-project = { path = "../../project", optional = true }
-lunarstorm-cli-types = { path = "../types", optional = true }
-lunarstorm-desktop-types = { path = "../../desktop/types", optional = true }
+lunar-project = { path = "../../project", optional = true }
+lunar-cli-types = { path = "../types", optional = true }
+lunar-desktop-types = { path = "../../desktop/types", optional = true }
 jetpack = { path = "../../../toolchain/jetpack", features = ["command"], optional = true }

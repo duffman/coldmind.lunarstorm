@@ -1,6 +1,6 @@
 # Runtime and hosts
 
-Lunarstorm is built from two kinds of parts:
+LunarStorm is built from two kinds of parts:
 
 - the **Runtime** executes JavaScript;
 - a **host** is the program the user starts. It adapts the Runtime to one environment (a terminal, a
@@ -21,25 +21,25 @@ them, and how a host is put together. Extensions and plugins, the way a host add
 |                                                                                       |
 |  Runtime<V, H>  (one thread)                                                          |
 |   - VM instance (engine V)        - event loop: timers, immediates, microtasks, I/O   |
-|   - module loader                 - core modules: node:*, lunarstorm:ipc, ...worker   |
+|   - module loader                 - core modules: node:*, lunar:ipc, ...worker   |
 |   - worker Runtimes, each on its own thread with its own VM, host and extensions      |
 +---------------------------------------------------------------------------------------+
 ```
 
 ## The Runtime
 
-The Runtime is the execution engine shared by every Lunarstorm program:
+The Runtime is the execution engine shared by every LunarStorm program:
 
 | part | crate / path | does |
 |---|---|---|
-| VM contract | `lunarstorm-engine-contract` (`runtime/engine-contract`) | the engine-neutral interface: scopes, values, modules, bytecode images |
+| VM contract | `lunar-engine-contract` (`runtime/engine-contract`) | the engine-neutral interface: scopes, values, modules, bytecode images |
 | engines | `runtime/engine-quickjs-adapter`, `runtime/vendor/rquickjs-binding` | implementations of the contract (QuickJS-ng today) |
 | compiler, debugger | `runtime/compiler`, `runtime/debugger` | bytecode compilation and verification, the debug adapter |
-| Runtime | `lunarstorm-event-loop-runtime` (`runtime/event-loop-runtime`) | one VM instance, its event loop, the module loader, fs and net, the core modules |
+| Runtime | `lunar-event-loop-runtime` (`runtime/event-loop-runtime`) | one VM instance, its event loop, the module loader, fs and net, the core modules |
 
 The core modules are part of the Runtime and available to every program the host enables them for:
-`node:*` (`events`, `fs`, `net`, `http`, `path`, `process`, `buffer`, `timers`, ...), `lunarstorm:ipc`
-(a byte channel to the embedding application) and `lunarstorm:worker` (worker threads).
+`node:*` (`events`, `fs`, `net`, `http`, `path`, `process`, `buffer`, `timers`, ...), `lunar:ipc`
+(a byte channel to the embedding application) and `lunar:worker` (worker threads).
 
 `Runtime<V, H>` is generic over the engine `V: Vm` and the host `H: Host`. The host binds both at compile
 time, so every call between host, Runtime and VM is static.
@@ -56,8 +56,8 @@ A host is a program built around one `Runtime<V, H>`. It supplies what depends o
 
 | host | crate | environment | supplies |
 |---|---|---|---|
-| CLI | `lunarstorm-host-command-line` | terminal programs (`lunarstorm app.js`) | the process's argv, stdio and exit code; the terminal module `lunarstorm:ui`; the user's own rights as policy |
-| desktop | `lunarstorm-host-desktop-backend` | the backend of a desktop application | the `@desktop/bridge` and `@desktop/api` modules; backend reload by epoch; an execution budget enforced by a watchdog; fs limited to the application's roots; native calls, served by the desktop process `lunarstorm-platform` |
+| CLI | `lunar-host-command-line` | terminal programs (`lunar app.js`) | the process's argv, stdio and exit code; the terminal module `lunar:ui`; the user's own rights as policy |
+| desktop | `lunar-host-desktop-backend` | the backend of a desktop application | the `@desktop/bridge` and `@desktop/api` modules; backend reload by epoch; an execution budget enforced by a watchdog; fs limited to the application's roots; native calls, served by the desktop process `lunar-platform` |
 
 ## The host contract
 
@@ -74,8 +74,8 @@ Runtime calls it, always on the loop thread.
 | `allow(Access) -> bool` | the fs and net policy: `Read`, `Write`, `Listen`, `Connect`; a refusal reaches the script as `EACCES` |
 | `monotonic`, `wall`, `entropy` | clocks and random bytes |
 | `const PULSE` | the pulse counter, for a host that enforces an execution budget |
-| `const IPC`, `ipc_send(bytes)` | `lunarstorm:ipc` and the receiving end of its `send` |
-| `const WORKERS`, `worker_host()` | `lunarstorm:worker`, and a factory for the host of each new worker |
+| `const IPC`, `ipc_send(bytes)` | `lunar:ipc` and the receiving end of its `send` |
+| `const WORKERS`, `worker_host()` | `lunar:worker`, and a factory for the host of each new worker |
 | `type Extensions<V>`, `extensions()`, `manifest()` | the host's extension set and the manifest that selects from it (`extensions.md`) |
 
 The capability switches are associated constants: each host enables exactly the capabilities it uses, and
@@ -115,9 +115,9 @@ are used by `platform/cli/app` (CLI host) and `platform/desktop/app` (desktop ho
 Each product owns its host, beside the binaries that use it:
 
 ```
-runtime/                  VM contract, engines, compiler, debugger, lunarstorm-event-loop-runtime
-platform/cli/host/        lunarstorm-host-command-line
-platform/desktop/host/    lunarstorm-host-desktop-backend
+runtime/                  VM contract, engines, compiler, debugger, lunar-event-loop-runtime
+platform/cli/host/        lunar-host-command-line
+platform/desktop/host/    lunar-host-desktop-backend
 ```
 
 ## Isolation and workers
@@ -125,7 +125,7 @@ platform/desktop/host/    lunarstorm-host-desktop-backend
 One `Runtime` is one VM instance with one event loop on one thread. A worker is a further `Runtime` with
 its own VM, loop and thread, the model of Node's `worker_threads`:
 
-1. A script calls `spawn` from `lunarstorm:worker`.
+1. A script calls `spawn` from `lunar:worker`.
 2. The Runtime asks its host for `worker_host()`, a factory, and calls it on the new thread; the worker's
    host can therefore hold values that are not `Send`.
 3. The worker's Runtime starts with that host and runs the worker's entry module.

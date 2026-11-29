@@ -1,16 +1,16 @@
-# lunarstorm-pack
+# lunar-pack
 
 Packages the signed app produced by `lunar build` with a prebuilt
-`lunarstorm-release` executable and signs the result for the target OS. The
+`lunar-release` executable and signs the result for the target OS. The
 package signature and its trust file travel together in the app attachment.
 A developer tool; the shipped desktop process never links it.
 
 ## Public surface
 
-One binary, `lunarstorm-pack`:
+One binary, `lunar-pack`:
 
 ```
-lunarstorm-pack <project> --runtime <lunarstorm-release> --out <dir>
+lunar-pack <project> --runtime <lunar-release> --out <dir>
                 [--target macos|windows|linux] [--sign <identity>]
 ```
 
@@ -35,7 +35,7 @@ are also accepted and packaged as a legacy archive.
 
 ## How it fits
 
-Depends on `lunarstorm-platform` (`platform/desktop/app`, `default-features = false`) for
+Depends on `lunar-platform` (`platform/desktop/app`, `default-features = false`) for
 the shared attachment readers and writers, `OutputDirPipeline`, `append_overlay`
 and `HostConfig`. The packer verifies signed input with the release runtime's
 reader before publishing the OS package. Spec: section 6.3 (Release).
@@ -44,11 +44,11 @@ The area overview is `platform/README.md`.
 ## Build, test, run
 
 ```bash
-cargo build --profile platform --no-default-features --bin lunarstorm-release --bin lunarstorm-pack
+cargo build --profile platform --no-default-features --bin lunar-release --bin lunar-pack
 lunar project app create notes
 lunar build notes
-lunarstorm-pack notes --runtime <path-to-lunarstorm-release> --out _build/pack
-cargo test -p lunarstorm-pack
+lunar-pack notes --runtime <path-to-lunar-release> --out _build/pack
+cargo test -p lunar-pack
 ```
 
 Unit tests cover legacy and signed Windows/Linux attachments, signature refusal,

@@ -2,7 +2,7 @@
 
 The fused per-file pipeline of oj: one TS, TSX, JSX or JS file in, one ESM module out, over oxc
 (parse, TypeScript/JSX transform, define replacement, React Refresh, import-specifier rewriting,
-source maps). It is the compiler of the web toolchain; the Lunarstorm model pipeline does not use it.
+source maps). It is the compiler of the web toolchain; the LunarStorm model pipeline does not use it.
 
 Vendored from [lovablelabs/oj](https://github.com/lovablelabs/oj) (MIT, Copyright (c) 2026 Raphael Amorim and Lovable Labs Incorporated; license text in `../LICENSE`, SPDX headers kept in every source file). Version `0.2.29` is the workspace version. No diff against upstream was run for this README; nothing in the code marks a local change except that the manifest inherits `edition`/`license` from the root `[workspace.package]` and dependencies from `[workspace.dependencies]`.
 

@@ -123,7 +123,7 @@ fn main() {
     let out_dir = env::var("OUT_DIR").expect("No OUT_DIR env var is set by cargo");
     let out_dir = Path::new(&out_dir);
 
-    // lunarstorm patch: the engine is QuickJS-NG 0.17.0 with jetbunny's patches
+    // lunar patch: the engine is QuickJS-NG 0.17.0 with jetbunny's patches
     // (see quickjs/PATCHES.md); quickjs.c includes these private headers.
     let header_files = [
         "bridge.h",
@@ -149,13 +149,13 @@ fn main() {
         "quickjs.h",
     ];
 
-    // lunarstorm patch: `bridge.c` is jetbunny's private `jbq_*` ABI over the engine
-    // (from coldmind.jetbunny `native/quickjs_ng`); `lunarstorm-debug` drives the
+    // lunar patch: `bridge.c` is jetbunny's private `jbq_*` ABI over the engine
+    // (from coldmind.jetbunny `native/quickjs_ng`); `lunar-debug` drives the
     // debugger through it. It is compiled into the same archive as the engine, as
     // jetbunny's rquickjs-sys does; a crate that never calls it links none of it.
     let source_files = ["libregexp.c", "libunicode.c", "quickjs.c", "dtoa.c", "bridge.c"];
 
-    // lunarstorm patch: the engine sources are edited in this repository, so a
+    // lunar patch: the engine sources are edited in this repository, so a
     // change to any of them must rebuild the engine. Without these lines the
     // `rerun-if-env-changed` directives above are the only triggers and an
     // edited quickjs.c is silently ignored.
@@ -163,7 +163,7 @@ fn main() {
         println!("cargo:rerun-if-changed={}", src_dir.join(file).display());
     }
 
-    // lunarstorm patch: jetbunny's engine build (its crates/rquickjs-sys/build.rs):
+    // lunar patch: jetbunny's engine build (its crates/rquickjs-sys/build.rs):
     // `QUICKJS_NG_BUILD`, and `QJS_DISABLE_PARSER` because the Rust compiler is the
     // only compiler (the parser it guarded is removed from quickjs.c, so here it
     // only records the build's intent).
@@ -175,7 +175,7 @@ fn main() {
 
     #[cfg(feature = "disable-assertions")]
     defines.push(("NDEBUG".into(), None));
-    // lunarstorm patch: jetbunny's rule. Optimised builds compiled the engine with
+    // lunar patch: jetbunny's rule. Optimised builds compiled the engine with
     // its `assert`s on the interpreter's and collector's hot paths; `NDEBUG`
     // whenever Cargo optimises, unoptimised builds keep the asserts.
     #[cfg(not(feature = "disable-assertions"))]
@@ -193,7 +193,7 @@ fn main() {
         //.flag("-Wno-array-bounds")
         //.flag("-Wno-format-truncation")
         ;
-    // lunarstorm patch: jetbunny's compiler policy (upstream's CMake): C11 and
+    // lunar patch: jetbunny's compiler policy (upstream's CMake): C11 and
     // unsigned `char`. Windows gets C11 through CFLAGS below.
     if target_os != "windows" {
         builder.std("c11");

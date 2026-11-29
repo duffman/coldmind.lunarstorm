@@ -22,10 +22,10 @@ is copied. It is independent of any desktop host; `devtools_core` supplies confi
 ## How it fits
 
 Depends on `devtools_core`, rolldown/rolldown_common/rolldown_plugin `=1.3.1`, tokio. Used by
-`devtools-cli` (`lunarstorm bundle`), `ls-build-server` and, behind the `bundler` feature,
+`devtools-cli` (`lunar bundle`), `ls-build-server` and, behind the `bundler` feature,
 `tauri-plugin-devtools`. `desktop.rs` embeds three files with `include_str!` from
 `toolchain/react/packages/shell/src/` and `desktop/desktop-entry.tsx`, so moving that
-package breaks compilation. Not the model pipeline's bundler (that is `lunarstorm-pipeline`).
+package breaks compilation. Not the model pipeline's bundler (that is `lunar-pipeline`).
 
 ## Build and test
 
@@ -40,7 +40,7 @@ stylesheet assets). Tailwind cases need Node resolution from the fixture.
 ## Decisions and hazards
 
 - The output directory is deleted before compilation. A later compile error leaves partial
-  output; the build is not transactional (unlike `lunarstorm-pipeline`).
+  output; the build is not transactional (unlike `lunar-pipeline`).
 - The output path is canonicalized (`prospective_path`) before any removal and refused when the
   app root or project root lies inside it, so `outDir = "."` or a symlink cannot wipe the
   project (`configured_output_cannot_replace_project_or_app_root`).

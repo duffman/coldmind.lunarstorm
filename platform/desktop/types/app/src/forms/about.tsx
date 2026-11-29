@@ -12,7 +12,7 @@ export class About extends View {
   content() {
     return (
       <form name="About" caption="About" width={320} height={160} owner="Main" visible={false}>
-        <label name="title" align="top" caption="A Lunarstorm desktop app" />
+        <label name="title" align="top" caption="A LunarStorm desktop app" />
         <button name="close" align="bottom" caption="Close" onClick={this.closeClick} />
       </form>
     );

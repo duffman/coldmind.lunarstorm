@@ -1,6 +1,6 @@
-# lunarstorm-model
+# lunar-model
 
-Model extraction, spec 4a. Reads `src/app.tsx` and every `*.view.tsx` of a Lunarstorm
+Model extraction, spec 4a. Reads `src/app.tsx` and every `*.view.tsx` of a LunarStorm
 project from the oxc AST into a [`Project`], pairs each view with its form class
 (`x.view.tsx` with `x.ts`), and reports every compile error of the model. Nothing is
 executed and no import is followed, so extraction is cheap enough to run on every
@@ -21,14 +21,14 @@ CLI and the debug runtime (spec 4: "one library, linked into both").
 
 ## How it fits
 
-Only `lunarstorm-pipeline` depends on it (`toolchain/crates/pipeline`); the oxc crates are
+Only `lunar-pipeline` depends on it (`toolchain/crates/pipeline`); the oxc crates are
 its only dependencies. Spec: section 2 (the model: 2.2 parse rules, 2.3 form properties,
 2.4 controls, 2.5 form classes, 2.6 application, 2.7 layout) and 4a.
 
 ## Build and test
 
 ```bash
-cargo test -p lunarstorm-model
+cargo test -p lunar-model
 ```
 
 Integration tests in `tests/`: `rules.rs` (parse rules, nesting, handler checks, one per

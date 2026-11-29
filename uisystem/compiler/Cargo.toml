@@ -1,11 +1,11 @@
 [package]
-name = "lunarstorm-ui-compiler"
+name = "lunar-ui-compiler"
 version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
-description = "Splits unified Lunarstorm UI source into frontend and backend inputs"
+description = "Splits unified LunarStorm UI source into frontend and backend inputs"
 
 [dependencies]
 oxc_allocator.workspace = true

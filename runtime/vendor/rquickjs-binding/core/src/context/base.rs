@@ -75,7 +75,7 @@ impl Context {
         // rquickjs assumes the base objects exist, so we allways need to add this.
         unsafe { qjs::JS_AddIntrinsicBaseObjects(ctx.as_ptr()) };
         unsafe { I::add_intrinsic(ctx) };
-        // lunarstorm patch: the C parser is removed; without the Rust
+        // lunar patch: the C parser is removed; without the Rust
         // compiler the context could not evaluate any source.
         #[cfg(feature = "std")]
         if !unsafe { crate::compiler::install_base(ctx.as_ptr()) } {
@@ -95,7 +95,7 @@ impl Context {
         let guard = runtime.inner.lock();
         let ctx = NonNull::new(unsafe { qjs::JS_NewContext(guard.rt.as_ptr()) })
             .ok_or(Error::Allocation)?;
-        // lunarstorm patch: the C parser is removed; without the Rust
+        // lunar patch: the C parser is removed; without the Rust
         // compiler the context could not evaluate any source.
         #[cfg(feature = "std")]
         if !unsafe { crate::compiler::install_base(ctx.as_ptr()) } {
@@ -283,7 +283,7 @@ mod test {
 
     #[test]
     #[should_panic(
-        // lunarstorm patch (approved 2026-11-24): the Rust compiler's syntax
+        // lunar patch (approved 2026-11-24): the Rust compiler's syntax
         // error; the C parser that produced the old message is removed.
         expected = "Error: Invalid Character `@` (eval_script:1:6)"
     )]

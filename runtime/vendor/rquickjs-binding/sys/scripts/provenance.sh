@@ -17,7 +17,7 @@
 # jetbunny checkout; its commit is recorded. A file is listed only when `cmp`
 # finds it identical to jetbunny's copy (vendor/quickjs-ng/, or
 # native/quickjs_ng/ for bridge.c and bridge.h). Files that differ are
-# Lunarstorm deltas, described in PATCHES.md and hashed in REVISION only.
+# LunarStorm deltas, described in PATCHES.md and hashed in REVISION only.
 #
 # Both files are checked by tests/provenance.rs. Temporary output is a hidden
 # file so the `*` glob never hashes it.
@@ -41,15 +41,15 @@ revision)
 	;;
 sites)
 	# Rewrites the list after PATCHES.md's `## Sites` heading: one entry per
-	# `lunarstorm patch` comment in the sources, by file and line.
+	# `lunar patch` comment in the sources, by file and line.
 	{
 		sed '/^## Sites$/q' PATCHES.md
 		echo
-		echo "Every \`lunarstorm patch\` comment in the sources, by file and line. The provenance"
+		echo "Every \`lunar patch\` comment in the sources, by file and line. The provenance"
 		echo "test checks that this list has one entry per comment."
 		echo
-		grep -n "lunarstorm patch" *.c *.h *.inc |
-			sed -E 's/^([^:]+):([0-9]+):.*lunarstorm patch:? ?(.*)$/- `\1:\2` \3/; s/ *\*\/ *$//'
+		grep -n "lunar patch" *.c *.h *.inc |
+			sed -E 's/^([^:]+):([0-9]+):.*lunar patch:? ?(.*)$/- `\1:\2` \3/; s/ *\*\/ *$//'
 	} > .PATCHES.new
 	mv .PATCHES.new PATCHES.md
 	;;

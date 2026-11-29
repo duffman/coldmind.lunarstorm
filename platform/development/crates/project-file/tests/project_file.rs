@@ -1,7 +1,7 @@
 //! `lunar.project.json` against real directories: what loads, what each rule
 //! refuses and names, and the migration from `package.json`.
 
-use lunarstorm_project_file::{load, migrate, save, Kind, Problems, FILE};
+use lunar_project_file::{load, migrate, save, Kind, Problems, FILE};
 use std::path::Path;
 
 /// Writes files into a fresh directory.

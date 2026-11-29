@@ -15,14 +15,14 @@ features=${LUNAR_FEATURES:-runtime,build,frontend,project}
 bin_dir=${LUNAR_BIN_DIR:-$HOME/.local/bin}
 
 cd "$root"
-cargo build --locked --profile platform -p lunarstorm --bin lunar --no-default-features --features "$features"
+cargo build --locked --profile platform -p lunar --bin lunar --no-default-features --features "$features"
 binaries="lunar"
 case ",$features," in
   *,build,*)
-    cargo build --locked --profile platform -p lunarstorm-platform --bin lunarstorm-debug
-    cargo build --locked --profile platform -p lunarstorm-platform --no-default-features --bin lunarstorm-release
-    cargo build --locked --profile platform -p lunarstorm-pack --bin lunarstorm-pack
-    binaries="$binaries lunarstorm-debug lunarstorm-release lunarstorm-pack"
+    cargo build --locked --profile platform -p lunar-platform --bin lunar-debug
+    cargo build --locked --profile platform -p lunar-platform --no-default-features --bin lunar-release
+    cargo build --locked --profile platform -p lunar-pack --bin lunar-pack
+    binaries="$binaries lunar-debug lunar-release lunar-pack"
     ;;
 esac
 

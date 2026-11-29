@@ -17,20 +17,20 @@
 //!   binary, because the runtime host cannot depend on the compilers built on it.
 //! - `run`: a CLI project runs its entry on the runtime; a desktop project is
 //!   built as a release package and opened in release mode
-//!   (`lunarstorm-debug --release`), so what runs is what `build` wrote.
+//!   (`lunar-debug --release`), so what runs is what `build` wrote.
 //! - `debug`: a CLI project runs its entry under the DAP debugger (`lunar debug
 //!   <entry>`); a desktop project runs in the development runner
-//!   (`lunarstorm-debug <dir>`: rebuild and reload on change). `dev` is kept as
+//!   (`lunar-debug <dir>`: rebuild and reload on change). `dev` is kept as
 //!   the same thing under its earlier name.
 //! - `publish` is `build` signed with an issued developer key (required: a
 //!   development key is for this machine only); a desktop project is also packed
-//!   for this OS with `lunarstorm-pack` into `build/publish/`.
-//! - Helper executables (`lunarstorm-debug`, `lunarstorm-pack`,
-//!   `lunarstorm-release`) are taken from next to this executable, else `PATH`.
+//!   for this OS with `lunar-pack` into `build/publish/`.
+//! - Helper executables (`lunar-debug`, `lunar-pack`,
+//!   `lunar-release`) are taken from next to this executable, else `PATH`.
 
-use lunarstorm_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
-use lunarstorm_compiler::{Built, Key};
-use lunarstorm_project_file::{Kind, Project};
+use lunar_cli_contract::{Arg, Command, Failure, Invocation, Package, ValueType};
+use lunar_compiler::{Built, Key};
+use lunar_project_file::{Kind, Project};
 use std::path::{Path, PathBuf};
 
 /// The package; see [`package`].
@@ -63,7 +63,7 @@ impl Package for DevelopmentPackage {
         // No `.` default: without a directory, `root` searches up like `tsc`.
         let directory = || Arg::positional("dir").value(ValueType::Path).about("project directory (default: the enclosing project)");
         let release = || Arg::option("release").value(ValueType::Int).default("1").about("release number");
-        let key = || Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNARSTORM_DEVELOPER_KEY");
+        let key = || Arg::option("key").value(ValueType::Path).placeholder("<developer.json>").env("LUNAR_DEVELOPER_KEY");
         vec![
             Command::new("build", "build the project")
                 .arg(directory())
@@ -71,13 +71,13 @@ impl Package for DevelopmentPackage {
                 .arg(key().about("sign with your developer key"))
                 .run(build)
                 .example("lunar build")
-                .example("lunar build apps/notes --key ~/.lunarstorm/developer.json"),
+                .example("lunar build apps/notes --key ~/.lunar/developer.json"),
             Command::new("publish", "build and pack a signed release")
                 .arg(directory())
                 .arg(release())
                 .arg(key().about("your developer key (default: developer.json)"))
                 .run(publish)
-                .example("lunar publish --key ~/.lunarstorm/developer.json"),
+                .example("lunar publish --key ~/.lunar/developer.json"),
             Command::new("dev", "run with live rebuild")
                 .arg(directory())
                 .run(|invocation| debug_project(&root(invocation)?, &[]))
@@ -88,7 +88,7 @@ impl Package for DevelopmentPackage {
     /// # Returns
     /// Inside a project, its screen: what it is, its keys, last build and git
     /// state, and what each project command does there ([`crate::overview`]).
-    fn context(&self) -> Vec<lunarstorm_cli_contract::Section> {
+    fn context(&self) -> Vec<lunar_cli_contract::Section> {
         crate::overview::sections()
     }
 }
@@ -99,7 +99,7 @@ pub type Runner = fn(&Path, &[String]) -> Result<i32, Failure>;
 /// What `lunar run <dir>` and `lunar debug <dir>` do with a project.
 ///
 /// # Returns
-/// The runners, for `lunarstorm_host_command_line::lunar_runtime_commands::projects`.
+/// The runners, for `lunar_host_command_line::lunar_runtime_commands::projects`.
 pub fn projects() -> (Runner, Runner) {
     (run_project, debug_project)
 }
@@ -124,8 +124,8 @@ fn root(invocation: &Invocation) -> Result<PathBuf, Failure> {
         return Ok(dir);
     }
     let here = std::env::current_dir().map_err(|e| Failure::failed(format!("current directory: {e}")))?;
-    lunarstorm_project_file::find(&here)
-        .ok_or_else(|| Failure::failed(format!("no {} in {} or any parent directory", lunarstorm_project_file::FILE, here.display())))
+    lunar_project_file::find(&here)
+        .ok_or_else(|| Failure::failed(format!("no {} in {} or any parent directory", lunar_project_file::FILE, here.display())))
 }
 
 /// Loads a project, every problem as one failure.
@@ -139,7 +139,7 @@ fn root(invocation: &Invocation) -> Result<PathBuf, Failure> {
 /// # Errors
 /// The project file is missing or invalid.
 fn load(root: &Path) -> Result<Project, Failure> {
-    let project = lunarstorm_project_file::load(root).map_err(|problems| Failure::failed(problems.to_string()))?;
+    let project = lunar_project_file::load(root).map_err(|problems| Failure::failed(problems.to_string()))?;
     installed(root, &project)?;
     Ok(project)
 }
@@ -207,7 +207,7 @@ fn missing(root: &Path, project: &Project) -> Vec<String> {
 /// # Errors
 /// The build's error, every line of it.
 fn compile(root: &Path, project: &Project, key: &Key, release: u64) -> Result<Built, Failure> {
-    let built = lunarstorm_compiler::build(root, crate::target(project.kind), key, release).map_err(|e| Failure::failed(e.to_string()))?;
+    let built = lunar_compiler::build(root, crate::target(project.kind), key, release).map_err(|e| Failure::failed(e.to_string()))?;
     if let Some(reason) = &built.skipped_check {
         eprintln!("warning: type check skipped: {reason}");
     }
@@ -250,15 +250,15 @@ fn build(invocation: &mut Invocation) -> Result<i32, Failure> {
 /// * `invocation` - `dir`, `release`, `key` (default: the project's `developer.json`).
 ///
 /// # Returns
-/// 0 after printing what was written; `lunarstorm-pack`'s status for a desktop
+/// 0 after printing what was written; `lunar-pack`'s status for a desktop
 /// app when it fails.
 ///
 /// # Errors
 /// No key (none given and no `developer.json` in the project), a bad
-/// `--release`, the build's error, or `lunarstorm-pack` cannot start.
+/// `--release`, the build's error, or `lunar-pack` cannot start.
 fn publish(invocation: &mut Invocation) -> Result<i32, Failure> {
     let root = root(invocation)?;
-    // Decision: without --key (or LUNARSTORM_DEVELOPER_KEY) the project's own
+    // Decision: without --key (or LUNAR_DEVELOPER_KEY) the project's own
     // developer.json signs it, so `lunar publish` alone works in a project.
     let key = invocation.values.path("key").or_else(|| Some(root.join("developer.json")).filter(|file| file.is_file()));
     let key = key.ok_or_else(|| Failure::usage("missing --key <developer.json> (or developer.json in the project)"))?;
@@ -268,8 +268,8 @@ fn publish(invocation: &mut Invocation) -> Result<i32, Failure> {
         return Ok(0);
     }
     let out = root.join("build").join("publish");
-    let mut pack = std::process::Command::new(beside_this("lunarstorm-pack"));
-    pack.arg(&root).arg("--runtime").arg(beside_this("lunarstorm-release")).arg("--out").arg(&out);
+    let mut pack = std::process::Command::new(beside_this("lunar-pack"));
+    pack.arg(&root).arg("--runtime").arg(beside_this("lunar-release")).arg("--out").arg(&out);
     spawn(pack)
 }
 
@@ -287,7 +287,7 @@ fn publish(invocation: &mut Invocation) -> Result<i32, Failure> {
 fn run_project(root: &Path, args: &[String]) -> Result<i32, Failure> {
     let project = load(root)?;
     if project.kind == Kind::App {
-        let runner = beside_this("lunarstorm-debug");
+        let runner = beside_this("lunar-debug");
         let tools = [std::env::current_exe().ok(), Some(runner.clone())];
         let (package, trust) = match up_to_date(root, &project.name, tools.iter().flatten()) {
             Some(found) => {
@@ -323,7 +323,7 @@ fn run_project(root: &Path, args: &[String]) -> Result<i32, Failure> {
 fn debug_project(root: &Path, args: &[String]) -> Result<i32, Failure> {
     let project = load(root)?;
     let command = if project.kind == Kind::App {
-        let mut command = std::process::Command::new(beside_this("lunarstorm-debug"));
+        let mut command = std::process::Command::new(beside_this("lunar-debug"));
         command.arg(root);
         command
     } else {
@@ -370,7 +370,7 @@ fn spawn(mut command: std::process::Command) -> Result<i32, Failure> {
 /// the project screen shows ("up to date"): no source newer than the package, where
 /// sources are every file but build output, dot directories and `node_modules`
 /// (`lunar.project.json` and `lunar-lock.json` are sources). The tools count too: a newer
-/// `lunar` or `lunarstorm-debug` may compile or check differently, so it rebuilds.
+/// `lunar` or `lunar-debug` may compile or check differently, so it rebuilds.
 ///
 /// # Arguments
 /// * `root` - the project directory.
@@ -380,7 +380,7 @@ fn spawn(mut command: std::process::Command) -> Result<i32, Failure> {
 /// # Returns
 /// `(package, trust)` when both exist and the package is newer than every source and tool.
 fn up_to_date<'p>(root: &Path, name: &str, tools: impl Iterator<Item = &'p PathBuf>) -> Option<(PathBuf, PathBuf)> {
-    let package = lunarstorm_compiler::package_path(root, name);
+    let package = lunar_compiler::package_path(root, name);
     let trust = package.with_file_name("trust.json");
     let built = std::fs::metadata(&package).and_then(|meta| meta.modified()).ok()?;
     if !trust.is_file() {
@@ -434,7 +434,7 @@ mod tests {
         touch(&root.join(".lunar/types/index.d.ts"), newer);
         let tool = root.join("tool");
         touch(&tool, old);
-        let package = lunarstorm_compiler::package_path(&root, "app");
+        let package = lunar_compiler::package_path(&root, "app");
         touch(&package, built);
         assert_eq!(up_to_date(&root, "app", [&tool].into_iter()), None, "no trust.json: not reused");
         touch(&package.with_file_name("trust.json"), built);

@@ -5,7 +5,7 @@ use std::process::Command;
 
 /// Defect: `templates/zebra.framework/dist/vcl.js` is embedded by `frontend.rs` but the
 /// template's `.gitignore` ignored `dist`, so a fresh clone did not compile
-/// `lunarstorm-pipeline` ("couldn't read ... vcl.js"). Decision: the prebuilt file is
+/// `lunar-pipeline` ("couldn't read ... vcl.js"). Decision: the prebuilt file is
 /// committed (see `frontend.rs`: "a project build needs no JavaScript toolchain").
 ///
 /// This test fails while git ignores any embedded input.

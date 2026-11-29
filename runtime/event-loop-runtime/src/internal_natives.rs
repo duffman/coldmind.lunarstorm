@@ -1,7 +1,7 @@
 //! The Runtime's own native functions, as one `ops` object.
 //!
 //! `node_builtins` builds the Node surface on them in Rust; host modules reach
-//! `ops` through `lunarstorm:internal`.
+//! `ops` through `lunar:internal`.
 //!
 //! The surface is deliberately small and low-level: the Node API (EventEmitter,
 //! Socket, Server, request/response, fs) is built on top of it in `node_builtins`.
@@ -30,7 +30,7 @@ use crate::blocking_work_pool::Work;
 use crate::host_bindings_registry::declared;
 use crate::module_loader_callbacks::INTERNAL_MODULE;
 use crate::runtime_public_types::Arg;
-use lunarstorm_engine_contract::{Call, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Thrown, Ty, Vm};
+use lunar_engine_contract::{Call, ErrorKind, Field, FnDecl, Item, Kind, ModuleDecl, Outcome, Param, Scope, Sig, Thrown, Ty, Vm};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
 use std::rc::Rc;
 
@@ -460,7 +460,7 @@ const VALUES: [Field; 5] = [
 /// Declares the Runtime's `ops` object as the module host modules import it from.
 ///
 /// # Returns
-/// `lunarstorm:internal` with the constant values, then every op.
+/// `lunar:internal` with the constant values, then every op.
 pub fn declare() -> ModuleDecl {
     let items = VALUES.iter().copied().map(Item::Value).chain(OPS.iter().copied().map(Item::Function)).collect();
     ModuleDecl { specifier: INTERNAL_MODULE, items, about: "The Runtime's natives, for host modules only." }
