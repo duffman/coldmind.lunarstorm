@@ -179,3 +179,44 @@ fn a_forms_app_keeps_the_natives_its_code_calls_beside_the_project_permissions()
     assert_eq!(permissions["fs"], json!(["~/Documents"]), "{permissions}");
     assert_eq!(permissions["hostapi"], json!(["fs"]), "{permissions}");
 }
+
+/// Writes a forms project whose application names `icon`.
+///
+/// # Arguments
+/// * `root` - the project directory.
+/// * `icon` - the `icon` of `<application>`.
+fn project_with_icon(root: &std::path::Path, icon: &str) {
+    std::fs::write(root.join("lunar.project.json"), r#"{"schema":1,"name":"iconic","type":"app","main":"src/app.tsx","forms":true}"#).unwrap();
+    std::fs::create_dir_all(root.join("src/forms")).unwrap();
+    std::fs::write(root.join("src/app.tsx"), format!("export default (<application id=\"iconic\" icon=\"{icon}\" mainForm=\"Main\" />);\n")).unwrap();
+    std::fs::write(
+        root.join("src/forms/main.tsx"),
+        "import { View } from '@desktop/forms';\nexport class Main extends View {\n  content() {\n    return <form name=\"Main\" />;\n  }\n}\n",
+    )
+    .unwrap();
+}
+
+/// The application icon of a forms app is part of the app: its bytes are among the
+/// app's files at the path `<application icon>` names, where the window icon and
+/// `lunar-pack`'s `.icns` read it. Found building platform/desktop/examples/editor:
+/// the packed app had no icon.
+#[test]
+fn a_forms_app_carries_its_application_icon() {
+    let dir = tempfile::tempdir().expect("a project directory");
+    let root = dir.path();
+    project_with_icon(root, "assets/icon.png");
+    let png = b"\x89PNG\r\n\x1a\n not decoded here";
+    std::fs::create_dir_all(root.join("assets")).unwrap();
+    std::fs::write(root.join("assets/icon.png"), png).unwrap();
+    let project = lunar_project_file::load(root).expect("the project loads");
+    let app = lunar_desktop_compiler::forms_app(root, &project).expect("the app generates");
+    let icon = app.frontend.iter().find(|(path, _)| path == "assets/icon.png");
+    let paths: Vec<&String> = app.frontend.iter().map(|(path, _)| path).collect();
+    let (_, bytes) = icon.unwrap_or_else(|| panic!("the app's files lack assets/icon.png: {paths:?}"));
+    let bytes: &[u8] = bytes.as_ref();
+    assert_eq!(bytes, png);
+
+    std::fs::remove_file(root.join("assets/icon.png")).unwrap();
+    let error = lunar_desktop_compiler::forms_app(root, &project).err().expect("a missing icon fails the build");
+    assert!(error.contains("assets/icon.png"), "{error}");
+}

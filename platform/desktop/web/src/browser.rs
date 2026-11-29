@@ -154,7 +154,7 @@ pub fn project_build(root: &std::path::Path) -> Result<BuildOutput, String> {
     let app = lunar_desktop_compiler::browser(root)?;
     let config = serde_json::to_vec(&app.config).map_err(|error| error.to_string())?;
     let config = lunar_platform::manifest::HostConfig::parse(&config)?;
-    let files = app.frontend.into_iter().map(|(path, text)| (path, std::sync::Arc::from(text.into_bytes().into_boxed_slice()))).collect();
+    let files = app.frontend.into_iter().map(|(path, bytes)| (path, std::sync::Arc::from(bytes.into_boxed_slice()))).collect();
     Ok(BuildOutput { config, files, backend: lunar_host_desktop_backend::Code::Text(app.backend.into()), package_hash: String::new() })
 }
 

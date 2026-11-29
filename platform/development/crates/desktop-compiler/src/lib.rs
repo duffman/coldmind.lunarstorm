@@ -42,8 +42,9 @@ pub const FRONTEND: &str = "frontend/";
 pub struct FormsApp {
     /// The bundled backend ES module.
     pub backend: String,
-    /// The generated frontend files, by path under `frontend/`.
-    pub frontend: Vec<(String, String)>,
+    /// The frontend files, by path under `frontend/`: the generated ones, then the
+    /// application icon (bytes, since an icon is an image).
+    pub frontend: Vec<(String, Vec<u8>)>,
     /// The host configuration (`host.json`), with the project's permissions, limits,
     /// version, menus, trays and timers.
     pub config: Value,
@@ -59,9 +60,23 @@ pub struct FormsApp {
 /// The app's backend, frontend and host configuration.
 ///
 /// # Errors
-/// The form model's or the backend bundler's error.
+/// The form model's or the backend bundler's error, or an application icon that
+/// cannot be read.
 pub fn forms_app(root: &Path, project: &Project) -> Result<FormsApp, String> {
     let forms::CompiledProject { backend, frontend, host_config: mut config, .. } = forms::compile(root).map_err(|error| error.to_string())?;
+    let mut frontend: Vec<(String, Vec<u8>)> = frontend.into_iter().map(|(path, text)| (path, text.into_bytes())).collect();
+    // Fix (test `a_forms_app_carries_its_application_icon`; found building
+    // platform/desktop/examples/editor): `<application icon>` named a file the build never
+    // carried, so the window had no icon and `lunar-pack` wrote no `.icns`, silently.
+    // Decision: the icon file, relative to the project directory, goes into the app's
+    // frontend files at the same path, where the window icon and `lunar-pack` read it;
+    // a named icon that is missing fails the build instead of shipping without it.
+    if let Some(icon) = config["application"]["icon"].as_str().map(str::to_owned) {
+        let path = root.join(&icon);
+        let bytes = std::fs::read(&path).map_err(|error| format!("<application icon=\"{icon}\">: {}: {error}", path.display()))?;
+        frontend.retain(|(name, _)| *name != icon);
+        frontend.push((icon, bytes));
+    }
     // Fix (plan desktop, phase 7; test
     // `a_forms_app_keeps_the_natives_its_code_calls_beside_the_project_permissions`):
     // the project's permissions replaced the generated ones, so the native methods the
@@ -179,12 +194,25 @@ impl Target for Desktop {
         lunar_host_desktop_backend::compile(root, entry, name, version, release)
     }
 
+    /// Compiles a forms app into one package: the backend, `host.json`, and every
+    /// frontend file (the application icon included) as `frontend/<path>` resources.
+    ///
+    /// # Arguments
+    /// * `root` - the project directory.
+    /// * `project` - the project.
+    /// * `release` - the release number.
+    ///
+    /// # Returns
+    /// The builder with the backend module and the resources.
+    ///
+    /// # Errors
+    /// The form model's, the bundler's or the compiler's error, or an unreadable icon.
     fn compile_forms(&self, root: &Path, project: &Project, release: u64) -> Result<Builder, String> {
         let FormsApp { backend, frontend, config } = forms_app(root, project)?;
         let mut builder = lunar_host_desktop_backend::compile_source(root, &root.join(forms::APPLICATION), backend.into_bytes(), &project.name, &project.version, release)?;
         builder.resource(HOST_CONFIG, serde_json::to_vec_pretty(&config).map_err(|error| error.to_string())?);
-        for (path, source) in frontend {
-            builder.resource(&format!("{FRONTEND}{path}"), source.into_bytes());
+        for (path, bytes) in frontend {
+            builder.resource(&format!("{FRONTEND}{path}"), bytes);
         }
         Ok(builder)
     }
