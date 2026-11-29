@@ -1,5 +1,4 @@
-//! Extraction against the starter (spec 7, step 1): the starter is the project
-//! every part of the pipeline is tested against.
+//! Extraction against a complete split-form project fixture.
 
 use std::path::{Path, PathBuf};
 
@@ -8,7 +7,7 @@ use lunarstorm_model::{extract, Element, Value};
 /// # Returns
 /// The starter project's directory.
 fn starter() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../templates/starters/desktop")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/split-starter")
 }
 
 /// Finds an element by name anywhere under `root`.
@@ -27,6 +26,32 @@ fn find<'a>(root: &'a Element, name: &str) -> &'a Element {
         }
     });
     found.unwrap_or_else(|| panic!("no element named {name}"))
+}
+
+/// The desktop `app` template, which `lunar project app create` writes; it is read in place.
+///
+/// # Returns
+/// Its directory.
+fn template() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../platform/desktop/types/app")
+}
+
+#[test]
+fn the_app_template_is_one_valid_unified_form() {
+    let extraction = extract(&template());
+    assert_eq!(extraction.diagnostics, vec![], "the template must be a valid model");
+    let project = extraction.project.expect("a valid project has a model");
+    assert_eq!(project.application.prop("mainForm"), Some(&Value::Text("Main".into())));
+
+    assert_eq!(project.forms.len(), 1);
+    let form = &project.forms[0];
+    assert_eq!((form.name.as_str(), form.view.as_path()), ("Main", Path::new("src/forms/main.tsx")));
+    assert_eq!(form.outlets, ["greeting"]);
+    assert_eq!(form.actions, ["greetClick"]);
+    assert_eq!(find(&form.root, "greet").prop("onClick"), Some(&Value::Handler("greetClick".into())));
+    let backend = form.backend.as_deref().expect("a unified form has a backend half");
+    assert!(backend.contains("get greeting() { return this.find<Label>(\"greeting\"); }"), "{backend}");
+    assert!(!backend.contains("<form"), "{backend}");
 }
 
 #[test]

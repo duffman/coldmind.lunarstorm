@@ -16,7 +16,7 @@ installation checks and registry configuration.
 | Commands | `jetbunny install`, `add`, `remove`, `ci` and `list` |
 | Flags | `--registry URL`, plus `add --dev` / `-D` |
 | Dependencies | Registry semver and dist-tags, scoped packages, dev and optional dependencies, strict peers |
-| Locking | Custom v5 `rustnpm-lock.json`, artifact integrity, registry routes and pinned replay |
+| Locking | Custom v5 `lunar-lock.json` (formerly `rustnpm-lock.json`, still read), artifact integrity, registry routes and pinned replay |
 | Layout | Nested `node_modules`, graph-preserving hoisting and JetBunny bin shims |
 | Registries | Project/user `.npmrc`, scoped routes, bearer tokens and custom CA roots |
 | Runtime | ESM, literal CommonJS `require`, JSON, TypeScript and package export mappings |
@@ -36,7 +36,7 @@ install::install_locked(project, &lock, &guard, &InstallOptions {
 
 ## Implemented
 
-- Reads and updates `package.json` dependencies and devDependencies while preserving other JSON fields.
+- Reads and updates the dependencies and devDependencies of `lunar.project.json` (when the project has one) or `package.json`, detected per project, preserving every other JSON field.
 - Uses the official npm registry API (`Accept: application/vnd.npm.install-v1+json`).
 - Resolves Node/npm semver ranges and registry dist-tags via `node-semver`.
 - Resolves transitive dependencies and **root**/transitive optional dependencies.
@@ -66,7 +66,8 @@ install::install_locked(project, &lock, &guard, &InstallOptions {
   extraction is limited to 8 GiB of regular-file data and 500,000 entries.
 - Checks binary targets before discarding failed optional branches. Writes
   `node_modules/.bin` shims (`sh` and `.cmd`) for the surviving packages.
-- Uses `rustnpm-lock.json` **v5**, with root optional dependencies and version checks
+- Uses `lunar-lock.json` **v5** (a `rustnpm-lock.json` is read when it is the only one, and
+  `install`, `add` and `remove` replace it), with root optional dependencies and version checks
   for every dependency edge. Conditional optional packages are retained across targets.
   Every required pin must support the installing OS and CPU. `install` migrates older
   locks by re-resolving; `ci` requires v5 and the same registry routes.
@@ -77,7 +78,7 @@ install::install_locked(project, &lock, &guard, &InstallOptions {
   a typed body-size failure. Other tarball failures preserve their diagnostic.
   Follows up to five redirects and chooses the bearer token per hop.
 - Accepts an optional per-package verify callback that runs before activation.
-- `ci` uses pinned artifacts without resolving or mutating `package.json` or the lockfile.
+- `ci` uses pinned artifacts without resolving or mutating the manifest or the lockfile.
 - Extracts into a staging directory and checks required edges after optional packages are
   skipped. The project's advisory lock and journal cover activation and metadata updates,
   with automatic recovery before the next mutation reads project files.

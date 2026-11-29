@@ -22,7 +22,43 @@ use std::{
 };
 
 /// Filename for jetpack's independent (not npm package-lock) lock format.
-pub const LOCK_NAME: &str = "rustnpm-lock.json";
+pub const LOCK_NAME: &str = "lunar-lock.json";
+/// The lockfile's earlier name.
+///
+/// Decision: kept readable so a project locked before the rename still installs
+/// (`ci`, the pins `install` reuses); the next write saves [`LOCK_NAME`] and
+/// removes it ([`remove_legacy`]).
+pub const LEGACY_LOCK_NAME: &str = "rustnpm-lock.json";
+
+/// # Arguments
+/// * `project` - the project directory.
+///
+/// # Returns
+/// The lockfile to read: [`LOCK_NAME`], else [`LEGACY_LOCK_NAME`] when only it exists.
+pub fn lock_path(project: &Path) -> std::path::PathBuf {
+    let current = project.join(LOCK_NAME);
+    let legacy = project.join(LEGACY_LOCK_NAME);
+    if !current.exists() && legacy.is_file() {
+        legacy
+    } else {
+        current
+    }
+}
+
+/// Removes the lockfile under its earlier name once [`LOCK_NAME`] was written.
+///
+/// # Arguments
+/// * `project` - the project directory.
+///
+/// # Errors
+/// It exists and cannot be removed.
+pub fn remove_legacy(project: &Path) -> Result<()> {
+    let legacy = project.join(LEGACY_LOCK_NAME);
+    if legacy.is_file() && project.join(LOCK_NAME).is_file() {
+        fs::remove_file(&legacy).with_context(|| format!("remove {}", legacy.display()))?;
+    }
+    Ok(())
+}
 /// 5: one graph for every platform (v4 was tied to the resolving host).
 pub const LOCK_VERSION: u32 = 5;
 

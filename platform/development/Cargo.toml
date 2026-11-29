@@ -1,0 +1,21 @@
+# `lunar build` and `lunar dev`: a `lunar.project.json` project built for the host
+# its `type` names, through that host's compiler in `crates/`.
+[package]
+name = "lunarstorm-development"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lunarstorm development commands: lunar build and lunar dev for every host's projects"
+
+[dependencies]
+lunarstorm-cli-contract = { path = "../../crates/cli-contract" }
+lunarstorm-project-file = { path = "crates/project-file" }
+lunarstorm-compiler = { path = "crates/compiler" }
+lunarstorm-cli-compiler = { path = "crates/cli-compiler" }
+lunarstorm-desktop-compiler = { path = "crates/desktop-compiler" }
+
+[dev-dependencies]
+lunarstorm-cli-host = { path = "../../crates/cli-host" }
+lunarstorm-jbn-package-format = { path = "../../runtime/jbn-package-format" }
+tempfile.workspace = true
+serde_json.workspace = true

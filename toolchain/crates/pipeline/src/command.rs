@@ -1,10 +1,16 @@
-//! The build pipeline's package for the `lunarstorm` command line, and the reporting
-//! it shares with the standalone `lunarstorm-build` binary.
+//! The `build` package of the `lunar` command line: `build`, `build types` and
+//! `build check`, and the reporting it shares with the standalone
+//! `lunarstorm-build` binary.
+//!
+//! Every crate that adds commands to `lunar` exposes them from `src/command.rs` as
+//! `command::package()`; `platform/cli/app/src/main.rs` mounts this one behind the
+//! `build` feature. The host (`lunarstorm-cli-host`) parses the command line,
+//! renders help and dispatches; this module holds the specs and the handlers.
 //!
 //! ```text
-//! lunarstorm build [-p <dir>] [-o <dir>]     build the project into its output directory
-//! lunarstorm build [-p <dir>] types          write <project>/src/desktop.d.ts
-//! lunarstorm build [-p <dir>] check          extract the model and report compile errors
+//! lunar build [-p <dir>] [-o <dir>]     build the project into its output directory
+//! lunar build [-p <dir>] types          write <project>/src/desktop.d.ts
+//! lunar build [-p <dir>] check          extract the model and report compile errors
 //! ```
 //!
 //! Decisions:
@@ -47,6 +53,12 @@ impl Package for BuildPackage {
     }
 
     /// # Returns
+    /// The pipeline's line on the top-level help screen.
+    fn headline(&self) -> &'static str {
+        "build desktop projects for the native host"
+    }
+
+    /// # Returns
     /// The `build` command tree.
     fn commands(&self) -> Vec<Command> {
         let project = Arg::option("project")
@@ -78,9 +90,9 @@ impl Package for BuildPackage {
                 |invocation| Ok(write_types("lunarstorm", &invocation.context.require::<Target>()?.project)),
             ))
             .child(Command::new("check", "check the project's model and report compile errors; writes nothing").run(check))
-            .example("lunarstorm build -p templates/starters/desktop")
-            .example("lunarstorm build -p app -o out")
-            .example("lunarstorm build types -p app")]
+            .example("lunar build -p platform/desktop/types/app")
+            .example("lunar build -p app -o out")
+            .example("lunar build types -p app")]
     }
 }
 

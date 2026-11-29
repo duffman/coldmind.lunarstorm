@@ -1,0 +1,28 @@
+# The desktop host's compiler: an `app` project into one signed `.jbn` holding
+# the backend as bytecode, the bundled frontend and the host configuration.
+#
+# Decision: it depends on the desktop host library, not on the desktop
+# application (`lunarstorm-platform`), so the platform's debug binary can build
+# projects through it without a dependency cycle, and `lunar build` does not
+# link the windowing stack.
+[package]
+name = "lunarstorm-desktop-compiler"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lunarstorm desktop compiler: the Target that builds app projects (bytecode backend, bundled frontend, host.json) into one .jbn"
+
+[dependencies]
+lunarstorm-compiler = { path = "../compiler" }
+lunarstorm-project-file = { path = "../project-file" }
+lunarstorm-hostapi-client = { path = "../hostapi-client" }
+lunarstorm-host-desktop-backend = { path = "../../../desktop/host", default-features = false }
+lunarstorm-pipeline = { path = "../../../../toolchain/crates/pipeline" }
+devtools_bundler = { path = "../../../../toolchain/crates/bundler" }
+# `.lunar/types/`: the hosts' declarations, as `lunar types` renders them.
+lunarstorm-host-command-line = { path = "../../../cli/host" }
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+tempfile.workspace = true

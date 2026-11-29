@@ -604,7 +604,7 @@ fn install_inner(
     let (os, cpu) = current_platform();
     let operation = (|| -> Result<()> {
         let staged = transaction::begin(project)?;
-        let staged_modules = staged.join(Output::Modules.filename());
+        let staged_modules = staged.join(Output::Modules.filename(project));
         fs::create_dir(&staged_modules)?;
         let downloader = Downloader::new(options.transport, options.config);
         // Parents before their nested packages, so a skipped parent skips its subtree.
@@ -718,20 +718,20 @@ fn install_inner(
             create_bin_links(&staged, location, package)?;
         }
         let mut outputs = vec![Output::Modules];
-        let staged_manifest = staged.join(Output::Manifest.filename());
+        let staged_manifest = staged.join(Output::Manifest.filename(project));
         if let InstallMetadata::Save(manifest) = metadata {
             if let Some(manifest) = manifest {
                 manifest.write(&staged_manifest)?;
                 outputs.push(Output::Manifest);
             }
-            lock.write(&staged.join(Output::Lockfile.filename()))?;
+            lock.write(&staged.join(Output::Lockfile.filename(project)))?;
             outputs.push(Output::Lockfile);
         }
         if let Some(verify) = verify_tree {
             if !outputs.contains(&Output::Manifest) {
                 fs::write(
                     &staged_manifest,
-                    read_manifest(&project.join("package.json"))?,
+                    read_manifest(&crate::manifest::path(project))?,
                 )?;
             }
             verify(&staged, &installed_lock)?;

@@ -2,7 +2,7 @@
 //!
 //! A *package* is any crate that wants commands on the `lunarstorm` command line:
 //! the runtime exports `run`, the build pipeline exports `build`. The product binary
-//! (`apps/lunarstorm`) chooses which packages it mounts; the host
+//! (`platform/cli/app`) chooses which packages it mounts; the host
 //! (`lunarstorm-cli-host`) parses the command line against their specs and calls
 //! their handlers.
 //!
@@ -54,7 +54,8 @@ pub type Section = (String, Vec<(String, String)>);
 /// What a crate exports to be mounted on the `lunarstorm` command line.
 ///
 /// Implementations are usually a unit struct returned by a `package()` function in
-/// the crate, e.g. `lunarstorm_host_cli::package()`.
+/// the crate, e.g. `lunarstorm_host_command_line::lunar_runtime_commands::package()`, in a module named after
+/// the commands it holds (`src/lunar_runtime_commands.rs`).
 pub trait Package {
     /// Identifies the package in diagnostics (`"runtime"`, `"build"`), e.g. when two
     /// packages claim the same command name.
@@ -62,6 +63,23 @@ pub trait Package {
     /// # Returns
     /// A short, stable, lowercase id.
     fn id(&self) -> &'static str;
+
+    /// Names the package's block on the top-level help screen.
+    ///
+    /// # Returns
+    /// The block's title, shown in capitals (`"runtime"` → `RUNTIME`); the id by
+    /// default.
+    fn title(&self) -> &'static str {
+        self.id()
+    }
+
+    /// Describes the package in one line, next to its title on the top-level help screen.
+    ///
+    /// # Returns
+    /// The headline; empty by default, which shows the title alone.
+    fn headline(&self) -> &'static str {
+        ""
+    }
 
     /// Describes the package's commands.
     ///
@@ -76,6 +94,30 @@ pub trait Package {
     /// # Returns
     /// The sections; none by default.
     fn sections(&self) -> Vec<Section> {
+        Vec::new()
+    }
+
+    /// Whether the package's block is shown on the top-level help screen.
+    ///
+    /// Decision: an unlisted package keeps its commands mounted (they run and have
+    /// their own `--help`); only the overview leaves them out.
+    ///
+    /// # Returns
+    /// `true` by default.
+    fn listed(&self) -> bool {
+        true
+    }
+
+    /// Sections about where the user is, shown first on the top-level help screen
+    /// (e.g. the project in the current directory).
+    ///
+    /// Decision: separate from [`Package::sections`] because it may read the disk
+    /// or run programs; the host calls it only when it draws that screen, never
+    /// for a command that runs.
+    ///
+    /// # Returns
+    /// The sections; none by default.
+    fn context(&self) -> Vec<Section> {
         Vec::new()
     }
 }

@@ -1,0 +1,80 @@
+# The `lunarstorm` binary: the one command line for the Lunarstorm runtime and the
+# desktop build tools.
+#
+# The packages it mounts are chosen here, one Cargo feature each, so a build can
+# carry any subset: `cargo build -p lunarstorm --no-default-features --features build`
+# gives a CLI with only `build`. Mounting a new package = an optional dependency, a
+# feature, and one `.package(...)` line in `src/main.rs` (see doc/cli.md).
+[package]
+name = "lunarstorm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lunarstorm command line: the runtime (`run`), the project tools (`build`, `dev`) and the frontend tools (`serve`, `bundle`, `preview`, `transpile`)"
+
+[[bin]]
+name = "lunar"
+path = "src/main.rs"
+
+[features]
+default = ["runtime", "build", "frontend", "project", "packages"]
+# `run`: scripts on the Lunarstorm runtime (platform/cli/host).
+runtime = ["dep:lunarstorm-host-command-line"]
+# `build`, `dev`: lunar.project.json projects built for their host (platform/development).
+build = ["dep:lunarstorm-development"]
+# `serve`, `bundle`, `preview`, `transpile`: the frontend tools (toolchain/crates/cli).
+frontend = ["dep:devtools-cli"]
+# `project types`, `project <type> <action>`, `insight`, `compile`, `sign`
+# (platform/project), with the cli types (program, module) and desktop types (app).
+project = ["dep:lunarstorm-project", "dep:lunarstorm-cli-types", "dep:lunarstorm-desktop-types"]
+# `install`, `ci`, `add`, `remove`, `list`: the npm package manager (toolchain/jetpack)
+# over HTTPS, for `package.json` and `lunar.project.json` projects.
+packages = ["dep:jetpack"]
+
+[dependencies]
+lunarstorm-cli-host = { path = "../../../crates/cli-host" }
+lunarstorm-host-command-line = { path = "../host", optional = true }
+lunarstorm-development = { path = "../../development", optional = true }
+devtools-cli = { path = "../../../toolchain/crates/cli", optional = true }
+lunarstorm-project = { path = "../../project", optional = true }
+lunarstorm-cli-types = { path = "../types", optional = true }
+lunarstorm-desktop-types = { path = "../../desktop/types", optional = true }
+jetpack = { path = "../../../toolchain/jetpack", features = ["command"], optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+# tests/ui.rs drives a pseudo-terminal through libc.
+libc = "0.2"
+# tests/packages.rs serves npm tarballs (gzip, tar) with sha512 integrity from a
+# loopback registry.
+base64 = "0.22"
+flate2 = "1"
+sha2 = "0.10"
+tar = "0.4"
+
+# Each suite drives commands of particular packages, so it builds only when those
+# packages are mounted; `cargo test -p lunarstorm --no-default-features --features X`
+# then runs exactly the suites X can pass.
+[[test]]
+name = "cli"
+required-features = ["runtime"]
+
+[[test]]
+name = "ui"
+required-features = ["runtime"]
+
+[[test]]
+name = "commands"
+required-features = ["runtime", "build"]
+
+[[test]]
+name = "packages"
+required-features = ["runtime", "build", "project", "packages"]
+
+[[test]]
+name = "frontend_commands"
+required-features = ["frontend"]
+
+[[test]]
+name = "frontend_transpile"
+required-features = ["frontend"]

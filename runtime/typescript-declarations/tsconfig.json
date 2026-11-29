@@ -1,0 +1,9 @@
+{
+  "extends": "@coldmind/config/tsconfig.base.json",
+  "compilerOptions": {
+    "skipLibCheck": false,
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["dist/**/*.d.ts", "check/*.ts"]
+}

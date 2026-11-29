@@ -1,0 +1,23 @@
+# The shared part of every host's compiler: a `lunar.project.json` project in,
+# a signed `.jbn` and its trust file out.
+#
+# Decision: one crate holds load, check, sign and write; each host's compiler
+# (`crates/cli-compiler`, `crates/desktop-compiler`) only implements `Target`,
+# so the steps every host shares exist once.
+[package]
+name = "lunarstorm-compiler"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lunarstorm compiler: builds a lunar.project.json project into a signed .jbn through a host's Target"
+
+[dependencies]
+lunarstorm-project-file = { path = "../project-file" }
+lunarstorm-jbn-package-format = { path = "../../../../runtime/jbn-package-format" }
+# Developer certificates (src/developer.rs): the same version and features
+# `lunarstorm-jbn-package-format` uses.
+ed25519-dalek = { version = "2", features = ["pkcs8", "alloc"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

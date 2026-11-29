@@ -1,8 +1,5 @@
 # Lunarstorm monorepo: the one Cargo workspace for every Rust crate in the repo.
 #
-#   apps/        product binaries that mount packages:
-#     lunarstorm      the `lunarstorm` command line: `run` (runtime) and `build` (pipeline),
-#                     one Cargo feature per package; see doc/cli.md
 #   crates/      reusable crates with no tie to one product; anything in the repo
 #                may depend on them:
 #     cliui           terminal UI: colors, help screens, error frames, progress bars
@@ -11,37 +8,54 @@
 #     cli-host        parses, documents and dispatches the commands of mounted packages
 #     http1           HTTP/1.1 request framing and response heads; no sockets, no JS
 #   runtime/     the Lunarstorm runtime, as the layers of spec section 5:
-#     hosts/cli       CLI app host: process, argv, stdio, exit code; the `run` command
-#                     package mounted by apps/lunarstorm
-#     hosts/desktop   desktop app host: a desktop application's backend on the Runtime,
-#                     and the tao shell around it (binary `lunarstorm-desktop`)
-#     core            the Runtime: event loop, timers, modules, fs and net; generic
-#                     over the VM and the host
-#     modules         module sources: TypeScript, JSON and CommonJS as ES modules,
-#                     package.json resolution (no VM)
-#     jbn             signed .jbn packages: compiled modules, resources, import table
-#     debug           debugger: DAP, breakpoints, stepping, inspection, source maps (from jetbunny)
-#     compiler        jetbunny's Rust JavaScript compiler: crates/qjs-* and
-#                     scripts/build-reference.sh copied byte for byte from
-#                     coldmind.jetbunny ced69b3; vendor/quickjs-ng is a symlink to the
-#                     engine sources in engines/rquickjs/sys/quickjs, so the crates'
-#                     jetbunny-relative paths resolve unchanged. The only compiler of
-#                     Lunarstorm contexts.
-#     vm              the VM interface, callbacks, capabilities and conformance suite
-#     engines/quickjs   VM adapter wrapping QuickJS
-#     engines/rquickjs  the engine binding (rquickjs + quickjs-ng C source), adopted
-#                       from upstream 0.14.0 and owned here: core, macro, sys, examples
+#     event-loop-runtime   the Runtime: event loop, timers, modules, fs and net, the
+#                          Node surface as natives; generic over the VM and the host
+#     module-sources       TypeScript, JSON and CommonJS as ES modules,
+#                          package.json resolution (no VM)
+#     jbn-package-format   signed .jbn packages: compiled modules, resources, import table
+#     debugger             DAP, breakpoints, stepping, inspection, source maps (from jetbunny)
+#     compiler/            jetbunny's Rust JavaScript compiler: js-parser-frontend,
+#                          scalar-ssa-ir, bytecode-emitter, bytecode-image-verifier,
+#                          reference-engine-bridge. The only compiler of Lunarstorm contexts.
+#     engine-contract      the VM interface, callbacks, capabilities and conformance
+#                          suite; the declarations every native binding carries
+#     typescript-declarations  .d.ts emitter over those declarations (`lunarstorm types`);
+#                          the same folder is the npm package `lunartypes`, dist/ committed
+#     engine-quickjs-adapter   VM adapter wrapping QuickJS
+#     vendor/rquickjs-binding  the engine binding (rquickjs + quickjs-ng C source),
+#                          adopted from upstream 0.14.0 and owned here
 #   extensions/  lunar-extensions: functionality a host installs in its Runtimes,
 #                selected by the host's manifest:
 #     core            lunar-extension: names, manifest, plugin hosts, load-time
 #                     checks (no VM), shared by the runtime and platform levels
 #     hostapi         HostApi: a host's API areas as plugins (lunarstorm:hostapi)
-#   platform/    the Lunarstorm platform, spec section 6 (the product):
-#     desktop         native desktop process: lib + `lunarstorm-debug`, `lunarstorm-release`
-#     pack            `lunarstorm-pack`: archive, attach, package and sign per OS
-#     web             `lunarstorm-web`: the app in a browser tab, backend in a Worker
-#     examples/app    a complete generated project (not a crate)
+#   platform/    the Lunarstorm platform, spec section 6 (the products):
+#     cli/host        CLI app host: process, argv, stdio, exit code; the `run` command
+#                     package mounted by cli/app
+#     cli/app         the `lunar` command line: `run` (runtime), `build` (pipeline),
+#                     `project`; one Cargo feature per package; see doc/cli.md
+#     cli/types       project types `program`, `module`, each with `create`
+#     cli/lunarstation  the `lunarstation` command line: lunar's packages on the CLI
+#                     host under its own name and external prefix
+#     desktop/host    desktop app host: a desktop application's backend on the Runtime,
+#                     and the tao shell around it (binary `lunarstorm-desktop`)
+#     desktop/app     native desktop process: lib + `lunarstorm-debug`, `lunarstorm-release`
+#     desktop/pack    `lunarstorm-pack`: archive, attach, package and sign per OS
+#     desktop/web     `lunarstorm-web`: the app in a browser tab, backend in a Worker
+#     desktop/types   project type `app` with `create` (app/ is also the desktop starter)
+#     desktop/examples/app  a complete generated project (not a crate)
+#     project         `lunar project`: init, insight, compile, sign (used by cli and desktop)
+#     development     `lunar build`, `lunar dev` (lunarstorm-development); crates/ holds the compilers:
+#       crates/project-file  `lunar.project.json`: schema, load, validate, migrate
+#       crates/compiler      shared: Target, build, tsc check, sign, .jbn + trust.json, developer keys
+#       crates/cli-compiler  the CLI host Target (program, module)
+#       crates/hostapi-client  generates the frontend npm package @lunarstorm/api
+#       crates/desktop-compiler  the desktop host Target (app): bytecode backend, bundled frontend, host.json
+#
+# Decision: each product (cli, desktop) owns its host beside its binaries, so the
+# runtime/ tree holds only what every host shares.
 #   toolchain/   the build toolchain (devtools crates and the vendored oj_* compiler)
+#   uisystem/compiler   the UI compiler, starting with the unified form source split
 #
 # Decision: one workspace at the repo root instead of the former `runtime/` and
 # `toolchain/` workspaces, so one lock file and one `cargo build` cover everything.
@@ -52,42 +66,52 @@
 # the rest, and rquickjs's former `[workspace.dependencies]` live below.
 #
 # Excluded:
-#   runtime/engines/rquickjs/wasm-test   builds only for wasm32-unknown-unknown and is
+#   runtime/vendor/rquickjs-binding/wasm-test   builds only for wasm32-unknown-unknown and is
 #                      driven by its runner.ts; its own workspace by design
 #   _trash, .archive   parked code, never built
 [workspace]
 resolver = "2"
 members = [
-    "apps/lunarstorm",
-    "runtime/vm",
-    "runtime/engines/quickjs",
-    "runtime/engines/rquickjs",
-    "runtime/engines/rquickjs/core",
-    "runtime/engines/rquickjs/macro",
-    "runtime/engines/rquickjs/sys",
-    "runtime/engines/rquickjs/examples/native-module",
-    "runtime/engines/rquickjs/examples/module-loader",
-    "runtime/engines/rquickjs/examples/import-attributes",
-    "runtime/engines/rquickjs/examples/rquickjs-cli",
-    "runtime/engines/rquickjs/examples/class-methods",
-    "runtime/engines/rquickjs/examples/exotic",
-    "runtime/core",
-    "runtime/modules",
-    "runtime/jbn",
-    "runtime/debug",
-    "runtime/compiler/crates/qjs-ir",
-    "runtime/compiler/crates/qjs-frontend",
-    "runtime/compiler/crates/qjs-bytecode",
-    "runtime/compiler/crates/qjs-compiler-core",
-    "runtime/compiler/crates/qjs-reference",
-    "runtime/hosts/cli",
-    "runtime/hosts/desktop",
+    "platform/cli/app",
+    "runtime/engine-contract",
+    "runtime/typescript-declarations",
+    "runtime/engine-quickjs-adapter",
+    "runtime/vendor/rquickjs-binding",
+    "runtime/vendor/rquickjs-binding/core",
+    "runtime/vendor/rquickjs-binding/macro",
+    "runtime/vendor/rquickjs-binding/sys",
+    "runtime/vendor/rquickjs-binding/examples/native-module",
+    "runtime/vendor/rquickjs-binding/examples/module-loader",
+    "runtime/vendor/rquickjs-binding/examples/import-attributes",
+    "runtime/vendor/rquickjs-binding/examples/rquickjs-cli",
+    "runtime/vendor/rquickjs-binding/examples/class-methods",
+    "runtime/vendor/rquickjs-binding/examples/exotic",
+    "runtime/event-loop-runtime",
+    "runtime/module-sources",
+    "runtime/jbn-package-format",
+    "runtime/debugger",
+    "runtime/compiler/scalar-ssa-ir",
+    "runtime/compiler/js-parser-frontend",
+    "runtime/compiler/bytecode-image-verifier",
+    "runtime/compiler/bytecode-emitter",
+    "runtime/compiler/reference-engine-bridge",
+    "platform/cli/host",
+    "platform/desktop/host",
     "extensions/core",
     "extensions/hostapi",
-    "platform/desktop",
-    "platform/pack",
-    "platform/web",
-    "platform/extensions/project",
+    "platform/desktop/app",
+    "platform/desktop/pack",
+    "platform/desktop/web",
+    "platform/project",
+    "platform/cli/types",
+    "platform/desktop/types",
+    "platform/cli/lunarstation",
+    "platform/development",
+    "platform/development/crates/project-file",
+    "platform/development/crates/compiler",
+    "platform/development/crates/cli-compiler",
+    "platform/development/crates/hostapi-client",
+    "platform/development/crates/desktop-compiler",
     "crates/cliui",
     "crates/cli-contract",
     "crates/cli-host",
@@ -95,6 +119,7 @@ members = [
     "toolchain/crates/build-server",
     "toolchain/crates/model",
     "toolchain/crates/pipeline",
+    "uisystem/compiler",
     "toolchain/crates/core",
     "toolchain/crates/server",
     "toolchain/crates/transform",
@@ -107,7 +132,7 @@ members = [
     "toolchain/vendor/oj_graph",
     "toolchain/vendor/oj_resolver",
 ]
-exclude = ["runtime/engines/rquickjs/wasm-test", "_trash", ".archive"]
+exclude = ["runtime/vendor/rquickjs-binding/wasm-test", "_trash", ".archive"]
 
 # Inherited by the toolchain crates (`version.workspace = true` etc.); the runtime
 # crates set their own package fields.
@@ -126,9 +151,9 @@ oj_graph = { path = "toolchain/vendor/oj_graph" }
 oj_resolver = { path = "toolchain/vendor/oj_resolver" }
 # The engine binding's crates, inherited by rquickjs, rquickjs-core and rquickjs-macro
 # (moved from the former rquickjs workspace; features stay opt-in per dependent).
-rquickjs-core = { version = "0.14.0", path = "runtime/engines/rquickjs/core", default-features = false }
-rquickjs-macro = { version = "0.14.0", path = "runtime/engines/rquickjs/macro", default-features = false }
-rquickjs-sys = { version = "0.14.0", path = "runtime/engines/rquickjs/sys", default-features = false }
+rquickjs-core = { version = "0.14.0", path = "runtime/vendor/rquickjs-binding/core", default-features = false }
+rquickjs-macro = { version = "0.14.0", path = "runtime/vendor/rquickjs-binding/macro", default-features = false }
+rquickjs-sys = { version = "0.14.0", path = "runtime/vendor/rquickjs-binding/sys", default-features = false }
 devtools_core = { path = "toolchain/crates/core" }
 devtools_server = { path = "toolchain/crates/server" }
 devtools_bundler = { path = "toolchain/crates/bundler" }

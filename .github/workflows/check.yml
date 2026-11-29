@@ -1,0 +1,44 @@
+name: Compiler and desktop workflow
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the repository Rust toolchain
+        run: rustup show active-toolchain
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - name: Install JavaScript workspace
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Compiler and package tests
+        run: >-
+          cargo test --locked -p lunarstorm-model -p lunarstorm-pipeline
+          -p lunarstorm-project-file -p lunarstorm-compiler -p lunarstorm-cli-compiler
+          -p lunarstorm-hostapi-client -p lunarstorm-desktop-compiler
+          -p lunarstorm-development -p lunarstorm-pack
+      - name: Scaffold and CLI commands
+        run: cargo test --locked -p lunarstorm --test commands
+      - name: Rust diagnostics
+        run: >-
+          cargo clippy --locked -p lunarstorm-model -p lunarstorm-pipeline
+          -p lunarstorm-desktop-compiler -p lunarstorm-development -p lunarstorm-pack
+          --all-targets --no-deps -- -D warnings
+      - name: JavaScript type checks
+        run: pnpm typecheck
+      - name: Forms renderer and backend tests
+        run: bun test toolchain/crates/pipeline/tests/forms-runtime.test.ts
+      - name: Reactive package tests
+        run: pnpm --filter @coldmind/config --filter @coldmind/bus --filter @coldmind/wire test
+      - name: Scaffold, build, package and launch notes
+        run: python3 platform/desktop/pack/scripts/smoke.py

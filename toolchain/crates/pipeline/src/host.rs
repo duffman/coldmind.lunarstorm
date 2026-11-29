@@ -20,7 +20,7 @@
 //!   order, control tables are sorted by name.
 
 use lunarstorm_model::schema;
-use lunarstorm_model::{Element, Project, Value};
+use lunarstorm_model::{Element, Form, Project, Value};
 use serde_json::{json, Map, Value as Json};
 
 /// The host configuration schema this generator writes.
@@ -59,6 +59,21 @@ pub fn literal(value: &Value) -> Json {
 /// The event names, in source order.
 pub fn connected(element: &Element) -> Vec<&str> {
     element.props.iter().filter(|prop| matches!(prop.value, Value::Handler(_))).map(|prop| prop.name.as_str()).collect()
+}
+
+/// Control events that need a route into the host for a unified form.
+pub(crate) fn bridged_events(element: &Element, outlet: bool) -> Vec<&str> {
+    let mut events = if outlet {
+        schema::lookup(element.tag).map(|kind| kind.events.to_vec()).unwrap_or_default()
+    } else {
+        connected(element)
+    };
+    for (prop, event) in [("action", "onClick"), ("popupMenu", CONTEXT_POPUP)] {
+        if element.prop(prop).is_some() && !events.contains(&event) {
+            events.push(event);
+        }
+    }
+    events
 }
 
 /// Collects an element's literal props into a JSON object.
@@ -114,6 +129,26 @@ pub fn bridge_table(form: &Element) -> Map<String, Json> {
     });
     controls.sort_by(|a, b| a.0.cmp(&b.0));
     controls.into_iter().collect()
+}
+
+fn form_bridge_table(form: &Form) -> Map<String, Json> {
+    let mut table = bridge_table(&form.root);
+    if form.backend.is_some() {
+        form.root.walk(&mut |element| {
+            let Some(entry) = table.get_mut(&element.name) else { return };
+            let outlet = form.exposes(&element.name);
+            let events = bridged_events(element, outlet);
+            if !outlet && events.is_empty() {
+                table.remove(&element.name);
+                return;
+            }
+            entry["events"] = json!(events);
+            if !outlet {
+                entry["props"] = json!([]);
+            }
+        });
+    }
+    table
 }
 
 /// Builds one menu item and its submenu.
@@ -228,7 +263,7 @@ pub fn host_config(project: &Project) -> Json {
             "name": form.name,
             "props": object(&form.root, |name| Some(name)),
             "events": connected(&form.root),
-            "controls": bridge_table(&form.root),
+            "controls": form_bridge_table(form),
         }));
     }
 
