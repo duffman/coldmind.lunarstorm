@@ -216,7 +216,9 @@ pub fn run(build: BuildOutput, mode: Mode, dev: Option<DevStarter>) -> ! {
     #[cfg(target_os = "macos")]
     {
         use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        // Hidden windows (`windows_shown`): no Dock icon and no app switcher entry either.
         let policy = match build.config.application.activation_policy.as_deref() {
+            _ if !windows_shown() => ActivationPolicy::Accessory,
             Some("accessory") => ActivationPolicy::Accessory,
             Some("prohibited") => ActivationPolicy::Prohibited,
             _ => ActivationPolicy::Regular,
@@ -468,8 +470,8 @@ impl App {
             }
         }
         if form.bool_prop("visible") != Some(false) {
-            fw.window.set_visible(true);
-            if form.str_prop("windowState") == Some("minimized") {
+            fw.window.set_visible(windows_shown());
+            if windows_shown() && form.str_prop("windowState") == Some("minimized") {
                 fw.window.set_minimized(true);
             }
             self.form_event(name, "onShow", json!({}));
@@ -489,8 +491,10 @@ impl App {
     /// Unknown form, or the OS refused the window.
     fn open_form(&mut self, name: &str, target: &EventLoopWindowTarget<UserEvent>) -> Result<(), String> {
         if let Some(fw) = self.windows.get(name) {
-            fw.window.set_visible(true);
-            fw.window.set_focus();
+            if windows_shown() {
+                fw.window.set_visible(true);
+                fw.window.set_focus();
+            }
             return Ok(());
         }
         self.create_window(name, target)?;
@@ -553,7 +557,9 @@ impl App {
             WindowEvent::Focused(true) => {
                 // A modal form keeps the focus while its owner is blocked.
                 if let Some(modal) = self.modal.get(form).and_then(|m| self.windows.get(m)) {
-                    modal.window.set_focus();
+                    if windows_shown() {
+                        modal.window.set_focus();
+                    }
                     return;
                 }
                 #[cfg(target_os = "macos")]
@@ -691,7 +697,9 @@ impl App {
             }
             Ok(Inbound::Event { control, event, props, envelope }) => {
                 if let Some(modal) = self.modal.get(form).and_then(|m| self.windows.get(m)) {
-                    modal.window.set_focus();
+                    if windows_shown() {
+                        modal.window.set_focus();
+                    }
                     return;
                 }
                 self.mirror.set(form, &control, &props);
@@ -958,7 +966,7 @@ impl App {
         match &request {
             Request::Forms => {
                 let forms: Vec<Value> =
-                    self.windows.iter().map(|(name, fw)| json!({ "name": name, "ready": fw.ready, "title": fw.window.title() })).collect();
+                    self.windows.iter().map(|(name, fw)| json!({ "name": name, "ready": fw.ready, "title": fw.window.title(), "visible": fw.window.is_visible() })).collect();
                 let _ = reply.send(json!({ "ok": true, "forms": forms }));
             }
             Request::Click { form, .. } | Request::Text { form, .. } | Request::Type { form, .. } => {
@@ -1129,7 +1137,7 @@ impl App {
                     }
                 }
                 if let Some(visible) = values.get("visible").and_then(Value::as_bool) {
-                    fw.window.set_visible(visible);
+                    fw.window.set_visible(visible && windows_shown());
                 }
             }
         }
@@ -1348,4 +1356,25 @@ mod tests {
         assert_eq!(timers.len(), 1);
         assert_eq!(timers[0].1, "ClockTimer");
     }
+}
+
+/// The environment variable that keeps every window hidden (`1`); tests set it.
+pub const HIDDEN_WINDOWS: &str = "LUNAR_HIDDEN_WINDOWS";
+
+/// Whether windows may be shown on screen.
+///
+/// Fix (test/hidden-windows; test `under_lunar_hidden_windows_no_window_is_shown_and_the_page_still_runs`):
+/// every desktop e2e test flashed real windows on the developer's screen. Decision:
+/// with `LUNAR_HIDDEN_WINDOWS=1` windows are created as before (hidden, `props::creation`)
+/// and never shown or focused; the WebView still loads and runs its page, so the IPC,
+/// HostApi and automation paths are the same; on macOS the app also runs as an
+/// accessory (no Dock icon). Moving windows off screen was rejected: they still take
+/// focus and show in the Dock/taskbar.
+///
+/// # Returns
+/// `false` when `LUNAR_HIDDEN_WINDOWS` is `1`, read once.
+pub(crate) fn windows_shown() -> bool {
+    /// The value, read on first use.
+    static SHOWN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SHOWN.get_or_init(|| std::env::var(HIDDEN_WINDOWS).as_deref() != Ok("1"))
 }

@@ -296,6 +296,48 @@ mod tests {
         }
     }
 
+    /// The names a served module exports, read from its `export const <name>` and
+    /// `export default` lines.
+    ///
+    /// # Arguments
+    /// * `source` - the module source.
+    ///
+    /// # Returns
+    /// The exported names (`default` for the default export).
+    fn exported_names(source: &str) -> Vec<String> {
+        source
+            .lines()
+            .filter_map(|line| {
+                if line.starts_with("export default ") {
+                    Some("default".to_owned())
+                } else {
+                    line.strip_prefix("export const ").and_then(|rest| rest.split([' ', '=']).next()).map(str::to_owned)
+                }
+            })
+            .collect()
+    }
+
+    /// Plan desktop, phase 5: every HostApi area the desktop host declares
+    /// (`lunar:hostapi/<area>`) is served to the Worker at `/__zebra/hostapi/<area>.js`
+    /// and exports each declared function, so a backend importing one loads in the browser.
+    #[test]
+    fn every_declared_hostapi_area_is_served_to_the_worker() {
+        let declarations = lunar_host_desktop_backend::declarations().unwrap();
+        let areas: Vec<_> = declarations.iter().filter(|module| module.specifier.starts_with(HOSTAPI)).collect();
+        assert!(!areas.is_empty(), "the desktop host declares HostApi areas");
+        for module in areas {
+            let area = &module.specifier[HOSTAPI.len()..];
+            let served = served_modules().iter().find(|(name, _, _)| name == module.specifier);
+            let (_, url, source) = served.unwrap_or_else(|| panic!("{} is not served to the Worker", module.specifier));
+            assert_eq!(url, &format!("/__zebra/hostapi/{area}.js"));
+            let source = source.as_deref().unwrap_or_else(|| panic!("{} is served without a source", module.specifier));
+            let exported = exported_names(source);
+            for item in &module.items {
+                assert!(exported.iter().any(|name| name == item.name()), "{} does not export {}:\n{source}", module.specifier, item.name());
+            }
+        }
+    }
+
     /// Plan desktop, phase 6: a `lunar.project.json` forms app is served from its
     /// project directory: the page, and the backend as source with its imports rewritten.
     #[test]

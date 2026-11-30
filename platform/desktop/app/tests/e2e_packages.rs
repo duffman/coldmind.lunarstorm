@@ -172,14 +172,14 @@ fn a_desktop_app_runs_with_packages_released_and_in_development() {
     // `lunar run`: the release package, opened with `lunar-debug --release`.
     let built = lunar_compiler::build(&project, &lunar_desktop_compiler::Desktop, &lunar_compiler::Key::Development, 1).expect("builds with its packages");
     {
-        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg("--release").arg(&built.package).arg(&built.trust).spawn().expect("start the release package"));
+        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg("--release").arg(&built.package).arg(&built.trust).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start the release package"));
         assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!");
     }
 
     // `lunar debug`: built from source by the development runner.
     std::fs::remove_file(data.join("out.txt")).expect("remove out.txt");
     {
-        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
+        let _app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start lunar-debug"));
         assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!");
     }
 
@@ -194,6 +194,6 @@ fn a_desktop_app_runs_with_packages_released_and_in_development() {
     let attachment = lunar_platform::assets::write_app(&std::fs::read(&built.trust).expect("trust.json"), &std::fs::read(&built.package).expect("the package"));
     std::fs::write(lunar_platform::assets::attached_path(&exe), attachment).expect("attach the app");
     std::fs::rename(project.join("node_modules"), base.join("node_modules.away")).expect("move node_modules away");
-    let _app = App(Command::new(&exe).spawn().expect("start the published app"));
+    let _app = App(Command::new(&exe).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start the published app"));
     assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "HELLO DISK!", "the published app carries its packages");
 }

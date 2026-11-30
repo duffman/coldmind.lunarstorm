@@ -64,7 +64,7 @@ fn a_project_runs_from_its_package_and_a_page_edit_reloads_the_window() {
     std::fs::write(project.join("frontend/src/main.ts"), PAGE.replace("__TAG__", "v1")).expect("main.ts");
     std::fs::write(data.join("in.txt"), "hello from disk").expect("in.txt");
 
-    let mut app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).spawn().expect("start lunar-debug"));
+    let mut app = App(Command::new(env!("CARGO_BIN_EXE_lunar-debug")).arg(&project).env("LUNAR_HIDDEN_WINDOWS", "1").spawn().expect("start lunar-debug"));
     assert_eq!(wait_for(&data.join("out.txt"), Instant::now() + Duration::from_secs(60)), "v1:hello from disk");
     assert!(project.join("node_modules/@lunar/api/index.d.ts").is_file(), "the api package is generated for tsc and the editor");
 
