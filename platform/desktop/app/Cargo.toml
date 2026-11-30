@@ -19,7 +19,7 @@ description = "LunarStorm platform: native desktop process, debug and release ru
 
 [lib]
 name = "lunar_platform"
-path = "src/lib.rs"
+path = "src/lunar_platform.rs"
 
 [[bin]]
 name = "lunar-debug"

@@ -1,5 +1,6 @@
 //! Bridge ownership and failure contracts over actual Rust ValueStore fixtures.
 //! Promise observations read fixture state; no JavaScript syntax or native VM is simulated.
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{debug::DebugRequirements, engine::*, scheduler::*};
 use std::{

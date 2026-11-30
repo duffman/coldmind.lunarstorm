@@ -31,7 +31,7 @@ use tray_icon::TrayIcon;
 use wry::{DragDropEvent, NewWindowResponse, WebView, WebViewBuilder};
 
 /// Shell runtime injected into every WebView.
-pub const SHELL: &str = include_str!("../shell/shell.js");
+pub const SHELL: &str = include_str!("shell/shell.js");
 
 /// How long a WebView's HostApi call may wait for its `result` before the host
 /// answers `ETIMEDOUT`.

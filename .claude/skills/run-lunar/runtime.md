@@ -91,7 +91,7 @@ about a minute per runtime) and appends to `runtime/benchmarks/results.txt`.
   - `METHODS` in `crates/http1` ↔ `node_builtins/http_server.rs`.
 - **`Host::exit` never returns.** A host that must outlive its script runs the Runtime on a thread it can abandon.
 - **Out-of-memory is fatal even when caught.** The engine's mark is checked after every entry.
-- **Bump the engine identity suffix** (`runtime/engine-quickjs-adapter/src/lib.rs`) whenever the vendored engine's bytecode changes: `.jbn` packages check it exactly.
+- **Bump the engine identity suffix** (`runtime/engine-quickjs-adapter/src/lunar_engine_quickjs_adapter.rs`) whenever the vendored engine's bytecode changes: `.jbn` packages check it exactly.
 - **Long test build:** `lunar-debugger` compiles jetbunny's whole VM test corpus, so `cargo test -p lunar-debugger` is slow.
 - **Stale READMEs:**
   - `runtime/engine-contract` and `runtime/engine-quickjs-adapter` (check counts, capabilities, `Load::Native`).

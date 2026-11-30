@@ -15,7 +15,7 @@ runtime/vendor/rquickjs-binding/sys/quickjs   patched quickjs-ng 0.17.0 (C)
 runtime/compiler/*                     the Rust compiler (see compiler.md)
 ```
 
-## The contract (`runtime/engine-contract/src/lib.rs`)
+## The contract (`runtime/engine-contract/src/lunar_engine_contract.rs`)
 
 `Vm` is a zero-sized marker with associated types. The Runtime is generic over it, so every
 call is monomorphized and there is no `dyn` on any call path.
@@ -76,7 +76,7 @@ constructor.
 (`runtime/engine-quickjs-adapter/tests/conformance.rs`). Adding a group means updating that number. The
 vm and quickjs READMEs still say 13.
 
-## The QuickJS adapter (`runtime/engine-quickjs-adapter/src/lib.rs`)
+## The QuickJS adapter (`runtime/engine-quickjs-adapter/src/lunar_engine_quickjs_adapter.rs`)
 
 - **Identity** (lib.rs:94): `quickjs` / `quickjs-ng` / `0.17.0+lunar.1` / contract 1.
   `engine::<V>()` in runtime_public_types.rs formats it, and a `.jbn` records it. **Bump `lunar.N` on any

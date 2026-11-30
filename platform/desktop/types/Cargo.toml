@@ -11,3 +11,6 @@ description = "LunarStorm desktop project types: app"
 
 [dependencies]
 lunar-project = { path = "../../project" }
+
+[lib]
+path = "src/lunar_desktop_types.rs"

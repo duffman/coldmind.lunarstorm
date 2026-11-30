@@ -253,7 +253,7 @@ cargo build -p lunar --no-default-features --features build     # build only
 `run` and `debug` hand a project directory to the `build` package (`command::projects()`), so
 running a project needs both `runtime` and `build`.
 
-`src/main.rs` mounts each enabled package with one `.package(...)` line.
+`src/lunar.rs` mounts each enabled package with one `.package(...)` line.
 
 ## Adding a package
 

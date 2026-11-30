@@ -28,3 +28,6 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[lib]
+path = "src/lunar_compiler.rs"

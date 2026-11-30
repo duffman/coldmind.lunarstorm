@@ -8,3 +8,6 @@ description = "Module graph and HMR boundary propagation"
 
 [dev-dependencies]
 proptest.workspace = true
+
+[lib]
+path = "src/oj_graph.rs"

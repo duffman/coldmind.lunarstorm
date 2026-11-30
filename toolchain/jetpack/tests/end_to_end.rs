@@ -1,5 +1,6 @@
 //! Resolve, download, verify and install one package from a registry on loopback.
 #[allow(dead_code)]
+#[path = "support/jetpack_test_support.rs"]
 mod support;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use jetpack::{

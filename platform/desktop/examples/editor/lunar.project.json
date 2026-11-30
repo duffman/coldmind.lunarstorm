@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "editor",
+  "version": "0.1.0",
+  "type": "app",
+  "main": "src/app.tsx",
+  "forms": true,
+  "permissions": {
+    "fs": [
+      "~/Documents"
+    ],
+    "hostapi": [
+      "fs"
+    ]
+  }
+}

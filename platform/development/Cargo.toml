@@ -19,3 +19,6 @@ lunar-cli-host = { path = "../../crates/cli-host" }
 lunar-jbn-package-format = { path = "../../runtime/jbn-package-format" }
 tempfile.workspace = true
 serde_json.workspace = true
+
+[lib]
+path = "src/lunar_development.rs"

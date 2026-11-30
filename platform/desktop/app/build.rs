@@ -1,4 +1,4 @@
-//! Embeds the AppRuntime named by `LUNAR_APP_RUNTIME` (see `src/runtime/mod.rs`).
+//! Embeds the AppRuntime named by `LUNAR_APP_RUNTIME` (see `src/runtime.rs`).
 //!
 //! It writes `$OUT_DIR/selected_runtime.rs`, which `runtime::selected` includes:
 //! `NAME` and `create(ctx) -> Box<dyn AppRuntime>` for the chosen runtime.

@@ -3,6 +3,8 @@
 use coldmind_runtime::{debug::*, engine::*};
 use std::{cell::Cell, mem::size_of, rc::Rc};
 
+#[path = "support/lunar_debugger_test_support.rs"]
+
 mod support;
 
 fn source() -> ScriptSource {

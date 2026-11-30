@@ -2,6 +2,7 @@
 //! `package.json`: jetpack reads and publishes that file and never adds a
 //! `package.json` beside it.
 #[allow(dead_code)]
+#[path = "support/jetpack_test_support.rs"]
 mod support;
 use jetpack::{
     install::{self, InstallGuard, InstallOptions},

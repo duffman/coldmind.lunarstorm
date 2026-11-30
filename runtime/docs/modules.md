@@ -79,7 +79,7 @@ found". So the API a host exposes is always a JS module wrapping `ops.*` calls.
 ## `.jbn` packages (`runtime/jbn-package-format`)
 
 A signed container of compiled modules, resources and the import table that links them. The
-layout is in `jbn-package-format/src/lib.rs`: the `JBNY` magic, a canonical-CBOR manifest, an Ed25519 signature
+layout is in `jbn-package-format/src/lunar_jbn_package_format.rs`: the `JBNY` magic, a canonical-CBOR manifest, an Ed25519 signature
 over `"lunar-jbn-v1\0" || sha256(manifest)`, and a payload aligned to 8.
 
 **Build** (`Runtime::package`, runtime_instance.rs; CLI `lunar jbn build`, `lunar project compile`):

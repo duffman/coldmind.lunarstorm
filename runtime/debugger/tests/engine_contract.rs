@@ -7,6 +7,7 @@ use coldmind_runtime::engine::{
 };
 use static_assertions::assert_not_impl_any;
 use std::{cell::Cell, rc::Rc};
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{debug::*, engine::*};
 

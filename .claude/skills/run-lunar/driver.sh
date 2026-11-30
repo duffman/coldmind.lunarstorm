@@ -56,7 +56,7 @@ case "$cmd" in
     # Touching one file per crate rebuilds each workspace crate from these sources;
     # registry crates are untouched.
     if [ "${1:-}" = --fresh ]; then
-      git ls-files '*/src/lib.rs' '*/src/main.rs' '*/src/bin/*.rs' | grep -v '^\(_trash\|\.archive\)/' | xargs touch
+      git ls-files '*/src/*.rs' | grep -v '^\(_trash\|\.archive\)/' | xargs touch
     fi
     cargo build --bin lunar --bin lunar-web --bin lunar-debug --bin lunar-release --bin lunar-pack --bin lunar-build
     ;;

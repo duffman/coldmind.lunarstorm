@@ -9,7 +9,7 @@ description = "Shared source transform engine with optional Bun native bindings"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
-path = "src/lib.rs"
+path = "src/devtools_native.rs"
 
 [features]
 default = []

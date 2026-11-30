@@ -13,3 +13,6 @@ thiserror.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[lib]
+path = "src/oj_resolver.rs"

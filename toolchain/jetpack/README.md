@@ -126,7 +126,7 @@ conservative when a shared provider's consumers cannot be narrowed together.
 | `src/config.rs` | `.npmrc`, loopback registry URLs, scoped registry routes and bearer tokens |
 | `src/resolve.rs` | nested dependency/peer constraint resolution and lock graph |
 | `src/peer.rs` | peer visibility, host scope and semver checks |
-| `src/lib.rs` | documented public Rust library API |
+| `src/jetpack.rs` | documented public Rust library API |
 | `src/lockfile.rs` | reproducible lockfile and safe install paths |
 | `src/integrity.rs` | npm integrity checks |
 | `src/install.rs` | secure archive extraction, caching, binaries and staging |

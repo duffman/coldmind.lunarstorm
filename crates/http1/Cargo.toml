@@ -11,3 +11,6 @@ description = "HTTP/1.1 request framing and response-head serialization on borro
 
 [dependencies]
 httparse = "1.10"
+
+[lib]
+path = "src/lunar_http1.rs"

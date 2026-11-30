@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 
-# The line the desktop host prints once a form's page has said hello (ui/mod.rs).
+# The line the desktop host prints once a form's page has said hello (ui.rs).
 CONNECTED = "Main: WebView connected over IPC"
 # Seconds the app gets to open its window and connect.
 DEADLINE = 90

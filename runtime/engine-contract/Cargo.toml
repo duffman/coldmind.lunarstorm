@@ -10,3 +10,6 @@ description = "The VM interface of the LunarStorm runtime: the contract a JavaSc
 lunar-debugger = { path = "../debugger", default-features = false }
 # `Image::from_package`: bytecode reaches an engine only from a verified package.
 lunar-jbn-package-format = { path = "../jbn-package-format" }
+
+[lib]
+path = "src/lunar_engine_contract.rs"

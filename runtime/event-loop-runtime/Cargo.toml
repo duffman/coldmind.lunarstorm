@@ -24,3 +24,6 @@ libc = "0.2"
 # Tests need a real engine; the library itself names none.
 lunar-engine-quickjs-adapter = { path = "../engine-quickjs-adapter" }
 tempfile.workspace = true
+
+[lib]
+path = "src/lunar_event_loop_runtime.rs"

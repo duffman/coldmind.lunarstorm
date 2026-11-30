@@ -7,3 +7,6 @@ license = "MIT"
 description = "Validated scalar SSA IR with an interpreter and conservative constant folding"
 
 [dependencies]
+
+[lib]
+path = "src/qjs_scalar_ssa_ir.rs"

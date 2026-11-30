@@ -13,3 +13,6 @@ description = "Command-line host: parses, documents and dispatches the commands 
 lunar-cli-contract = { path = "../cli-contract" }
 lunar-cliui = { path = "../cliui" }
 serde_json.workspace = true
+
+[lib]
+path = "src/lunar_cli_host.rs"

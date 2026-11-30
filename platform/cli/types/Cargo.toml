@@ -10,3 +10,6 @@ description = "LunarStorm cli project types: program, module"
 
 [dependencies]
 lunar-project = { path = "../../project" }
+
+[lib]
+path = "src/lunar_cli_types.rs"

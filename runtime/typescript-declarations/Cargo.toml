@@ -18,3 +18,6 @@ lunar-engine-contract = { path = "../engine-contract" }
 [dev-dependencies]
 # tests/generated.rs regenerates dist/ the way `lunar types` does.
 lunar-host-command-line = { path = "../../platform/cli/host" }
+
+[lib]
+path = "src/lunar_typescript_declarations.rs"

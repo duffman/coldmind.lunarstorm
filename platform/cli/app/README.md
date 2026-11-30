@@ -1,6 +1,6 @@
 # lunar (platform/cli/app)
 
-The `lunar` binary (Cargo package `lunar`): one command line for the LunarStorm runtime, projects, packages and the desktop build tools. It contains no logic of its own. `src/main.rs` builds a `lunar_cli_host::Cli`, mounts the packages enabled by Cargo features, and exits with `cli.run(args)`. Everything else is in the packages and in the host.
+The `lunar` binary (Cargo package `lunar`): one command line for the LunarStorm runtime, projects, packages and the desktop build tools. It contains no logic of its own. `src/lunar.rs` builds a `lunar_cli_host::Cli`, mounts the packages enabled by Cargo features, and exits with `cli.run(args)`. Everything else is in the packages and in the host.
 
 ## Public surface
 
@@ -21,7 +21,7 @@ The host (`crates/cli-host`) adds `help`, `describe`, `completions <bash|zsh>`, 
 - Depends on: `crates/cli-host` (always) and one crate per feature (table above).
 - A project is described by `lunar.project.json` alone (`platform/development/crates/project-file`); its dependencies are installed by `jetpack` into `node_modules` with `lunar-lock.json`.
 - `lunar run <dir>` and `lunar debug <dir>` hand the project to `lunar-development` (`command::projects()`), which refuses declared packages that are not installed and picks the host: CLI projects run on this binary, desktop apps on `lunar-debug`/`lunar-release` found next to it.
-- Mounting a new package = an optional dependency, a feature, and one `.package(...)` line in `src/main.rs`. See the `lunar-cli` skill.
+- Mounting a new package = an optional dependency, a feature, and one `.package(...)` line in `src/lunar.rs`. See the `lunar-cli` skill.
 
 ## Build, test, run
 

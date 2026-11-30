@@ -1,3 +1,4 @@
+#[path = "support/lunar_test_support.rs"]
 mod support;
 
 use support::{Cli, Fixture, assert_success, get, project_arg};

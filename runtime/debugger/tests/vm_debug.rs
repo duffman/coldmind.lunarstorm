@@ -1,5 +1,6 @@
 //! ExistingCallables integration over Rust host-call frames and the real VM/debug
 //! transports. There is no JavaScript parser, native GC, or engine qualification.
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{debug::*, engine::*, vm::*};
 use std::{

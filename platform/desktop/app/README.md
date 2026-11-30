@@ -12,7 +12,7 @@ backend does not run here: it runs on the LunarStorm Runtime through `platform/d
 - Binaries: `lunar-debug <project>` (embedded pipeline, file watcher, in-memory
   asset store, devtools) and `lunar-release` (reads the archive attached to its own
   executable, shows a "damaged or incomplete" dialog if it cannot).
-- Modules (see `src/lib.rs` table): `manifest` (`HostConfig`, `CREATION_PROPS`),
+- Modules (see `src/lunar_platform.rs` table): `manifest` (`HostConfig`, `CREATION_PROPS`),
   `envelope` (`Envelope`, `Kind`, `VERSION`, `MAX_MESSAGE`, `QUEUE_CAPACITY`),
   `assets` (`AssetStore`, `write_archive`, `read_archive`, `append_overlay`,
   `split_overlay`, `read_attached`), `pipeline` (`Pipeline`, `OutputDirPipeline`,

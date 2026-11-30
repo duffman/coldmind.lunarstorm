@@ -1,7 +1,7 @@
 # lunarstation (platform/cli/lunarstation)
 
 The `lunarstation` binary: a second command line built on the CLI host
-(`crates/cli-host`), beside `lunar` (`platform/cli/app`). `src/main.rs` builds
+(`crates/cli-host`), beside `lunar` (`platform/cli/app`). `src/lunarstation.rs` builds
 `Cli::new("lunarstation", …)` with `external_prefix("lunarstation")`, mounts the
 packages enabled by Cargo features, and exits with `cli.run(args)`.
 
@@ -19,7 +19,7 @@ unknown `lunarstation <name>` as `lunarstation-<name>` from `PATH`.
 
 Adding a lunarstation-only command: a crate exporting `fn package() -> Box<dyn
 lunar_cli_contract::Package>`, added here as an optional dependency with a
-feature and one `.package(...)` line in `src/main.rs`.
+feature and one `.package(...)` line in `src/lunarstation.rs`.
 
 ## Build and test
 

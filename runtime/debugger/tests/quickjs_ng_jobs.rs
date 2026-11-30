@@ -10,6 +10,7 @@ use coldmind_runtime::{
     engines::quickjs_ng::{QuickJsNgConfig, QuickJsNgEngine},
 };
 use std::{cell::Cell, num::NonZeroUsize, rc::Rc};
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 
 /// An engine whose context has the host's `queueMicrotask`, as the global builtin installs it.

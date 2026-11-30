@@ -9,7 +9,7 @@ description = "LunarStorm platform: serves an application to a browser tab"
 
 [[bin]]
 name = "lunar-web"
-path = "src/main.rs"
+path = "src/lunar_web.rs"
 
 [dependencies]
 lunar-platform = { path = "../app", default-features = false }

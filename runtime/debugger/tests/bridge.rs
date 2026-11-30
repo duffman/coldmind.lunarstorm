@@ -1,4 +1,5 @@
 //! Phase 6 uses real Rust contract call graphs, never simulated JavaScript parsing.
+#[path = "support/lunar_debugger_test_support.rs"]
 mod support;
 use coldmind_runtime::{debug::DebugRequirements, engine::*, scheduler::*};
 use std::{

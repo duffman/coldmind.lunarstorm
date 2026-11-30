@@ -17,3 +17,6 @@ serde_json.workspace = true
 # Tests need a real engine; the library itself names none.
 lunar-engine-quickjs-adapter = { path = "../../runtime/engine-quickjs-adapter" }
 serde_json.workspace = true
+
+[lib]
+path = "src/lunar_extension_hostapi.rs"

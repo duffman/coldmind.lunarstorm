@@ -9,6 +9,7 @@ publish = false
 description = "Build pipeline: host configuration, bridge table, frontend and backend generation from the model"
 
 [lib]
+path = "src/lunar_pipeline.rs"
 name = "lunar_pipeline"
 
 [dependencies]
@@ -25,4 +26,4 @@ tempfile.workspace = true
 
 [[bin]]
 name = "lunar-build"
-path = "src/main.rs"
+path = "src/lunar_build.rs"

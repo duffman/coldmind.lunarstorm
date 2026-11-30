@@ -706,7 +706,7 @@ impl<E: JsEngine> Drop for VirtualMachine<E> {
 // Reuse the actual Rust contract adapter from integration tests. The crate-root
 // cfg(test) alias resolves its public imports without a production test hook.
 #[cfg(test)]
-#[path = "../tests/support/mod.rs"]
+#[path = "../tests/support/lunar_debugger_test_support.rs"]
 pub(crate) mod contract_fixture;
 #[cfg(test)]
 #[path = "../tests/support/allocator.rs"]

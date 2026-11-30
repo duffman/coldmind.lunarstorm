@@ -20,3 +20,6 @@ notify = "8.2.0"
 tempfile.workspace = true
 tokio-tungstenite = "0.29"
 futures-util = "0.3"
+
+[lib]
+path = "src/devtools_server.rs"
